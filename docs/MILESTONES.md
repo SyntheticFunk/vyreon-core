@@ -289,6 +289,14 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
     scheduled bins or more (20 of 26; 11 of 14 on a half day; the EPA rule for a daily value from sub-daily
     samples, from memory, to be re-read and cited when built). How often bins are missing is an observability
     gap to close in core (owner: "something that we can measure going forward"): plan draft 5.13.
+  - Recorded observations follow the measurement convention (owner, 2026-11-28: "i agree with recorded
+    observations following conventions, this is a big observability upgrade"; DECIDED, NOT BUILT; plan draft
+    4.12.4): a check's figures are roles marked as observations; each value carries a list of qualifier codes
+    from a small fixed vocabulary; the states do not grow (no "suspect"). Built first: it changes the stored
+    format through engine, core, API and suite. From the owner's outside review of the draft, taken into it:
+    acceptance assertions written and read before implementation; temporal and capture completeness kept
+    apart; bounds given a direction; the coverage census fixed in code before the canary, a zero denominator
+    counted as undefined and not relabelled; the canary split into representative and edge days.
   - NOT adopted: keeping intermediate results (it filled the owner's disk in earlier testing).
   - Being verified, not decided: whether taking the history pieces out of the backfill day also removes the
     first-day option download (39 min) and lets days run in any order.
