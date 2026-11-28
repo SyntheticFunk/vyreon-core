@@ -214,7 +214,16 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
     can trust but verify"): Intrinio's split ratio and ex-date (checked 2026-11-28: XLE 2025-12-05 ratio 0.5,
     AVGO 2024-07-15 ratio 0.1). For a whole split the clearing house's rule (OCC By-Laws Art. VI §11A, now Rule
     2803) gives the option terms from the ratio. The OCC memos become the verification beside the product, not an
-    input. Open: adjustments Intrinio states no option terms for (strike reductions, non-whole splits, spin-offs);
+    input. Adjusted (non-standard) contracts follow OptionMetrics (owner, 2026-11-28: "for robustness and so that
+    people get the same number from us as others do"): stored as observed, flagged as special settlement, no
+    implied volatility computed for them, the standard contracts carrying the surface. ONE methodology for the
+    engine AND the reference suite (owner, on the suite's slow era: "one unified methodology for splits and …
+    update the engine to handle them gracefully"): the suite re-walks every pre-split session of a 200-session
+    window uncached, which is what made its checks of 2024-09 to 2025-02 take hours. "The proposal makes sense
+    but we should check it": checked so far against the provider (catalog, 2026-11-28): ratios suffice for whole
+    and reverse splits; for special distributions Intrinio states neither which part is special nor the option
+    terms (EWJ: one record of 3.0614 against a strike reduction of 0.16), so those come from the chain itself or
+    are marked a break. Still to check: the design against the code, row by row. Open: adjustments Intrinio states no option terms for (strike reductions, non-whole splits, spin-offs);
     what happens to core's hand-committed OCC ledger and the engine's hand-kept adjusted-roots table; the second
     cause of the five sector funds' open-interest withholdings away from the split week.
   - NOT adopted: keeping intermediate results (it filled the owner's disk in earlier testing).
