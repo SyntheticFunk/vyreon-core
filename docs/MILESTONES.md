@@ -281,6 +281,14 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
     never a gate; where in the day the loss sits is recorded with it; two definitions of a price are recorded,
     no winner; a lasting shift in the capture ratio is a change of instrument and marks a break (hypothesis to
     test: about 0.5 in 2024, about 0.94 in 2026, from three days). The tape review is a calibration study.
+  - Missing 15-minute bins settled (owner, 2026-11-28: "The proposed settlement will work and is sufficient";
+    DECIDED, NOT BUILT; plan draft 2.3): (1) a bin is present or absent, nothing filled, interpolated, scaled
+    up or carried; (2) every summary arithmetically defined on the bins present is published with the count
+    and the list of missing bins; (3) totals and extremes over a day with a missing bin are labelled as bounds;
+    (4) a reading tied to one bin is absent when that bin is; (5) a summary counts as complete at 75% of
+    scheduled bins or more (20 of 26; 11 of 14 on a half day; the EPA rule for a daily value from sub-daily
+    samples, from memory, to be re-read and cited when built). How often bins are missing is an observability
+    gap to close in core (owner: "something that we can measure going forward"): plan draft 5.13.
   - NOT adopted: keeping intermediate results (it filled the owner's disk in earlier testing).
   - Being verified, not decided: whether taking the history pieces out of the backfill day also removes the
     first-day option download (39 min) and lets days run in any order.

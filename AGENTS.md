@@ -32,7 +32,10 @@ The same paragraph, at length, opens the engine's `AGENTS.md`; the authority is 
    added in its place. The test for any withholding: wrong against what?
 2. **Decision order: established standards > product intent > the owner's judgement.** Match the
    published standard or market convention and cite it; intent decides what the standards leave open;
-   the owner decides the rest, brought with a recommendation and its reason.
+   the owner decides the rest, brought with a recommendation and its reason. Market-structure knowledge
+   counts as an established standard (owner, 2026-11-28), most of all where literature stands behind it, as
+   in `/home/diggz/market-research`: how the consolidated tape, sale conditions, auctions, option adjustments
+   and the like actually work. Cite the reference; say when it is from memory and not re-read.
 3. **The product:** correct, explained, continuous measurements across the 64 for a weekly Sunday
    report; the paid layer rests on rare, real flags. Measurements, not forecasts.
 4. **Generalizable sensors,** not one-off handling; prefer retiring a rule to adding one.
