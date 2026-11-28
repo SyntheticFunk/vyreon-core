@@ -167,10 +167,18 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
     built days, under standards, product intent and engineering sense. Where neither a standard nor the intent
     settles a case it returns to the owner. The owner's plan: get all sensors publishing, complete phase 1, then
     go back and see how each sensor family performed.
-    Audit totals (agents' counts): 459 rules in 468 decisions; 228 from audit fixes, 139 owner rulings, 86
-    engineering; 322 on under 10 dates or assets or none; verdicts KEEP 246, UNCLEAR 81, removed 70, CONVERT 39,
-    REWORK 23; 74 contradictions. Files: `~/claude-artifacts/checks/decision-audit/chunk-{1..6}.md`; the
-    consolidated list: `consolidated.md` there (in progress).
+    Audit totals, CORRECTED by the consolidation (2026-11-28; `~/claude-artifacts/checks/decision-audit/
+    consolidated.md`, an agent's merge, its resolutions hypotheses until checked): the six chunks' 459 rows
+    counted table rows, with no-guard entries and already superseded rules among them; merged, they are 140
+    DISTINCT LIVE GUARDS (volatility 38, tape 20, history and derived 20, open interest/volume/overlay 19,
+    company and macro 19, option activity 9, operations 6, FIELD 5, path and price 4); by origin owner 57, audit
+    fix 51, agent or engineering 27, original spec 4, unstated 1; 31 never observed on unmodified real data when
+    written. Its resolutions: KEEP AS ABSENCE 50, RECORD 33, TO THE OWNER 26 (7 of them the one history-minimum
+    question), REDEFINE 16, ALREADY DECIDED 13, REMOVE 2; 53 to change before the rebuild, 41 after, 46 no
+    change. Contradictions: 61 after de-duplication (19 superseded without a status line, 13 two live rules, 9
+    text against code, 6 removed today but live in code, 5 misfiled or missing, 9 out of line when written).
+    Still to read: about 150 decisions skimmed by heading (its section E); core's 95. Chunk files:
+    `chunk-{1..6}.md` there.
   - NOT adopted: keeping intermediate results (it filled the owner's disk in earlier testing).
   - Being verified, not decided: whether taking the history pieces out of the backfill day also removes the
     first-day option download (39 min) and lets days run in any order.
@@ -192,7 +200,8 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
      a. Reconcile each sensor family, design against build (volatility, tape-read intraday, option activity and
         trades, company and macro: done 2026-11-28, files `~/claude-artifacts/checks/reconciliation-*`; cross-asset
         FIELD and the derived sensors: after these).
-     b. Audit the decision log (the engine's 468 decisions: six chunks done, 459 rules, 74 contradictions;
+     b. Audit the decision log (the engine's 468 decisions: six chunks done and merged: 140 distinct live guards, 61
+        contradictions;
         consolidation in progress; about 130 decisions only skimmed, and core's 95, still to read). Resolve by the
         rule recorded below (a standard that applies, then the intent, past rulings no authority, with the data).
      c. Build the changes: each guard that withholds the day's data is removed, turned into a recorded observation,
