@@ -277,7 +277,9 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
   that reading is still owed. Inputs for the build list: `decision-audit/consolidated.md` section A; the
   `reconciliation-*` files; `split-methodology-verification-2026-11-28.md` 5.3 (E1..E10, F1..F5); the two
   optimization triages. Each item: what changes, files, size, dependencies, wrong against what, the real-day
-  evidence. Also owed in it: the cost against the $750 ceiling (month to date $435.43 at the 2026-11-28
+  evidence. Owner on its form: "as detailed as possible so that we can essentially blip through it line by
+  line": one checkable line per unit of work, in build order, each ending in a state (decided / built with
+  its commit and test / verified on a real day). Also owed in it: the cost against the $750 ceiling (month to date $435.43 at the 2026-11-28
   billing reading) and the owner's open decisions.
   **THE ORDER FROM HERE (owner, 2026-11-28; step 1 rewritten the same day when its scope had grown, and step 3b
   added: "we should make that step accurate"):**
