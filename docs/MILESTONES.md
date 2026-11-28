@@ -320,6 +320,18 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
     worker (`VYREON_REFCHECK_JOBS=6` in `50-keda.yaml` for `day-block`, `day-block-daily`, `refcheck`), after four
     workers were OOMKilled in a check (8 processes of ~1.5 GiB plus the worker against a 12 GiB pod). A manifest
     change only; it reaches workers started after it is applied. NOT applied, not run. Contains core-s8.
+  - core `core-s10` (same worktree, from core-s9, head 7a6b6fa, pushed, not merged): C-103, built 2026-11-28 by
+    an agent (its report: 285 tests of core-db, core-api and vyreon-core pass, 0 fail; not released; not verified
+    on a real day; never read a production row). (1) `vyreon-core scorecard <profile> [<first> <last>] [<build>]`:
+    coverage by complete readings per sensor for every object, from `core.withheld_tally` and the key columns of
+    `vyreon.measurement` (no bodies; 10 s over 597 sessions of copied rows on the laptop), and one line in the
+    digest's Run block. (2) Problem kind SENSOR_WENT_DARK (migration 0072): a sensor complete on at least 16
+    objects the session before and stating one same reason on 90% of them opens a problem, resolved when it
+    publishes again; compared by adjacent represented dates, whatever build published them. Open, to settle
+    before release: the scorecard, line and alert read base revisions only (the day-local and history layers are
+    to be added: the owner wants the same statistics on the history passes); the digest line names the 80% floor
+    where the gate is 90%; each historical dark episode would alert as a backfill publishes it; the constants 16
+    and 90% are untuned; the Terms line on the coverage goal below still says "over its asset-days".
   - TO DO (core, observability rule): a watch check for a measurement that goes from published to withheld on
     nearly every asset between two days (CDD-MACRO01's industrial-production input changed base on 2026-11-24 and
     part of the sensor was blank on all 64 for four days with no notice). TO DO (engine): the macro unit guard's
