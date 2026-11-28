@@ -256,6 +256,15 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
     a text prefilter that skips per-line validation; dropping the per-chunk disk sync; removing the lattice
     price (values unproven). Triage: `~/claude-artifacts/audits/2026-11-28-optimization/triage/day-block.md`
     M1-M4, M7. Verified by one real day, every M0 body and receipt compared apart from the fingerprint.
+  - Whole-day holds go (owner, 2026-11-28: "yes publish a hollow day but state it so we can assess after phase
+    1"; DECIDED, NOT BUILT): the 10% missing-input hold (`vyreon-cli/src/exports.rs:769-777`, his of 11-13) and
+    the fault-share hold beside it; the day publishes with its absences and the missing share stated, core
+    alerts and retries. FIELD is computed on the members present with the count and roster stated ("FIELD has
+    to be robust to this sort of thing or its going to be a problem so yes"; DECIDED, NOT BUILT; today 64 is
+    hard-coded and ETHA's first bar is 2024-07-23).
+  - The plan draft (`~/claude-artifacts/plans/phase1-rebuild-plan-2026-11-28.md`) is a fixed acceptance
+    baseline: lines change only through its amendment log; VERIFIED needs machine-captured evidence (build,
+    command, date, stored output with its hash). Not yet the plan of record.
   - NOT adopted: keeping intermediate results (it filled the owner's disk in earlier testing).
   - Being verified, not decided: whether taking the history pieces out of the backfill day also removes the
     first-day option download (39 min) and lets days run in any order.
