@@ -183,15 +183,39 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
   day); core has no drain outside a build hand-over (C-077), so the stop ended the days in flight. The nightly
   (priority 1: 30110, 30111, 30103) is untouched. `backfill resume` clears the flag; blocks are scheduled again
   by hand.
-  **THE ORDER FROM HERE (owner, 2026-11-28):**
-  1. Finish the coverage work: the family reconciliations (volatility done; tape-read intraday, option activity
-     and trades, company and macro in progress; cross-asset FIELD and the derived sensors get their own look
-     after these), then the fixes they lead to.
+  **THE ORDER FROM HERE (owner, 2026-11-28; step 1 rewritten the same day when its scope had grown, and step 3b
+  added: "we should make that step accurate"):**
+  1. **The fix pass: stop the engine withholding the day's data.** The cut line for what belongs here: a guard
+     changes BEFORE the rebuild if it withholds a value that is the day's data (the data arrived, it is for that
+     day and instrument, and the number can be computed); whether a sensor's method is the best one waits for
+     step 3b. It has six parts:
+     a. Reconcile each sensor family, design against build (volatility, tape-read intraday, option activity and
+        trades, company and macro: done 2026-11-28, files `~/claude-artifacts/checks/reconciliation-*`; cross-asset
+        FIELD and the derived sensors: after these).
+     b. Audit the decision log (the engine's 468 decisions: six chunks done, 459 rules, 74 contradictions;
+        consolidation in progress; about 130 decisions only skimmed, and core's 95, still to read). Resolve by the
+        rule recorded below (a standard that applies, then the intent, past rulings no authority, with the data).
+     c. Build the changes: each guard that withholds the day's data is removed, turned into a recorded observation,
+        or its definition reworked; decisions already made are listed under "Decided for the rebuild" below
+        (built so far: D-569 on engine `eng-s4`). Write a status line on every superseded decision.
+     d. Write each sensor's definition of record into `docs/SENSORS.md`.
+     e. Core: the coverage scorecard and the sensor-went-dark alert (being built on `core-s10`), the tally of
+        recorded observations (once the engine's record has a shape), the reference check as its own sampled job,
+        and the unreleased branches core-s7 to core-s9.
+     f. Optimizations from the Codex and Gemini optimization audits, only those that leave every published value
+        byte-identical, after the correctness changes, each proven on the canary.
   2. Build the full phase 1 once, with every sensor publishing: a canary block first, then scale; the reference
      check on a random spread of dates.
   3. Run the history passes on top of it, and examine the history layer by the same coverage statistics (complete
      readings, per sensor for every asset, the 80% floor and 90% preferred): owner, "We will have to do the same
      coverage statistics examination on the history passes too".
+  3b. **Review each sensor family on the built database** (owner: "once phase 1 is complete we can go back and see
+     how all of our sensor families performed"). For every family: coverage by complete readings per asset
+     against the floor; what the recorded observations show (how often each check would have fired, and by how
+     much); the values that look wrong and why. Decide for each sensor whether its definition stands, needs
+     rework or needs a standard. Everything the fix pass marked "after the rebuild" is settled here (the audit's
+     unclear and rework items among them). Changes that follow are applied by recomputing single sensors (the
+     plan of record's step 3), not by a third build.
   4. Integrate Reporter against the built database and list what is blocked (an empty plot is blocking): step 2
      of the plan of record below.
   5. Then the reader-facing work: the free reports structured for direct citation; a marketing page for the paid
