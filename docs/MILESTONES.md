@@ -192,6 +192,18 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
     chains (EMB, UUP, DBA); newly listed options (IBIT, ETHA); day-wide tape events; three companies (BABA, TSM,
     GOOGL). About 14 of the 23 questions never occur in the 93 days and wait for data. Rule on a situation the
     data shows, once.
+  - Tick files (owner, 2026-11-28; DECIDED, NOT BUILT beyond D-569):
+    (1) Evidence from the file itself (it starts late, a minute holds no message for any security, bytes cannot be
+    decoded) is "a missing data point in an otherwise continuous real time system": the missing minutes are
+    absent and the rest of the day publishes, with what is missing stated. Today one absent bin withholds the
+    session's summaries and damage over 0.1% of a security's messages withholds its day.
+    (2) A comparison with an outside figure never withholds: "publish and note the discrepancy without assuming a
+    reason (unless its literally in the data)". This is a conflict between the provider's data and itself (its
+    tick files against its daily figure); with one provider, the daily figure is taken as the reference, being
+    by the provider's own FAQ the exchanges' final end-of-day figures (catalog, 2026-11-28; its composition, and
+    whether it covers off-exchange and extended-hours trading, is not established, and it is revised between
+    about 17:00 and 19:00 ET). What cannot be seen with these sources (dark-pool volume, for one) is not
+    explained by the engine.
   - NOT adopted: keeping intermediate results (it filled the owner's disk in earlier testing).
   - Being verified, not decided: whether taking the history pieces out of the backfill day also removes the
     first-day option download (39 min) and lets days run in any order.
