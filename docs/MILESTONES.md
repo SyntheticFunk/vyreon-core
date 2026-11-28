@@ -31,8 +31,11 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
   flag-agreement test (d). A failure stops the build: diagnose, fix, recompute.
 - **Failed day:** a day out of attempts; a missing date in every window, stated with its cause
   (C-061). **Omitted:** a failed day we drop on purpose, with its reason (provider faults only).
-- **Coverage goal (80%):** per sensor over its asset-days, measured, never enforced. **Window floor
-  (75%, D-404):** per history window, a rule. **Day hold (10%):** per day, a rule (`exports.rs`).
+- **Coverage (restated by the owner, 2026-11-28):** a sensor's share of COMPLETE readings (nothing in the
+  reading withheld), per sensor FOR EVERY ASSET it applies to, from the date its data begins: 80% is the floor
+  (one day a week), 90% the gate for the full build. Not an average over assets. **Window floor (75%, D-404):**
+  what the code still runs at 760a8760; DECIDED TO CHANGE, NOT BUILT (owner, 2026-11-28): a history statistic
+  publishes from its arithmetic minimum with its count, and "below 75% complete" becomes a label on it. **Day hold (10%):** per day, a rule (`exports.rs`).
 
 ## Resume here (new session, 2026-11-26 16:00 MT; the handoff below verified against the cluster)
 

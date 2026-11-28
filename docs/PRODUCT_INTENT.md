@@ -9,9 +9,10 @@ Vyreon's edge — and the reason the business can work — is **correct, explain
 continuous measurements with honest context, across one consistent 64-asset
 universe**. Not forecasts, not signals. Every engineering and product decision
 should lean into it:
-- **Correctness, visibly.** Withheld values say why in plain language; never a
-  blank or a fake zero. A public methodology-notes page (readable DECISIONS)
-  shows how each number is kept right.
+- **Correctness, visibly.** A value states what was observed about its capture
+  (the checks that fired, the counts it rests on); an absent value says why in
+  plain language; never a blank or a fake zero. A public methodology-notes
+  page shows how each number is measured.
 - **Every number explained:** what it means and what it does not.
 - **Every number in context:** against the asset's own history (percentiles over
   backfilled history — M9 is product work, not plumbing).
@@ -20,17 +21,29 @@ should lean into it:
   measured baseline of ordinary weeks (D-065, D-067).
 - **Breadth with one method:** identical measurements across 64 assets make
   cross-asset rankings meaningful.
-- **Continuous by construction (owner, 2026-10-30):** each sensor publishes on
-  at least 80% of asset-days, reached through numerical stability, never by
-  filling; a miss is diagnosed (engine → rework, provider → stated absence,
-  structural → not applicable). Sensors that read their own history
-  (percentiles, unusualness, changes over time) can only be judged on the
-  built database: their coverage is measured after the rebuild.
+- **Continuous by construction (owner, 2026-10-30; the measure restated
+  2026-11-28):** each sensor publishes a complete reading on at least 80% of
+  the days of EVERY asset it applies to (the floor: one day a week), 90%
+  wanted, counted from the date the sensor's data begins; reached through
+  numerical stability, never by filling. A miss is diagnosed (engine → rework
+  the definition, provider → a stated absence, structural → not applicable and
+  left out of the count). Sensors that read their own history (percentiles,
+  unusualness, changes over time) are judged on the built database, by the
+  same count.
 - **Standard and reasonable (owner, 2026-10-30):** intent decides what is
   measured and why; known, standardized formulae decide how (most sensors
   measure market structure), cited. Every reading should be one a practitioner
   would find reasonable; a standard that would make a sensor unstable or
   routinely withheld comes to the owner with the evidence.
+- **Market data is treated as the output of a physical sensor: a continuous
+  stream, imperfectly captured (owner, 2026-11-28).** A missing day or minute is
+  a missing sample in a continuous series, never a zero and never a carried
+  value. Each sample carries what was observed about its capture. An unusual
+  reading is flagged, not removed. A statistic over a window is computed on the
+  samples that exist and states how many. A change in the source's definition
+  is a break in the record. The aim, in the owner's words: numerically robust
+  sensor mathematics that handle whatever the provider delivers, with flags
+  that highlight what was detected; neutral measurements, presented honestly.
 - **The engine does not judge the market (owner, 2026-11-28; this governs what
   "correctness" means everywhere in this document and in the decisions).** It
   never fills, defaults, smooths or guesses, and it withholds only what it can
@@ -140,8 +153,10 @@ The overall goal is a reporting product with the maximum possible reader
 utility. Engine serves two reader products through Reporter:
 
 - **Per-asset report — free, web.** Every governed asset's sensors, plotted
-  over time. A sensor that withholds routinely, or publishes a provider
-  artifact as a value, is an empty or misleading panel for readers.
+  over time. A sensor that withholds routinely is an empty panel for readers.
+  What a reader is shown of a flagged value is decided in the reports, not in
+  the engine: published to the database is not published to readers (owner,
+  2026-11-28).
 - **Cross-asset report — paid.** A highlight reel of what is historically
   unusual across the population, plus cross-asset (FIELD) synthesis. Its
   value depends on highlights being rare and real, not multiple-comparison
@@ -191,6 +206,8 @@ Durable results include, where applicable:
 - scalar values, arrays/tensors, axes, and governed ordering;
 - units and representation;
 - support, nonsupport, and withholding state;
+- what was observed about the capture (recorded observations: the checks that
+  fired and their measured amounts, the counts a value rests on);
 - masks and reasons;
 - required interpretive context;
 - science, profile, and method identity; and
