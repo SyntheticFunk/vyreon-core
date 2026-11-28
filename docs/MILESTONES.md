@@ -132,6 +132,18 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
     check is off for the rebuild.
   - Core: the coverage scorecard as a built-in command and digest line; a tally of recorded flags (once the
     engine's flag has a shape); an alert when a sensor goes from published to withheld on nearly every asset.
+  - Restated values (owner): the provider's values publish as captured, with the capture date; a revision is
+    recorded when a later capture of ours differs ("we are responsible for highlight revisions as we see them").
+    Expected earnings fall under the same rule: shown where the provider has records (from about 2025-05 by an
+    agent's reading), labelled as captured.
+  - Foreign filers (BABA, TSM): published on the US-dollar basis the provider delivers (each period at the
+    filer's own stated rate, P-07), named and flagged dollar-basis, one unit into FIELD; no conversion of ours at
+    another date (owner: "keep the established standards, dont go converting at a different date if its already
+    converted").
+  - History and the backfill (owner, clarified): the history-DERIVED sensors are already apart from the day block
+    (the ordered pass); base sensors that need history keep it. The four base sensors' own 126-session pieces
+    stay where they are. To verify before anything is done: trimming the option-chain download window (223
+    sessions) to what is read, starting from where 223 came from.
   - NOT adopted: keeping intermediate results (it filled the owner's disk in earlier testing).
   - Being verified, not decided: whether taking the history pieces out of the backfill day also removes the
     first-day option download (39 min) and lets days run in any order.
