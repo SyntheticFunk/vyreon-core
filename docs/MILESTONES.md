@@ -51,6 +51,12 @@ named in section 0. The day's decisions in the owner's words: the next section. 
 `~/claude-artifacts/plans/phase1-rebuild-plan-2026-11-28.md`; THIS copy governs and is the one amended.
 The record before this prune: tag `milestones-2026-11-28`.
 
+**Drafts waiting on the owner (2026-11-28 evening, Codex read-only, each spot-checked; none approved):** under
+`~/claude-artifacts/evidence/phase1-rebuild/`, each folder with an `INDEX.md`: `plan-cold-review/` (30 findings;
+rows 2, 3, 27 led to the amendment of ccd78a7), `assertions-draft/` and `<line>/assertion.draft-codex.md` for 4.12.4,
+4.0.1-4.0.8, 4.1.1-4.1.4 (all INCOMPLETE: no named witness case), `6.0/` (the two census tables), `1.4/` (the twenty
+rulings: 8 named, 12 candidates). Scopes used: `_scopes/`.
+
 ### 0. How to read this
 
 **Goal.** One build of the phase-1 database with every sensor publishing, on an engine that does not judge
