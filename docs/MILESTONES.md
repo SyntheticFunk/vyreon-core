@@ -144,6 +144,14 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
     (the ordered pass); base sensors that need history keep it. The four base sensors' own 126-session pieces
     stay where they are. To verify before anything is done: trimming the option-chain download window (223
     sessions) to what is read, starting from where 223 came from.
+  - The decision log is audited against the product intent (owner, 2026-11-28: "yeah blast it"; this is the rule
+    census of AGENTS.md, now with a test). Mechanical pass: the engine's `docs/DECISIONS.md` holds 468 entries
+    (22,073 lines; 189 headings name an audit, 121 the owner); 154 mention a withholding or gate together with a
+    number. Those go to read-only agents in six chunks, three at a time, each also skimming its number range for
+    what the shortlist missed. Per rule: origin (owner / audit fix / agent / original spec), the number, the
+    evidence the decision states, wrong against what, live or superseded or not built, verdict. Brief, shortlist
+    and results: `~/claude-artifacts/checks/decision-audit/`. Chunks 1–3 (D-001..D-360) started 2026-11-28;
+    4–6 follow. Core's 95 decisions are not in this pass. Findings are agents' until verified.
   - NOT adopted: keeping intermediate results (it filled the owner's disk in earlier testing).
   - Being verified, not decided: whether taking the history pieces out of the backfill day also removes the
     first-day option download (39 min) and lets days run in any order.
