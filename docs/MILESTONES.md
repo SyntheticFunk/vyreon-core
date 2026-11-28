@@ -265,6 +265,16 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
   - The plan draft (`~/claude-artifacts/plans/phase1-rebuild-plan-2026-11-28.md`) is a fixed acceptance
     baseline: lines change only through its amendment log; VERIFIED needs machine-captured evidence (build,
     command, date, stored output with its hash). Not yet the plan of record.
+  - The audit's questions answered (owner, 2026-11-28 evening; each DECIDED, NOT BUILT): a missing 15-minute bin
+    does not withhold the day's summary ("a hole in an otherwise continuous sampling"; whether under 75% of bins
+    withholds or labels is not settled); an unexplained share-count jump or non-whole depositary ratio
+    publishes as reported, flagged ("shares can literally be printed on a whim"); price to book on non-positive
+    equity publishes, flagged; a role that cannot exist that day is NOT APPLICABLE with its reason; an offered,
+    unbid contract STAYS withheld ("a zero count is something to withhold"). Two reviews owed before the
+    build: the tape-based guards as a group ("intrinios tape is not necessarily the exchanges tape"), and
+    zero or NaN readings case by case (the owner is "sus about zero denominators": PATH-L03-L07 reads
+    ZERO_DENOMINATOR on all 64 assets on all 94 days of the first build). Lines 1.5, 1.6 and 2.3 to 2.9 of the
+    plan draft.
   - NOT adopted: keeping intermediate results (it filled the owner's disk in earlier testing).
   - Being verified, not decided: whether taking the history pieces out of the backfill day also removes the
     first-day option download (39 min) and lets days run in any order.
