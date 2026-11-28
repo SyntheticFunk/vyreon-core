@@ -270,6 +270,8 @@ const QUEUE: Part = Part { key: "queue", what: "check whether the work queue is 
 const FAILED_JOBS: Part = Part { key: "failed jobs", what: "check for work that failed for the last time", kinds: &["JOB_FAILED"] };
 const REFUSED: Part = Part { key: "refused days", what: "check for days the input plan refused", kinds: &["DAY_REFUSED"] };
 const PROVIDER: Part = Part { key: "provider", what: "check the provider's errors", kinds: &["PROVIDER_AUTH", "PROVIDER_ERRORS", "PROVIDER_THROTTLED"] };
+/// C-103: a sensor withheld across assets from one session to the next (`coverage::dark`).
+const DARK: Part = Part { key: "dark sensors", what: "check for a sensor that went dark across assets", kinds: &["SENSOR_WENT_DARK"] };
 const STALLS: Part = Part { key: "stalls", what: "check for stalled work", kinds: &["STALLED"] };
 const CLAIMS: Part = Part { key: "claims", what: "check for workers leaving while work waits", kinds: &["CLAIMS_EMPTY"] };
 const DAILY: Part = Part { key: "daily", what: "check the daily runs", kinds: &["DAILY_STOPPED"] };
@@ -291,7 +293,9 @@ const DIGEST: Part = Part { key: "digest", what: "queue the daily digest", kinds
 const WEEKLY: Part = Part { key: "weekly check", what: "queue the weekly check", kinds: &[] };
 const SPEND_LINE: Part = Part { key: "spend line", what: "queue the morning's spend line", kinds: &[] };
 const RECOMPUTE: Part = Part { key: "recompute", what: "plan the recompute of days a new build's methods changed", kinds: &[] };
-const TICK_PARTS: [&Part; 5] = [&CHECK, &DIGEST, &WEEKLY, &SPEND_LINE, &RECOMPUTE];
+/// C-103: the read of which sensors went dark (`coverage::refresh_dark`), after the minute's counting.
+const DARK_READ: Part = Part { key: "dark read", what: "read which sensors went dark across assets", kinds: &[] };
+const TICK_PARTS: [&Part; 6] = [&CHECK, &DIGEST, &WEEKLY, &SPEND_LINE, &RECOMPUTE, &DARK_READ];
 
 /// (owner, 2026-11-25) a failure's cause in plain words: the engine's reason, not its stop message's
 /// framing ("day D: stop: D not published: <reason>" says "<reason>").
@@ -402,6 +406,25 @@ async fn current(c: &impl GenericClient, s: &Settings, now: &str, open: &[Open],
             let mut found = Vec::new();
             provider(c, now, open, &mut found).await?;
             Ok(found)
+        })
+        .await?;
+    // C-103 (the gap of 2026-11-24: part of CDD-MACRO01 withheld on all 64 assets for four days, said by nothing):
+    // a sensor complete across assets on one session and withheld for one reason on nearly all of them on the next
+    // (read each minute after the counting, `DARK_READ`; here only what it kept, for no measurement is read under
+    // the problems' lock)
+    checked
+        .part(c, &DARK, async {
+            Ok(crate::coverage::dark_kept(c, &s.profile)
+                .await?
+                .iter()
+                .map(|d| Found {
+                    kind: "SENSOR_WENT_DARK",
+                    key: format!("{} {}", one_line(&d.measurement_id, 80), d.since),
+                    summary: crate::coverage::dark_summary(d),
+                    command: format!("vyreon-core scorecard {} {} {}", s.profile, d.since, d.latest),
+                    detail: None,
+                })
+                .collect())
         })
         .await?;
     checked
@@ -1643,6 +1666,7 @@ pub fn consequence(kind: &str) -> (bool, &'static str, Option<&'static str>) {
         "PROVIDER_AUTH" => (false, "no new data can be fetched", Some("check the Intrinio key and the account")),
         "PROVIDER_ERRORS" => (false, "the work is retried by itself", None),
         "PROVIDER_THROTTLED" => (false, "requests slow down and are tried again by themselves; a capture that runs out of time is withheld with its cause", None),
+        "SENSOR_WENT_DARK" => (true, "that sensor's readings are withheld with their stated reason on those assets until it publishes again", None),
         "DATABASE_FULL" => (false, "publishing stops when the volume is full", Some("approve a larger database volume (it costs money)")),
         "CALENDAR_END" => (false, "the nightly runs stop at the calendar's end", None),
         "NOT_DERIVED" => (true, "those days' history readings (unusualness, windows) are missing until derived again", None),
@@ -2662,6 +2686,12 @@ pub async fn tick_within(client: &mut Client, s: &Settings, now: &str, budget: D
                     && let Err(e) = crate::runview::count_uncounted(client, &s.profile, now, Some(until)).await
                 {
                     eprintln!("vyreon-core watch: counting what the published revisions withhold failed (tried again next minute): {e}");
+                }
+                // C-103: which sensors went dark, read from the counts as they now stand and kept for the next
+                // minute's check; a part of the tick, so a read that fails is said (WATCH_FAILING), and one left for
+                // the next minute leaves its problem as it is
+                if Instant::now() < until {
+                    outcomes.push((&DARK_READ, crate::coverage::refresh_dark(client, &s.profile, now).await));
                 }
                 // C-079: a new build's methods compared with the published days', once; C-091: not while the
                 // backfill is stopped by the owner (a decision would queue blocks)

@@ -62,6 +62,12 @@
 //!                                                     queues only what is missing
 //!   vyreon-core faults <profile> <first> <last> [<build>]   C-096: what the published days withhold, by measurement,
 //!                                                     grain (slot, role, coordinate, cell, array) and stated reason (tab-separated)
+//!   vyreon-core scorecard <profile> [<first> <last>] [<build>]   C-103: coverage by complete readings (a reading is one
+//!                                                     measurement of one object on one session; complete when nothing in it
+//!                                                     is withheld), per measurement over the published base revisions: its
+//!                                                     sessions, objects, readings, the complete share, the objects under 80%
+//!                                                     and under 90%, the worst three objects and the commonest reason; the
+//!                                                     worst first, tab-separated. Reads the counts, never a body
 //!   vyreon-core steps <job>                           C-096: a job's steps, lease by lease, with how long each lasted
 //!   vyreon-core timings <profile> [<build>]           C-097: the published days' timings from their stored reports: the
 //!                                                     download, the compute, a worker's first day against its later
@@ -360,6 +366,18 @@ async fn faults(profile: &str, first: &str, last: &str, engine_build: Option<&st
     for l in lines {
         let class = if l.engine { "ENGINE" } else { "STATED" };
         println!("{class}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}", l.measurement_id, l.grain, l.reason, l.count, l.assets, l.days, l.first, l.last, l.examples.join(","));
+    }
+    Ok(())
+}
+
+/// C-103: coverage by complete readings, per measurement, the worst first.
+async fn scorecard(profile: &str, range: Option<(&str, &str)>, engine_build: Option<&str>) -> Result<(), String> {
+    let client = connect().await?;
+    let card = core_db::coverage::scorecard(&client, profile, range, engine_build).await?;
+    println!("{}", core_db::coverage::header(&card, range, engine_build));
+    println!("{}", core_db::coverage::COLUMNS);
+    for s in &card.sensors {
+        println!("{}", core_db::coverage::sensor_line(s));
     }
     Ok(())
 }
@@ -1465,6 +1483,10 @@ async fn main() -> ExitCode {
         ["tape", "recapture", profile, engine_build, first, last] => tape_recapture(profile, engine_build, Some((first, last))).await,
         ["faults", profile, first, last] => faults(profile, first, last, None).await,
         ["faults", profile, first, last, engine_build] => faults(profile, first, last, Some(engine_build)).await,
+        ["scorecard", profile] => scorecard(profile, None, None).await,
+        ["scorecard", profile, engine_build] => scorecard(profile, None, Some(engine_build)).await,
+        ["scorecard", profile, first, last] => scorecard(profile, Some((first, last)), None).await,
+        ["scorecard", profile, first, last, engine_build] => scorecard(profile, Some((first, last)), Some(engine_build)).await,
         ["steps", job] => steps(job).await,
         ["timings", profile] => timings(profile, None).await,
         ["timings", profile, engine_build] => timings(profile, Some(engine_build)).await,

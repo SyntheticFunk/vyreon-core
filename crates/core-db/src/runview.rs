@@ -273,7 +273,7 @@ pub struct Run {
     pub withheld: Vec<(String, String, i64)>,
 }
 
-/// The digest's run lines (C-097), at most four.
+/// The digest's run lines (C-097), at most three; `run_block` adds the coverage line (C-103).
 pub fn run_lines(r: &Run) -> Vec<String> {
     if r.published == 0 {
         return vec!["Last 24 h: no day published".to_owned()];
@@ -347,6 +347,7 @@ pub async fn run(c: &impl GenericClient, profile: &str, now: &str) -> Result<Run
 }
 
 /// `run` and `run_lines` under a savepoint of their own: a failure is logged and says nothing (the digest goes on).
+/// C-103: then the coverage line (`coverage::digest_block`), under a savepoint of its own the same way.
 pub async fn run_block(c: &mut impl GenericClient, profile: &str, now: &str) -> Vec<String> {
     let read = match c.transaction().await {
         Ok(tx) => {
@@ -356,13 +357,16 @@ pub async fn run_block(c: &mut impl GenericClient, profile: &str, now: &str) -> 
         }
         Err(e) => Err(db(e)),
     };
-    match read {
+    let mut lines = match read {
         Ok(r) => run_lines(&r),
         Err(e) => {
             eprintln!("vyreon-core: the digest's run lines were not read (the digest goes on without them): {e}");
             Vec::new()
         }
-    }
+    };
+    // C-103: coverage by complete readings, over every published session counted so far, read on its own
+    lines.extend(crate::coverage::digest_block(c, profile, now).await);
+    lines
 }
 
 /// One line of the timings table: what, how many days, the median and the 90th percentile in seconds.
