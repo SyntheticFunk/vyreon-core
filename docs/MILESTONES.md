@@ -213,6 +213,15 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
      expected earnings: about 2025-05), leaving out assets it does not apply to. The canary reuses days of the
      first build, spread over its twelve date ranges (about 24 to 36 days), so each sensor's change is measured
      on the same days. A sensor that misses is reported with its reason; the bar is not moved quietly.
+     **Clear what the build will replace, after the canary and before the full build (owner, 2026-11-28).** Delete
+     from the cluster database the published days the new build is about to overwrite: the 93 days of 760a8760
+     and the earlier test builds' revisions (2026-11-28: 26 builds, 452 revisions, 32 GB of a 246 GB volume),
+     "so we dont mix stuff or accidentally eat our storage". After the canary, "so that we can access the data up
+     until its not necessary" (the 93 days are the canary's "before"). KEEP: the nightly captures (the archived
+     perishables above all), the tape caches, and the run's own records (leases, requests, problems). Workers
+     keep no transient data, so there should be little else. NOT DONE, and not to be done on this entry alone:
+     deleting data needs the owner's word at the time, on a preview of exactly what goes (builds, revisions,
+     gigabytes), after a verified backup.
      **Published to the database is not published to readers (owner, 2026-11-28).** The push is for the database:
      "we can always go back and un-publish after phase 1 but we cannot publish a day we didnt compute"; the two
      have "different scope and risk profiles". So, when in doubt, the engine publishes what was measured and
