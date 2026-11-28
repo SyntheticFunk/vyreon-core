@@ -179,6 +179,19 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
     text against code, 6 removed today but live in code, 5 misfiled or missing, 9 out of line when written).
     Still to read: about 150 decisions skimmed by heading (its section E); core's 95. Chunk files:
     `chunk-{1..6}.md` there.
+  - History minimums (owner, 2026-11-28; replaces the 75% completeness floor of D-404, his ruling of 11-20;
+    DECIDED, NOT BUILT): a history statistic publishes from its own arithmetic minimum, with the count of values
+    it rests on shown beside it and a thin-history label below the old line ("using the arithmetic minimums make
+    sense given our goals"). The 21 places a minimum is stated, most superseded and still reading as live, are in
+    section C of `decision-audit/consolidated.md`; one function applies the floor today
+    (`h1-numerics/src/lib.rs:88-105`). To settle when it is built: each statistic's arithmetic minimum.
+  - The option-trade capture margin stays 30 minutes (owner: "30 is fine"; D-564 said 15 was approved).
+  - The audit's other open questions are NOT decided one by one (owner: "this is how we ended up with so many
+    decisions"; "check outstanding questions against our 93 data points and see what we learn"). Checked: they
+    collapse into five situations (catalog, 2026-11-28): option contracts after a stock split; the three thinnest
+    chains (EMB, UUP, DBA); newly listed options (IBIT, ETHA); day-wide tape events; three companies (BABA, TSM,
+    GOOGL). About 14 of the 23 questions never occur in the 93 days and wait for data. Rule on a situation the
+    data shows, once.
   - NOT adopted: keeping intermediate results (it filled the owner's disk in earlier testing).
   - Being verified, not decided: whether taking the history pieces out of the backfill day also removes the
     first-day option download (39 min) and lets days run in any order.
