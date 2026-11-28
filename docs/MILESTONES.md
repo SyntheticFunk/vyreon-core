@@ -275,6 +275,12 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
     zero or NaN readings case by case (the owner is "sus about zero denominators": PATH-L03-L07 reads
     ZERO_DENOMINATOR on all 64 assets on all 94 days of the first build). Lines 1.5, 1.6 and 2.3 to 2.9 of the
     plan draft.
+  - How the tape is treated (owner, 2026-11-28: "i agree wholeheartedly with how the instrument engineer would
+    treat it"; DECIDED, NOT BUILT; plan draft line 1.5a): the tape is the raw signal, the daily figure a
+    separate totaliser; each published for what it measures; the tape-to-official ratio a calibration reading,
+    never a gate; where in the day the loss sits is recorded with it; two definitions of a price are recorded,
+    no winner; a lasting shift in the capture ratio is a change of instrument and marks a break (hypothesis to
+    test: about 0.5 in 2024, about 0.94 in 2026, from three days). The tape review is a calibration study.
   - NOT adopted: keeping intermediate results (it filled the owner's disk in earlier testing).
   - Being verified, not decided: whether taking the history pieces out of the backfill day also removes the
     first-day option download (39 min) and lets days run in any order.
