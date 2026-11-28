@@ -206,6 +206,19 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
         byte-identical, after the correctness changes, each proven on the canary.
   2. Build the full phase 1 once, with every sensor publishing: a canary block first, then scale; the reference
      check on a random spread of dates.
+     **The gate for starting it (owner, 2026-11-28: "id like to see all sensors for all assets at 90%+ coverage
+     before we go through phase 1"):** a canary sample on the new build shows every sensor at 90% or better on
+     every asset, counted by complete readings, from the date each sensor's data begins (option trades: our first
+     capture; quote spreads: 2025-09-04; option activity: 2024-11-26 unless a volume-based form is added;
+     expected earnings: about 2025-05), leaving out assets it does not apply to. The canary reuses days of the
+     first build, spread over its twelve date ranges (about 24 to 36 days), so each sensor's change is measured
+     on the same days. A sensor that misses is reported with its reason; the bar is not moved quietly.
+     **Published to the database is not published to readers (owner, 2026-11-28).** The push is for the database:
+     "we can always go back and un-publish after phase 1 but we cannot publish a day we didnt compute"; the two
+     have "different scope and risk profiles". So, when in doubt, the engine publishes what was measured and
+     records what was observed; what readers are shown is decided later, per recorded observation, at the family
+     review (3b) and in Reporter. The one limit: never publish what was not measured (no fill, default, carry-
+     forward or substitution), since that cannot be told apart afterwards.
   3. Run the history passes on top of it, and examine the history layer by the same coverage statistics (complete
      readings, per sensor for every asset, the 80% floor and 90% preferred): owner, "We will have to do the same
      coverage statistics examination on the history passes too".
