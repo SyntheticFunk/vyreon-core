@@ -4165,3 +4165,64 @@ check that had started after its day ended. Read on a live pod (check of 2025-02
 1.7 = 13.9 GiB; 7 gives 12.4; 6 gives 10.9. On quicker dates the processes were 0.6 GiB. The basis is one sample
 of five processes. A worker reads the setting at start, so it reaches new workers only. Better, not built: the
 worker sizes the count from the memory it has (engine side).
+
+## C-103 — Coverage is counted by complete readings, per sensor for every asset; a sensor that goes dark is said (owner, 2026-11-28)
+*State: built (code `b57b65c`, tests `1d3c270`, on `core-s10`; migration 0072). Not released; not verified on a
+real day: no production row has been read by either part.*
+
+**1. The counting rule (the owner's).** A reading is one measurement of one object on one session. It is complete
+when nothing in it is withheld: `core.withheld_tally` (C-097) has no entry for it at any grain. Coverage is counted
+per sensor for every asset, never as an average; the floor is 80% of the sessions a sensor published for an asset
+("one day per week"), 90% preferred (`coverage::FLOOR_PCT`, `PREFERRED_PCT`). What does not apply is left out:
+`coverage::NOT_APPLICABLE_REASONS` (today `NOT_APPLICABLE` alone) names the reasons; a piece stating one does not
+make its reading incomplete, and a reading withheld whole for one is not counted at all. A share is cut, never
+rounded up (79.96% reads 79.9). This replaces how the 80% coverage goal was read until now (MILESTONES' Terms say
+"per sensor over its asset-days"); the goal stays measured, not enforced.
+- `vyreon-core scorecard <profile> [<first> <last>] [<build>]`: one line a measurement over the published base
+  revisions: sessions, objects, readings, complete readings and their share, the objects under 80% and under 90%,
+  the three worst objects, the commonest reason; the worst first (the largest share of objects under the floor,
+  then the lowest share of complete readings). Tab-separated, like `faults`; no command here has a JSON form.
+- It reads the counts and the key columns of `vyreon.measurement`; no body is read. A published revision not
+  counted yet is left out and said in the first line, never read as complete. With a build, a carried row is the
+  build's that computed it (as C-098 13).
+- The digest (`runview::run_block`, both the posted and the full one) ends with one line over every counted
+  session: "Coverage, complete readings: N of M sensors at 80% or more on every asset; worst: X (a%, n of m assets
+  under), …" (a% is X's share of complete readings; up to three; "(k published days not counted yet)" when so).
+  Read in a savepoint of its own under the counting limits; a failure is logged and the digest goes on without it.
+- Cost, measured on the laptop's test database only, on rows copied out to 597 sessions (1.66 million readings,
+  1.35 million counted withholdings; not production): the whole range 10 s, 23 sessions 0.35 s (`faults` took
+  121 s over 23 days on production, reading bodies). Production's cost is not measured.
+
+**2. SENSOR_WENT_DARK.** The gap: on 2026-11-24 the macro sensor's industrial-production input changed base at
+the source and part of CDD-MACRO01 was withheld on all 64 assets, every day for four days, and nothing said so.
+The rule (`coverage::dark`):
+- Sessions are compared by the date they represent, never by publish time: a session with the trading session
+  before it in the calendar, only when both have a published base revision whose withholdings are counted. A
+  block's first session waits until the session before it is published; the store's first session is compared
+  with nothing. Base revisions only, so no history window is in play. The build is not compared (see the open
+  questions in the hand-back: the owner's wording was "the same build line").
+- A sensor went dark on T when it was complete on at least 16 objects the session before
+  (`DARK_MIN_OBJECTS`) and at least 90% of those objects state one same reason on T (`DARK_SHARE_PCT`). Sixteen
+  is `runview::UNUSUAL_ASSETS`' figure, a quarter of the 64: a sensor that is routinely partial, or that lives on
+  one object, is not judged. Nine in ten leaves room for a few assets with a state of their own and still needs a
+  common cause. Both are ours, to be tuned on real days.
+- It stays open while, on the last published session of the unbroken run of published sessions from T, 90% of
+  those objects are still not complete (for any reason); it resolves when the sensor publishes again on more than
+  the rest. One alert, one "Resolved"; the summary is restated silently as sessions are added (C-050). Key: the
+  measurement and T. The alert: "Sensor went dark: X is withheld (reason) on n of the m assets it was complete on
+  the session before, since <date> (k sessions so far, the latest <date>)", on the alerts channel like any
+  problem; published numbers: affected.
+- The counts do not name a role or a coordinate, so "the same piece" is read as "the same reason".
+- Where it runs: the read uses `vyreon.measurement`'s keys, and no measurement is read under the problems' lock
+  (round w, 4), so the watch reads it each minute after its counting (`refresh_dark`, a part of the tick: a
+  failing read is WATCH_FAILING) and keeps the result in `core.sensor_dark`; the check reads only that, so a dark
+  sensor is said the minute after its day is counted. The read is skipped while the published base revisions,
+  the counted revisions and the calendar stand as at the last read (`core.sensor_dark_read`). Measured on the same
+  copied rows: 0.65 s when something changed, 6 ms when nothing did.
+
+Decided by: the owner's rulings of 2026-11-28 (the counting rule; the alert) and AGENTS "an observability gap
+becomes a notification". Tests: `coverage.rs` (two, on the real slice of 2025-12-10 and three real bodies of the
+2026-11-24/25 nightlies stored under the members and sessions each test names) and three unit tests in
+`coverage`. Not tested with real data, for no frozen body shows it: a reading whose only stated pieces are
+NOT_APPLICABLE, and a reading withheld whole for NOT_APPLICABLE. CDD-MACRO01's own days of 2026-11-24..27 have
+not been read by this check.
