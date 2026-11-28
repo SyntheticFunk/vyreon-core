@@ -130,9 +130,16 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
     the tolerance was chosen by pass rate (0.1%, then 2%). Change it in `official::apply`, not in
     `consolidated.rs` (inside the reader's code identity). Measured effect on the 93 days: PCR-UACT-I01 43.0% to
     94.5%, no asset under 80%.
-  - The reference check runs on its own node, on a random spread of dates (owner: "a major win"): the REFCHECK
-    job that exists (it downloads and computes the day again, about four node-hours a checked day); the in-block
-    check is off for the rebuild.
+  - The reference check runs for EVERY date, as a queued cluster job on its own nodes AFTER the base build is
+    complete (owner, 2026-11-28 evening; replaces the same day's "random spread of dates": "id prefer all of our
+    dates to be proven against external reference"; "the system actually runs base, reference, derived. Or base,
+    derived, reference, in sequence"; DECIDED, NOT BUILT as the default). It is the REFCHECK job that exists and
+    judges what core holds stored (C-073; it downloads and computes the day again, about four node-hours a
+    checked day as recorded before the suite's cache fix: to be re-measured on the canary, and to be costed
+    against the spend ceiling before it starts). The in-block check is off for the rebuild. The canary's days are
+    checked before the full build. The order of reference and derived is not fixed. Not adopted: staging raw
+    inputs in Spaces for the check. The coordinator's suggestion, not confirmed by the owner: a thin check of a
+    day or two a week during the build as an early warning.
   - Core: the coverage scorecard as a built-in command and digest line; a tally of recorded flags (once the
     engine's flag has a shape); an alert when a sensor goes from published to withheld on nearly every asset.
   - Restated values (owner): the provider's values publish as captured, with the capture date; a revision is
@@ -223,7 +230,15 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
     but we should check it": checked so far against the provider (catalog, 2026-11-28): ratios suffice for whole
     and reverse splits; for special distributions Intrinio states neither which part is special nor the option
     terms (EWJ: one record of 3.0614 against a strike reduction of 0.16), so those come from the chain itself or
-    are marked a break. Still to check: the design against the code, row by row. Open: adjustments Intrinio states no option terms for (strike reductions, non-whole splits, spin-offs);
+    are marked a break. CHECKED against the code and real slices
+    (`~/claude-artifacts/checks/split-methodology-verification-2026-11-28.md`; catalog): the design is changed in
+    three places (the provider and the chain first, the clearing house as verification; adjusted contracts kept
+    apart and flagged, not converted into standard cells; the reference suite included), and the owner adopted
+    its three recommendations (2026-11-28: "yes go with recommendations"): (1) a special distribution's amount is
+    the value measured from the chain, the clearing house's figure recorded beside it; (2) a whole split's
+    ex-date is tested per contract: no book-level trigger, no re-keying; (3) workers discover an adjustment from
+    the feed and the chain and core stores it, so it outlives the 21-session lookback; the two hand-kept files
+    become verification only. Build list E1..E10 and F1..F5 in that file. Was open: adjustments Intrinio states no option terms for (strike reductions, non-whole splits, spin-offs);
     what happens to core's hand-committed OCC ledger and the engine's hand-kept adjusted-roots table; the second
     cause of the five sector funds' open-interest withholdings away from the split week.
   - Three speed changes to the M0 sensors, made BEFORE the one build so the method fingerprint has no seam
@@ -264,12 +279,13 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
         (built so far: D-569 on engine `eng-s4`). Write a status line on every superseded decision.
      d. Write each sensor's definition of record into `docs/SENSORS.md`.
      e. Core: the coverage scorecard and the sensor-went-dark alert (being built on `core-s10`), the tally of
-        recorded observations (once the engine's record has a shape), the reference check as its own sampled job,
+        recorded observations (once the engine's record has a shape), the reference check as its own job over
+        every date after the base build, the store of discovered option adjustments,
         and the unreleased branches core-s7 to core-s9.
      f. Optimizations from the Codex and Gemini optimization audits, only those that leave every published value
         byte-identical, after the correctness changes, each proven on the canary.
   2. Build the full phase 1 once, with every sensor publishing: a canary block first, then scale; the reference
-     check on a random spread of dates.
+     check of every date as queued jobs once the base build is complete.
      **The gate for starting it (owner, 2026-11-28: "id like to see all sensors for all assets at 90%+ coverage
      before we go through phase 1"):** a canary sample on the new build shows every sensor at 90% or better on
      every asset, counted by complete readings, from the date each sensor's data begins (option trades: our first
