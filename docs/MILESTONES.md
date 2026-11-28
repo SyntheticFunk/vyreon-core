@@ -161,6 +161,16 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
     and DLM-VWAP record tape count, official volume and ratio. Not verified on a real day. Left as built unless
     the owner says otherwise: OFFICIAL_VOLUME_UNAVAILABLE also no longer withholds volume; the official-bar
     comparison (gate 2) is unchanged and still reads the 2% to choose between its two reasons.
+  - How the decision audit's findings are resolved (owner, 2026-11-28): a published standard that applies to the
+    case on its reasoning; then the product intent as written today; a past ruling is not an authority ("thats
+    how im treating them today"). The facts a ruling established stay as evidence. Resolve with the data: the 93
+    built days, under standards, product intent and engineering sense. Where neither a standard nor the intent
+    settles a case it returns to the owner. The owner's plan: get all sensors publishing, complete phase 1, then
+    go back and see how each sensor family performed.
+    Audit totals (agents' counts): 459 rules in 468 decisions; 228 from audit fixes, 139 owner rulings, 86
+    engineering; 322 on under 10 dates or assets or none; verdicts KEEP 246, UNCLEAR 81, removed 70, CONVERT 39,
+    REWORK 23; 74 contradictions. Files: `~/claude-artifacts/checks/decision-audit/chunk-{1..6}.md`; the
+    consolidated list: `consolidated.md` there (in progress).
   - NOT adopted: keeping intermediate results (it filled the owner's disk in earlier testing).
   - Being verified, not decided: whether taking the history pieces out of the backfill day also removes the
     first-day option download (39 min) and lets days run in any order.
