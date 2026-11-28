@@ -130,16 +130,23 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
     the tolerance was chosen by pass rate (0.1%, then 2%). Change it in `official::apply`, not in
     `consolidated.rs` (inside the reader's code identity). Measured effect on the 93 days: PCR-UACT-I01 43.0% to
     94.5%, no asset under 80%.
-  - The reference check runs for EVERY date, as a queued cluster job on its own nodes AFTER the base build is
-    complete (owner, 2026-11-28 evening; replaces the same day's "random spread of dates": "id prefer all of our
-    dates to be proven against external reference"; "the system actually runs base, reference, derived. Or base,
-    derived, reference, in sequence"; DECIDED, NOT BUILT as the default). It is the REFCHECK job that exists and
-    judges what core holds stored (C-073; it downloads and computes the day again, about four node-hours a
-    checked day as recorded before the suite's cache fix: to be re-measured on the canary, and to be costed
-    against the spend ceiling before it starts). The in-block check is off for the rebuild. The canary's days are
-    checked before the full build. The order of reference and derived is not fixed. Not adopted: staging raw
-    inputs in Spaces for the check. The coordinator's suggestion, not confirmed by the owner: a thin check of a
-    day or two a week during the build as an early warning.
+  - The reference check runs as a queued cluster job on its own nodes AFTER the base build, on a SAMPLE of about
+    100 days (owner, 2026-11-28 evening: "i agree with the recommendation because the cost saving alone justifies
+    it"; this settles the same day's back-and-forth between a random spread and every date; DECIDED, NOT BUILT as
+    the default). The sample has two parts: about 60 days drawn at random across every month (no disagreement in
+    60 random days rules out, at 95%, a fault on more than 5% of days: 1-(1-p)^n), and every unusual day on
+    purpose (each split and adjustment date and the weeks after, the highest-volume and widest-spread sessions,
+    the first day of each sensor's data). Every nightly day is checked from here on. It is the REFCHECK job that
+    exists and judges what core holds stored (C-073; recorded at about four node-hours a checked day before the
+    suite's cache fix: about $0.68, so about $70 against about $408 for every date; to be re-measured on the
+    canary). The in-block check is off for the rebuild; the canary's days are checked before the full build.
+    Not a one-way door: the database stays and inputs download again, so more dates can be checked later. NOT
+    adopted: staging raw inputs in Spaces. What may be said to readers: verified against independent reference
+    implementations on a stated sample with the comparison count and agreement rate published; NOT that every
+    historical date was checked. TO DO in the fix pass: the disagreements themselves. First build, 73 completed
+    checks on 760a8760 (`core.refcheck_report`, read 2026-11-28): 6,927,354 comparisons, 97.7% passed, 161,013
+    failed of which 8,371 unexplained; every day had failures (median 20 measurements failing, median 86
+    unexplained comparisons a day, 14 to 501).
   - Core: the coverage scorecard as a built-in command and digest line; a tally of recorded flags (once the
     engine's flag has a shape); an alert when a sensor goes from published to withheld on nearly every asset.
   - Restated values (owner): the provider's values publish as captured, with the capture date; a revision is
@@ -280,12 +287,12 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
      d. Write each sensor's definition of record into `docs/SENSORS.md`.
      e. Core: the coverage scorecard and the sensor-went-dark alert (being built on `core-s10`), the tally of
         recorded observations (once the engine's record has a shape), the reference check as its own job over
-        every date after the base build, the store of discovered option adjustments,
+        a sample of about 100 days after the base build, the store of discovered option adjustments,
         and the unreleased branches core-s7 to core-s9.
      f. Optimizations from the Codex and Gemini optimization audits, only those that leave every published value
         byte-identical, after the correctness changes, each proven on the canary.
   2. Build the full phase 1 once, with every sensor publishing: a canary block first, then scale; the reference
-     check of every date as queued jobs once the base build is complete.
+     check of the sample as queued jobs once the base build is complete.
      **The gate for starting it (owner, 2026-11-28: "id like to see all sensors for all assets at 90%+ coverage
      before we go through phase 1"):** a canary sample on the new build shows every sensor at 90% or better on
      every asset, counted by complete readings, from the date each sensor's data begins (option trades: our first
