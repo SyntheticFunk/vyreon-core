@@ -234,8 +234,11 @@ independent check, so its arithmetic stays its own).
 - [ ] 2.8 A role that cannot exist that day is NOT APPLICABLE with the reason stated: DECIDED for the form
   (owner: "not applicable and state why makes sense tho i am sus about zero denominators"). Which zero
   denominators qualify is NOT decided: the zero and NaN review (1.6) goes case by case.
-- [x] 2.9 An offered, unbid contract stays WITHHELD (owner: "a zero count is something to withhold, at least
-  thats how i do it on my gamma data"). DECIDED; no change to the code.
+- [x] 2.9 An offered, unbid contract beyond the last bid of its right publishes its premium as 0 with the
+  `LOWER_BOUND` qualifier (4.12.4), its ask recorded beside it: no one bids, so 0 is what a seller receives and
+  the value lies between 0 and the ask. The code's zero (D-077, `h5-derived/src/chain.rs:425-440`) stays; the
+  qualifier is the change. DECIDED (owner, 2026-11-28; amended, see the log: the earlier answer "stays
+  WITHHELD ... no change to the code" did not match the code, which already published 0).
 
 **2B. Was open; now DECIDED as recommended (owner, 2026-11-28: "The defaults and recommendations sound
 sensible, i think write it all into the plan as per recommendations under an instrumentation engineering
@@ -334,9 +337,13 @@ arithmetic), then 4.2 to 4.9 in any order, then 4.10
 - [ ] 4.1.3 History walks: a "possible" adjustment marker no longer ends the walk (AUDIT O06). Where:
   `close_quotes.rs:131-133` and callers `views.rs:761, 797`, `plan.rs:1118`, `split.rs:124`. Proof: VS-O02,
   O04, OIJ01, L01 lose WITHHELD_BY_CHALLENGE on a day with a marker in the window. DECIDED.
-- [ ] 4.1.4 Open interest: `ex_date_unknown=` no longer clears the book; recorded. Where:
-  `quote_overlay.rs:1234-1243`; `views.rs:968` `unwrap_or(true)` becomes "not merged, unknown recorded".
-  Proof: EWJ 2026-01-20: open interest published. DECIDED.
+- [ ] 4.1.4 Open interest: `ex_date_unknown=` and `undated_adjustment=` no longer clear the book; the book
+  publishes with the unknown share recorded and flagged, in place of the 1% unknown-share gate that withholds
+  the session's open interest (PROVIDER_OI_INCOMPLETE; ENG `docs/DECISIONS.md:13054-13069`). Where:
+  `quote_overlay.rs:1234-1243`; `views.rs:968` `unwrap_or(true)` becomes "not merged, unknown recorded"; the
+  gate's code to be located. Proof: EWJ 2026-01-20 (its cause is `undated_adjustment=`; a valid proof only
+  while core's ledger has no `EWJ 2025-12-16` entry): open interest published, unknown share recorded; and a
+  real day carrying `ex_date_unknown=`, to be named. DECIDED (amended 2026-11-28, see the log).
 
 #### 4.2 Tape-read intraday
 - [ ] 4.2.1 Merge 3.1 (D-569). Needs: nothing. Proof: PCR-UACT-I01 on a 2024 day with ratio ~0.5. BUILT.
@@ -397,8 +404,11 @@ arithmetic), then 4.2 to 4.9 in any order, then 4.10
   "modeled change differs" at zero on the canary's checks. Needs 1.4.
 - [ ] 4.4.6 Forward from put-call parity (Cboe VIX methodology 3(a)(ii)) where no residual yield is
   identified or the projected forward lies outside the quotes' bounds; one unusable dividend record no longer
-  removes the surface (AUDIT V10, V11, V16). Largest volatility item; if it cannot land, interim: price at
-  the projected-dividend carry, flagged.
+  removes the surface (AUDIT V10, V11, V16). Largest volatility item. Where the parity forward cannot be
+  read, IV is computed over the range of forwards the quotes allow (D-560's model-free forward bounds) and
+  published with that wider stated uncertainty and a qualifier; no residual yield is assumed. The former
+  interim (price at the projected-dividend carry, which meant zero residual yield) is struck. DECIDED
+  (amended 2026-11-28, see the log).
 - [ ] 4.4.7 Closing snapshot matching under half the chain: publish over the quotes delivered, matched share
   recorded; a file shown truncated stays absent (AUDIT V17; `h2-option-source/src/quote_overlay.rs:39-45`).
 
@@ -645,6 +655,19 @@ arithmetic), then 4.2 to 4.9 in any order, then 4.10
   Still owed before building: 1.2 (the `factor` check), 1.3, 1.4 (the 152,642 ruled differences), 1.5.
 - 2026-11-28: read-only checks 1.3 and the PATH design read done; 1.2 moved to the canary (no bars in core's
   archive); 1.4 scoped to twenty rulings, line 4.12.5 added.
+- 2026-11-28 (evening): three lines amended from the cold review of the plan (Codex, read-only,
+  `~/claude-artifacts/evidence/phase1-rebuild/plan-cold-review/plan-cold-review.md` rows 2, 3, 27, each checked
+  against its source by the coordinator). 2.9: the code already publishes 0 for an offered, unbid contract
+  beyond the last bid; it now carries `LOWER_BOUND` (owner: "the recommendation for 2.9 makes sense. Im trying
+  to lean towards "publish with flags" over the decisions' current bias towards "not publish""; the earlier
+  answer, kept for the record: "a zero count is something to withhold, at least thats how i do it on my gamma
+  data"). 4.4.6: the zero-residual-yield interim struck, replaced by IV over the quotes' forward bounds with the
+  wider uncertainty stated (owner: "for 1) agree"). 4.1.4: widened to `undated_adjustment=`, the 1% gate's
+  withholding replaced by the unknown share recorded, because its EWJ proof day fails on that marker, not on
+  `ex_date_unknown=` (owner: "for 2) agree"). The owner's general direction, same exchange: "for decisions im
+  coming at this with the lens of an instrumentation engineer. Established standards n measurements, then
+  product intent, as a heirarchy for deciding. The old decisions are not authoritative we are trying to
+  address problems caused directly by them."
 
 ## The first build and the decisions of 2026-11-26 to 11-28 (the record the plan rests on; where it and the plan differ, the plan governs)
 
