@@ -268,6 +268,17 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
   day); core has no drain outside a build hand-over (C-077), so the stop ended the days in flight. The nightly
   (priority 1: 30110, 30111, 30103) is untouched. `backfill resume` clears the flag; blocks are scheduled again
   by hand.
+  **IN FLIGHT AT 2026-11-28 15:00 MT (session paused on the weekly usage limit; nothing is being built):** the owner asked
+  for ONE full plan, written here as "Resume here", so implementation can move to an Opus session; this file is
+  to be tagged and pruned as part of it, and the plan shown to the owner before it becomes the plan of record.
+  It waits on two read-only agents whose files may or may not exist yet: `~/claude-artifacts/checks/
+  reconciliation-field-derived-2026-11-28.md` (FIELD and derived families) and `~/claude-artifacts/checks/
+  decision-audit/remaining-2026-11-28.md` (the skimmed engine decisions and core's log). If a file is missing,
+  that reading is still owed. Inputs for the build list: `decision-audit/consolidated.md` section A; the
+  `reconciliation-*` files; `split-methodology-verification-2026-11-28.md` 5.3 (E1..E10, F1..F5); the two
+  optimization triages. Each item: what changes, files, size, dependencies, wrong against what, the real-day
+  evidence. Also owed in it: the cost against the $750 ceiling (month to date $435.43 at the 2026-11-28
+  billing reading) and the owner's open decisions.
   **THE ORDER FROM HERE (owner, 2026-11-28; step 1 rewritten the same day when its scope had grown, and step 3b
   added: "we should make that step accurate"):**
   1. **The fix pass: stop the engine withholding the day's data.** The cut line for what belongs here: a guard
