@@ -226,6 +226,14 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
     are marked a break. Still to check: the design against the code, row by row. Open: adjustments Intrinio states no option terms for (strike reductions, non-whole splits, spin-offs);
     what happens to core's hand-committed OCC ledger and the engine's hand-kept adjusted-roots table; the second
     cause of the five sector funds' open-interest withholdings away from the split week.
+  - Three speed changes to the M0 sensors, made BEFORE the one build so the method fingerprint has no seam
+    inside the database (owner, 2026-11-28: "doing the three changes to m0 sensors now makes sense provided
+    they make sense from an instrumentation engineers pov"; narrowed set confirmed; DECIDED, NOT BUILT): the
+    IV-change calendar built once; one encoding per trace line on read, the canonical check kept; one traversal
+    of the parent trace in IV-profile, verifying as it goes. Values identical, `method_sha256` moves. Left out:
+    a text prefilter that skips per-line validation; dropping the per-chunk disk sync; removing the lattice
+    price (values unproven). Triage: `~/claude-artifacts/audits/2026-11-28-optimization/triage/day-block.md`
+    M1-M4, M7. Verified by one real day, every M0 body and receipt compared apart from the fingerprint.
   - NOT adopted: keeping intermediate results (it filled the owner's disk in earlier testing).
   - Being verified, not decided: whether taking the history pieces out of the backfill day also removes the
     first-day option download (39 min) and lets days run in any order.
