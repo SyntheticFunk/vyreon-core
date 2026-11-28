@@ -44,6 +44,21 @@ should lean into it:
   is a break in the record. The aim, in the owner's words: numerically robust
   sensor mathematics that handle whatever the provider delivers, with flags
   that highlight what was detected; neutral measurements, presented honestly.
+- **The stream is not stationary (owner, 2026-11-28).** "Every data stream has
+  a mean and a variance and the challenge of market data is that those means
+  and variances are constantly changing so we take samples at continuous
+  intervals over continuous time and have to infer the state of the system from
+  an imperfect sampling." So: no fixed threshold decides what is published. A
+  number fitted on some dates (a tolerance, a minimum, a band) assumes the
+  distribution stays where it was, and the market moving away from it is the
+  signal, not a fault. A reading is judged against the moving record of its own
+  series (own-history percentiles, robust scales over a rolling window), in the
+  history layer and the reports, never inside the measurement. Measuring and
+  inferring are separate layers: the base layer takes the sample; the history
+  layer and the reports infer the state. A missing sample widens the stated
+  uncertainty of what is inferred; it does not break it. The market changing is
+  not a break in the record; the instrument or the unit changing (a rebased
+  index, an adjusted contract) is.
 - **The engine does not judge the market (owner, 2026-11-28; this governs what
   "correctness" means everywhere in this document and in the decisions).** It
   never fills, defaults, smooths or guesses, and it withholds only what it can

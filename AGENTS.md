@@ -5,6 +5,19 @@ that Reporter and plain Python read, the job queue that hands date blocks to eng
 Intrinio request budget, the point-in-time security universe, and the cluster that runs the workers.
 The engine computes; core schedules, stores and serves. The measurements are the product.
 
+## The lens: an instrument engineer's, not an accountant's (owner, 2026-11-28)
+Read everything here through this lens first. Market data is the output of a physical sensor: a continuous
+stream, imperfectly captured, whose mean and variance keep moving. The engine is the instrument, and core is
+its recorder. An instrument captures what it can, states what it knows about the quality of each sample, and
+never invents one. A missing sample is a gap in a continuous series, not a zero and not a carried value. A
+reading that looks wrong is published and flagged with what was observed; no fixed threshold decides what is
+published, because a number fitted on some dates assumes a distribution that will not stay put. A robust sensor
+degrades gracefully as its input thins. A change of instrument or unit is a break in the record; the market
+changing is not. Published to the database is not published to readers. The opposite lens (if in doubt, leave it
+out) is what filled the engine with guards between September and November 2026: when an agent, an audit or a
+fix proposes to withhold, clear, discard or substitute a value, ask "wrong against what?" before anything else.
+The same paragraph, at length, opens the engine's `AGENTS.md`; the authority is `docs/PRODUCT_INTENT.md`.
+
 ## Priorities (owner, 2026-11-22; full authority: docs/PRODUCT_INTENT.md)
 1. **The engine does not judge the market (owner, 2026-11-28; replaces "No wrong numbers", which had grown into
    arbitrary guards against a "wrong" the engine could not itself identify).** It never fills, defaults, smooths
