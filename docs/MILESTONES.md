@@ -207,6 +207,16 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
     whether it covers off-exchange and extended-hours trading, is not established, and it is revised between
     about 17:00 and 19:00 ET). What cannot be seen with these sources (dark-pool volume, for one) is not
     explained by the engine.
+  - Option contracts across a split: ONE central methodology (owner, 2026-11-28: "I do agree with building a
+    central split handling methodology"; DECIDED, NOT BUILT; design in `~/claude-artifacts/checks/
+    reconciliation-splits-2026-11-28.md`, an agent's, to be verified). The fact that a split occurred comes from
+    the provider with the data feeds (owner: "ideally we get the fact a split occurred from intrinio … then we
+    can trust but verify"): Intrinio's split ratio and ex-date (checked 2026-11-28: XLE 2025-12-05 ratio 0.5,
+    AVGO 2024-07-15 ratio 0.1). For a whole split the clearing house's rule (OCC By-Laws Art. VI §11A, now Rule
+    2803) gives the option terms from the ratio. The OCC memos become the verification beside the product, not an
+    input. Open: adjustments Intrinio states no option terms for (strike reductions, non-whole splits, spin-offs);
+    what happens to core's hand-committed OCC ledger and the engine's hand-kept adjusted-roots table; the second
+    cause of the five sector funds' open-interest withholdings away from the split week.
   - NOT adopted: keeping intermediate results (it filled the owner's disk in earlier testing).
   - Being verified, not decided: whether taking the history pieces out of the backfill day also removes the
     first-day option download (39 min) and lets days run in any order.
