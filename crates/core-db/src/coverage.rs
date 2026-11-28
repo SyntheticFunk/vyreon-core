@@ -434,3 +434,70 @@ pub fn dark_summary(d: &Dark) -> String {
         crate::progress::span(&d.since, &d.since)
     )
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn sensor(id: &str, objects: i64, readings: i64, complete: i64, under_floor: i64, under_preferred: i64) -> Sensor {
+        Sensor { measurement_id: id.into(), sessions: readings / objects.max(1), objects, readings, complete, under_floor, under_preferred, worst: Vec::new(), reason: None }
+    }
+
+    /// A share is cut, never rounded up: a sensor under the floor never reads as at it.
+    #[test]
+    fn a_share_is_cut_not_rounded() {
+        assert_eq!(pct(7_996, 10_000), "79.9");
+        assert_eq!(pct(5, 5), "100.0");
+        assert_eq!(pct(0, 5), "0.0");
+        assert_eq!(pct(0, 0), "-");
+        assert_eq!(whole_pct(7_996, 10_000), 79);
+    }
+
+    /// The digest's line: the count at the floor, the worst three by name; nothing to name when every sensor
+    /// is at the floor; no line when nothing was read; the days not counted yet are said.
+    #[test]
+    fn the_digest_says_coverage_in_one_line() {
+        assert_eq!(digest_line(&Scorecard::default()), None);
+        let fine = Scorecard { sessions: 4, uncounted: 0, sensors: vec![sensor("VS-Q01", 64, 256, 256, 0, 0), sensor("M0-GAMMA", 64, 256, 250, 0, 2)] };
+        assert_eq!(digest_line(&fine).unwrap(), "Coverage, complete readings: 2 of 2 sensors at 80% or more on every asset");
+        let card = Scorecard {
+            sessions: 4,
+            uncounted: 2,
+            sensors: vec![
+                sensor("CDD-MACRO01", 64, 256, 0, 64, 64),
+                sensor("PCR-UQTR-I01", 64, 256, 32, 64, 64),
+                sensor("SAI-ACT01-INTRADAY", 64, 256, 183, 9, 12),
+                sensor("M0-GAMMA", 64, 256, 250, 1, 2),
+                sensor("VS-Q01", 64, 256, 256, 0, 0),
+            ],
+        };
+        assert_eq!(
+            digest_line(&card).unwrap(),
+            "Coverage, complete readings: 1 of 5 sensors at 80% or more on every asset; worst: CDD-MACRO01 (0%, 64 of 64 assets under), \
+             PCR-UQTR-I01 (12%, 64 of 64 assets under), SAI-ACT01-INTRADAY (71%, 9 of 64 assets under) (2 published days not counted yet)"
+        );
+        assert_eq!(
+            header(&card, Some(("2026-11-23", "2026-11-27")), None),
+            "2026-11-23..2026-11-27: 4 published sessions read, 2 revisions left out (not counted yet); 1 of 5 sensors at 80% or more complete readings on every object, 1 at 90% or more"
+        );
+    }
+
+    /// A dark sensor's line, and the alert as the channel carries it: the measurement's name and the dates stay.
+    #[test]
+    fn a_dark_sensor_reads_in_plain_words() {
+        let mut d = Dark { measurement_id: "CDD-MACRO01".into(), reason: "INVALID_REQUIRED_INPUT".into(), since: "2026-11-24".into(), latest: "2026-11-24".into(), sessions: 1, was_complete: 64, lost: 64 };
+        assert_eq!(
+            dark_summary(&d),
+            "Sensor went dark: CDD-MACRO01 is withheld (invalid required input) on 64 of the 64 assets it was complete on the session before, since Nov 24, 2026 (1 session so far)"
+        );
+        (d.latest, d.sessions) = ("2026-11-27".into(), 4);
+        let summary = dark_summary(&d);
+        assert!(summary.ends_with("since Nov 24, 2026 (4 sessions so far, the latest Nov 27, 2026)"), "{summary}");
+        assert_eq!(
+            crate::watch::posted_alert("SENSOR_WENT_DARK", &summary, "vyreon-core scorecard FREE_REPORT_64 2026-11-24 2026-11-27"),
+            "⚠️ Problem: Sensor went dark: CDD-MACRO01 is withheld (invalid required input) on 64 of the 64 assets it was complete on the session before, \
+             since Nov 24, 2026 (4 sessions so far, the latest Nov 27, 2026).\nPublished numbers affected: that sensor's readings are withheld with their \
+             stated reason on those assets until it publishes again. The coordinator is on it."
+        );
+    }
+}

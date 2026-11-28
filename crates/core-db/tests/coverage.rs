@@ -1,0 +1,303 @@
+//! C-103: coverage counted by complete readings (`coverage::read`, the `scorecard` command and the digest's
+//! line) and the sensor that goes dark across assets (`coverage::dark`, the watch's SENSOR_WENT_DARK).
+//!
+//! The data are real and frozen: the slice's base revision of 2025-12-10 (AAPL, four sensors, nothing withheld),
+//! published for each session of a test as the watch's tests publish it, and three bodies of the 2026-11-24/25
+//! nightlies as production published them (`test_support::CENSUS_BODIES_2026_11_25`): SPY's M0-PRINT-SIZE
+//! (supported, states no withholding), AAPL's M0-PRINT-SIZE (withheld whole, NO_EXECUTION_SCOPE) and TSM's
+//! CDD-EVENTS01 (one coordinate EMPTY_DELIVERED_POPULATION, two NOT_APPLICABLE); and the engine's real faulted
+//! slot (`ENGINE_FAULT_BODY_XLB`). No value in a body is made here. What a test arranges is which members and
+//! which sessions a real body is stored under (core's counts read a body's stated withholdings, never its date
+//! or its object), as the ramp's and the digest's tests store XLB's faulted body. Run with `cargo test -- --ignored`.
+use core_db::coverage::{self, Scorecard};
+use core_db::publish::publish_file;
+use core_db::watch::{self, Settings};
+use core_db::{build, migrate, runview, universe, work};
+use serde_json::Value;
+use test_support::slice::{BASE, bundle, inventories, listed_2025_12_10, parts};
+use test_support::{ENGINE_FAULT_BODY_XLB, Scratch};
+use tokio_postgres::Client;
+
+const PROFILE: &str = "FREE_REPORT_64";
+const PRINT: &str = "M0-PRINT-SIZE";
+
+/// A migrated database with the calendar, the universe and the slice's builds; returns the base build.
+async fn ready(test: &str) -> (Scratch, Client, String) {
+    let scratch = Scratch::new(test).await;
+    let mut client = scratch.client().await;
+    migrate::apply(&mut client, &migrate::embedded().unwrap()).await.unwrap();
+    work::load_calendar(&mut client, &serde_json::from_str(test_support::CALENDAR).unwrap()).await.unwrap();
+    let fixtures = test_support::fixtures();
+    let doc = universe::read_responses(&fixtures.join("engine-v1-PROFILE.json"), &fixtures.join("intrinio-universe")).unwrap();
+    universe::store(&mut client, &doc).await.unwrap();
+    let mut builds = Vec::new();
+    for inventory in inventories() {
+        builds.push(build::register(&mut client, &inventory).await.unwrap().engine_build);
+    }
+    client.query_one("SELECT vyreon.ensure_months('2025-12-01', '2025-12-31')", &[]).await.unwrap();
+    (scratch, client, builds.remove(0))
+}
+
+fn settings() -> Settings {
+    Settings { profile: PROFILE.into(), deadlines_from: None, volume_bytes: None, deadline_hour: 10, daily: None, archive: None, refcheck_from: None, backup_days: None, spend: None, recompute: None, refcheck_rerun_hours: None, phase: None }
+}
+
+/// The slice's real base revision of 2025-12-10 published as the base revision of `day`.
+async fn publish(client: &mut Client, test: &str, day: &str) {
+    let (mut h, sc, f) = parts(BASE);
+    h.represented_date = day.into();
+    let path = bundle(&format!("coverage-{test}-{day}"), &h, &sc, &f);
+    publish_file(client, &path).await.unwrap();
+    std::fs::remove_file(&path).unwrap();
+}
+
+/// One of the frozen census bodies, as published: its text, checked against its stored digest.
+fn census_body(measurement: &str, object: &str) -> String {
+    let bodies: Vec<Value> = serde_json::from_str(test_support::CENSUS_BODIES_2026_11_25).unwrap();
+    let b = bodies.iter().find(|b| b["measurement_id"] == measurement && b["object_id"] == object).expect("a frozen body");
+    let text = b["body_text"].as_str().unwrap().to_owned();
+    assert_eq!(core_contract::sha256_hex(format!("{text}\n").as_bytes()), b["body_sha256"].as_str().unwrap());
+    text
+}
+
+/// Stores a real body as `measurement`'s slot of each of `objects` in `day`'s published base revision.
+async fn store(client: &Client, day: &str, measurement: &str, body: &str, objects: &[String]) {
+    let json: Value = serde_json::from_str(body).unwrap();
+    let n = client
+        .execute(
+            "INSERT INTO vyreon.measurement (revision_id, measurement_id, object_id, represented_date, slot_state, science_version, method_version,
+                                             body_sha256, body_text, body, receipt)
+             SELECT d.revision_id, $2, o, d.represented_date, 'DELIVERED', 'as-published', 'as-published', $3, $4, $5::text::jsonb, '{}'
+             FROM vyreon.day_revision d, unnest($6::text[]) o
+             WHERE d.represented_date = $1::text::date AND d.base_revision IS NULL AND d.state = 'PUBLISHED'",
+            &[&day, &measurement, &core_contract::sha256_hex(format!("{body}\n").as_bytes()), &body, &json.to_string(), &objects],
+        )
+        .await
+        .unwrap();
+    assert_eq!(n as usize, objects.len(), "{day} {measurement}");
+}
+
+/// Counts what every published revision withholds (the watch's own count, C-097) and reads which sensors went
+/// dark, as the watch's minute does after its posts; returns the database's now.
+async fn count(client: &mut Client) -> String {
+    let now = watch::now(client).await.unwrap();
+    assert!(runview::count_uncounted(client, PROFILE, &now, None).await.unwrap());
+    coverage::refresh_dark(client, PROFILE, &now).await.unwrap();
+    now
+}
+
+fn lines(card: &Scorecard) -> Vec<String> {
+    card.sensors.iter().map(coverage::sensor_line).collect()
+}
+
+/// The owner's counting rule (2026-11-28): a reading is complete when nothing in it is withheld; coverage is per
+/// sensor for every object. Five sessions (Mon 2025-12-08 to Fri 12-12): M0-PRINT-SIZE on the 64 members is
+/// complete on the 8th and 9th, withheld whole on all 64 on the 10th, withheld on AAPL and AMD on the 11th and
+/// complete on the 12th, so 62 members stand at 4 of 5 (80%, at the floor, under 90%) and two at 3 of 5; TSM's
+/// CDD-EVENTS01 of the 12th states a withheld coordinate; the slice's four sensors withhold nothing. A sixth
+/// session published and not counted yet is left out and said, never read as complete.
+#[tokio::test]
+#[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
+async fn coverage_is_counted_by_complete_readings_per_sensor_and_object() {
+    let (scratch, mut client, base_build) = ready("coverage_scorecard").await;
+    let members = listed_2025_12_10();
+    let (supported, withheld) = (census_body(PRINT, "SPY"), census_body(PRINT, "AAPL"));
+    let two = ["AAPL".to_owned(), "AMD".to_owned()];
+    let rest: Vec<String> = members.iter().filter(|m| !two.contains(m)).cloned().collect();
+    for day in ["2025-12-08", "2025-12-09", "2025-12-10", "2025-12-11", "2025-12-12"] {
+        publish(&mut client, "scorecard", day).await;
+    }
+    for day in ["2025-12-08", "2025-12-09", "2025-12-12"] {
+        store(&client, day, PRINT, &supported, &members).await;
+    }
+    store(&client, "2025-12-10", PRINT, &withheld, &members).await;
+    store(&client, "2025-12-11", PRINT, &withheld, &two).await;
+    store(&client, "2025-12-11", PRINT, &supported, &rest).await;
+    store(&client, "2025-12-12", "CDD-EVENTS01", &census_body("CDD-EVENTS01", "TSM"), &["TSM".to_owned()]).await;
+
+    // nothing counted yet: nothing is read as complete
+    let before = coverage::scorecard(&client, PROFILE, None, None).await.unwrap();
+    assert_eq!((before.sessions, before.uncounted, before.sensors.len()), (0, 5, 0));
+    assert_eq!(coverage::digest_line(&before), None);
+
+    count(&mut client).await;
+    // a sixth session, published after the count
+    publish(&mut client, "scorecard", "2025-12-15").await;
+    let card = coverage::scorecard(&client, PROFILE, None, None).await.unwrap();
+    assert_eq!(
+        coverage::header(&card, None, None),
+        "every session: 5 published sessions read, 1 revision left out (not counted yet); 4 of 6 sensors at 80% or more complete readings on every object, 4 at 90% or more"
+    );
+    assert_eq!(
+        lines(&card),
+        [
+            "CDD-EVENTS01\t1\t1\t1\t0\t0.0\t1\t1\tTSM 0.0%\tEMPTY_DELIVERED_POPULATION",
+            "M0-PRINT-SIZE\t5\t64\t320\t254\t79.3\t2\t64\tAAPL 60.0%, AMD 60.0%, AMZN 80.0%\tNO_EXECUTION_SCOPE",
+            "M0-ANALYTICS\t5\t1\t5\t5\t100.0\t0\t0\t-\t-",
+            "M0-GAMMA-CHANGE\t5\t1\t5\t5\t100.0\t0\t0\t-\t-",
+            "VS-IVS01\t5\t1\t5\t5\t100.0\t0\t0\t-\t-",
+            "VS-Q01\t5\t1\t5\t5\t100.0\t0\t0\t-\t-",
+        ]
+    );
+    // the counts hold what the bodies state: TSM's two NOT_APPLICABLE coordinates are counted, and are not what
+    // makes its reading incomplete (`coverage::NOT_APPLICABLE_REASONS`)
+    let stated: Vec<(String, i32)> = client
+        .query("SELECT reason, n FROM core.withheld_tally WHERE measurement_id = 'CDD-EVENTS01' ORDER BY 1", &[])
+        .await
+        .unwrap()
+        .iter()
+        .map(|r| (r.get(0), r.get(1)))
+        .collect();
+    assert_eq!(stated, [("EMPTY_DELIVERED_POPULATION".to_owned(), 1), ("NOT_APPLICABLE".to_owned(), 2)]);
+
+    // a range: the two sessions before the sensor was withheld
+    let early = coverage::scorecard(&client, PROFILE, Some(("2025-12-08", "2025-12-09")), None).await.unwrap();
+    assert_eq!((early.sessions, early.uncounted), (2, 0));
+    assert_eq!(lines(&early)[0], "M0-ANALYTICS\t2\t1\t2\t2\t100.0\t0\t0\t-\t-");
+    assert!(lines(&early).contains(&"M0-PRINT-SIZE\t2\t64\t128\t128\t100.0\t0\t0\t-\t-".to_owned()));
+    // a build: the rows it computed (here every row), and none of a build that computed nothing
+    assert_eq!(coverage::scorecard(&client, PROFILE, None, Some(&base_build)).await.unwrap(), card);
+    assert!(coverage::scorecard(&client, PROFILE, None, Some("0000000+none")).await.unwrap().sensors.is_empty());
+
+    // the digest's line, alone and in the digest
+    let line = "Coverage, complete readings: 4 of 6 sensors at 80% or more on every asset; worst: CDD-EVENTS01 (0%, 1 of 1 assets under), \
+                M0-PRINT-SIZE (79%, 2 of 64 assets under) (1 published day not counted yet)";
+    assert_eq!(coverage::digest_line(&card).unwrap(), line);
+    let now = watch::now(&client).await.unwrap();
+    assert_eq!(coverage::digest_block(&mut client, PROFILE, &now).await.unwrap(), line);
+    assert_eq!(runview::run_block(&mut client, PROFILE, &now).await.last().unwrap(), line);
+    let digest = watch::digest(&mut client, &settings(), &now).await.unwrap();
+    assert!(digest.lines().any(|l| l == line), "{digest}");
+    drop(client);
+    scratch.drop().await;
+}
+
+async fn dark_open(client: &Client) -> Vec<(String, String, String)> {
+    client
+        .query("SELECT key, summary, command FROM core.problem WHERE kind = 'SENSOR_WENT_DARK' AND resolved_at IS NULL ORDER BY key", &[])
+        .await
+        .unwrap()
+        .iter()
+        .map(|r| (r.get(0), r.get(1), r.get(2)))
+        .collect()
+}
+
+async fn posts(client: &Client) -> Vec<String> {
+    client.query("SELECT message FROM core.notice WHERE post ORDER BY notice_id", &[]).await.unwrap().iter().map(|r| r.get(0)).collect()
+}
+
+/// The gap of 2026-11-24 (part of CDD-MACRO01 withheld on all 64 assets for four days, said by nothing): a sensor
+/// complete across assets on one session and withheld for one reason on nearly all of them on the next opens
+/// SENSOR_WENT_DARK once, is restated without a post while it lasts, and resolves when it publishes again.
+/// Sessions are compared by the date they represent: a session published before the one before it is judged
+/// when that one is published. It never fires for what is not counted yet, for a sensor withheld on the same
+/// members every day (XLB's real faulted slot stored on 20 members each day), or for one complete on fewer than
+/// `DARK_MIN_OBJECTS` members.
+#[tokio::test]
+#[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
+async fn a_sensor_that_goes_dark_across_assets_is_said_once_and_resolves() {
+    let (scratch, mut client, _) = ready("coverage_dark").await;
+    let s = settings();
+    let members = listed_2025_12_10();
+    let (supported, withheld) = (census_body(PRINT, "SPY"), census_body(PRINT, "AAPL"));
+    let fault = ENGINE_FAULT_BODY_XLB.trim_end();
+    let routine: Vec<String> = members[..20].to_vec();
+    let two = ["AAPL".to_owned(), "AMD".to_owned()];
+    let rest: Vec<String> = members.iter().filter(|m| !two.contains(m)).cloned().collect();
+    let dark_of = |c: &watch::Change| -> (Vec<String>, Vec<String>, Vec<String>) {
+        let only = |v: &[String]| v.iter().filter(|x| x.starts_with("Sensor went dark")).cloned().collect::<Vec<_>>();
+        (only(&c.opened), only(&c.restated), only(&c.resolved))
+    };
+    let none = (Vec::new(), Vec::new(), Vec::new());
+
+    // two sessions complete on all 64: nothing
+    for day in ["2025-12-08", "2025-12-09"] {
+        publish(&mut client, "dark", day).await;
+        store(&client, day, PRINT, &supported, &members).await;
+        store(&client, day, "SAI-EXQ01", fault, &routine).await;
+    }
+    let now = count(&mut client).await;
+    assert_eq!(dark_of(&watch::check(&mut client, &s, &now).await.unwrap()), none);
+
+    // the 10th: withheld whole on all 64. Not counted yet: nothing is said
+    publish(&mut client, "dark", "2025-12-10").await;
+    store(&client, "2025-12-10", PRINT, &withheld, &members).await;
+    store(&client, "2025-12-10", "SAI-EXQ01", fault, &routine).await;
+    let now = watch::now(&client).await.unwrap();
+    coverage::refresh_dark(&mut client, PROFILE, &now).await.unwrap();
+    assert_eq!(dark_of(&watch::check(&mut client, &s, &now).await.unwrap()), none);
+    // counted: one problem, one alert; the sensor withheld on the same 20 members every day is none
+    let now = count(&mut client).await;
+    let first = "Sensor went dark: M0-PRINT-SIZE is withheld (no execution scope) on 64 of the 64 assets it was complete on the session before, since Dec 10, 2025 (1 session so far)";
+    assert_eq!(dark_of(&watch::check(&mut client, &s, &now).await.unwrap()), (vec![first.to_owned()], vec![], vec![]));
+    assert_eq!(dark_open(&client).await, [("M0-PRINT-SIZE 2025-12-10".to_owned(), first.to_owned(), format!("vyreon-core scorecard {PROFILE} 2025-12-10 2025-12-10"))]);
+    let alert = watch::posted_alert("SENSOR_WENT_DARK", first, "");
+    assert!(alert.starts_with("⚠️ Problem: Sensor went dark: M0-PRINT-SIZE is withheld (no execution scope) on 64 of the 64 assets"), "{alert}");
+    assert!(alert.contains("\nPublished numbers affected: that sensor's readings are withheld with their stated reason on those assets until it publishes again."), "{alert}");
+    assert_eq!(posts(&client).await.iter().filter(|p| **p == alert).count(), 1, "{:?}", posts(&client).await);
+    // the same minute again: nothing more
+    assert_eq!(dark_of(&watch::check(&mut client, &s, &now).await.unwrap()), none);
+
+    // the 11th, still withheld on all: the open problem says what holds now, and nothing is posted
+    publish(&mut client, "dark", "2025-12-11").await;
+    store(&client, "2025-12-11", PRINT, &withheld, &members).await;
+    store(&client, "2025-12-11", "SAI-EXQ01", fault, &routine).await;
+    let now = count(&mut client).await;
+    let second = "Sensor went dark: M0-PRINT-SIZE is withheld (no execution scope) on 64 of the 64 assets it was complete on the session before, since Dec 10, 2025 (2 sessions so far, the latest Dec 11, 2025)";
+    assert_eq!(dark_of(&watch::check(&mut client, &s, &now).await.unwrap()), (vec![], vec![second.to_owned()], vec![]));
+    assert_eq!(dark_open(&client).await[0].2, format!("vyreon-core scorecard {PROFILE} 2025-12-10 2025-12-11"));
+    assert_eq!(posts(&client).await.iter().filter(|p| p.contains("Sensor went dark")).count(), 1);
+
+    // the 12th: it publishes again on 62 of the 64: resolved
+    publish(&mut client, "dark", "2025-12-12").await;
+    store(&client, "2025-12-12", PRINT, &withheld, &two).await;
+    store(&client, "2025-12-12", PRINT, &supported, &rest).await;
+    store(&client, "2025-12-12", "SAI-EXQ01", fault, &routine).await;
+    let now = count(&mut client).await;
+    assert_eq!(dark_of(&watch::check(&mut client, &s, &now).await.unwrap()), (vec![], vec![], vec![second.to_owned()]));
+    assert!(dark_open(&client).await.is_empty());
+    assert!(posts(&client).await.iter().any(|p| p.starts_with("✅ Resolved: Sensor went dark: M0-PRINT-SIZE")));
+
+    // out of order, as the backfill publishes: the 16th (withheld on all) before the 15th. With no published
+    // session before it, it is compared with nothing
+    publish(&mut client, "dark", "2025-12-16").await;
+    store(&client, "2025-12-16", PRINT, &withheld, &members).await;
+    let now = count(&mut client).await;
+    assert_eq!(dark_of(&watch::check(&mut client, &s, &now).await.unwrap()), none);
+    // the 15th published after it, complete on all: the 16th is judged against it, by the dates they represent.
+    // Here by the watch's own minute: it counts and reads after its check, so the next minute's check says it
+    publish(&mut client, "dark", "2025-12-15").await;
+    store(&client, "2025-12-15", PRINT, &supported, &members).await;
+    let third = "Sensor went dark: M0-PRINT-SIZE is withheld (no execution scope) on 64 of the 64 assets it was complete on the session before, since Dec 16, 2025 (1 session so far)";
+    let now = watch::now(&client).await.unwrap();
+    assert_eq!(dark_of(&watch::tick(&mut client, &s, &now).await.unwrap()), none);
+    assert_eq!(dark_of(&watch::tick(&mut client, &s, &now).await.unwrap()), (vec![third.to_owned()], vec![], vec![]));
+    // the read failing is a problem of its own (here: its own record gone), and the open one stays as it is
+    client.batch_execute("ALTER TABLE core.sensor_dark_read RENAME TO sensor_dark_read_away").await.unwrap();
+    let failing = watch::tick(&mut client, &s, &now).await.unwrap();
+    assert!(failing.opened.iter().any(|o| o.starts_with("Watch failing: cannot read which sensors went dark across assets")), "{failing:?}");
+    assert_eq!(dark_open(&client).await.len(), 1);
+    client.batch_execute("ALTER TABLE core.sensor_dark_read_away RENAME TO sensor_dark_read").await.unwrap();
+    let back = watch::tick(&mut client, &s, &now).await.unwrap();
+    assert_eq!(back.resolved.iter().filter(|r| r.starts_with("Watch failing: cannot read which sensors went dark")).count(), 1, "{back:?}");
+    // a minute in which nothing was published or counted reads nothing again
+    let read_at: String = client.query_one("SELECT read_at::text FROM core.sensor_dark_read", &[]).await.unwrap().get(0);
+    let later: String = client.query_one("SELECT ($1::text::timestamptz + interval '1 minute')::text", &[&now]).await.unwrap().get(0);
+    coverage::refresh_dark(&mut client, PROFILE, &later).await.unwrap();
+    assert_eq!(client.query_one("SELECT read_at::text FROM core.sensor_dark_read", &[]).await.unwrap().get::<_, String>(0), read_at);
+    // the 17th: complete again, on 15 members only (the others have no reading): the 16th's resolves
+    let fifteen: Vec<String> = members[..15].to_vec();
+    publish(&mut client, "dark", "2025-12-17").await;
+    store(&client, "2025-12-17", PRINT, &supported, &fifteen).await;
+    let now = count(&mut client).await;
+    assert_eq!(dark_of(&watch::check(&mut client, &s, &now).await.unwrap()), (vec![], vec![], vec![third.to_owned()]));
+    // the 18th: withheld on those 15. Fewer than DARK_MIN_OBJECTS were complete the session before: not judged
+    assert!((fifteen.len() as i64) < coverage::DARK_MIN_OBJECTS);
+    publish(&mut client, "dark", "2025-12-18").await;
+    store(&client, "2025-12-18", PRINT, &withheld, &fifteen).await;
+    let now = count(&mut client).await;
+    assert_eq!(dark_of(&watch::check(&mut client, &s, &now).await.unwrap()), none);
+    assert!(coverage::dark(&client, PROFILE, &now).await.unwrap().is_empty());
+    drop(client);
+    scratch.drop().await;
+}
