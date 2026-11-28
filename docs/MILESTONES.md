@@ -152,6 +152,15 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
     evidence the decision states, wrong against what, live or superseded or not built, verdict. Brief, shortlist
     and results: `~/claude-artifacts/checks/decision-audit/`. Chunks 1–3 (D-001..D-360) started 2026-11-28;
     4–6 follow. Core's 95 decisions are not in this pass. Findings are agents' until verified.
+  - The short-tape boundary is settled (owner, 2026-11-28; it had been open since 11-27): a tick file that holds
+    part of the day's volume is published as delivered, with the tape-to-official ratio beside the total, always
+    ("we got what we got from the provider so we have to trust the provider"). The total is a lower bound and
+    says so; the ratio is shown wherever the total is shown, not only in a detail view. On the frozen real days
+    the ratio reads 0.51 (NVDA 2024-06-13), 0.52 (SPY 2025-04-11), 0.94 (SPY 2026-11-12). BUILT on engine branch
+    `eng-s4` (D-569, head 09a98494, pushed, not merged): the 2% day-volume check withholds nothing; PCR-UACT-I01
+    and DLM-VWAP record tape count, official volume and ratio. Not verified on a real day. Left as built unless
+    the owner says otherwise: OFFICIAL_VOLUME_UNAVAILABLE also no longer withholds volume; the official-bar
+    comparison (gate 2) is unchanged and still reads the 2% to choose between its two reasons.
   - NOT adopted: keeping intermediate results (it filled the owner's disk in earlier testing).
   - Being verified, not decided: whether taking the history pieces out of the backfill day also removes the
     first-day option download (39 min) and lets days run in any order.
