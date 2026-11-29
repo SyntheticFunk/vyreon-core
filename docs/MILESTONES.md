@@ -46,7 +46,8 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
 **IN FLIGHT (2026-11-28 night):** line 4.12.4's assertion v2 is written after its second reader returned v1
 (`~/claude-artifacts/evidence/phase1-rebuild/4.12.4/`); v3 closed its review; BUILT on engine `eng-s5` (D-570, dc2b8c6e..d912fac1) and core `core-s11`
 (C-104, 892f609..b5788b8), B1-B8 passing on frozen real slices; not merged; VERIFIED waits for the canary
-(V1-V3). Next: line 4.8 (FIELD), the largest measured effect. Implementation starts after that report, on a new engine branch from `eng-s4`.
+(V1-V3). In flight: line 4.8 (FIELD): assertions drafted and settled (`evidence/phase1-rebuild/4.8/`),
+second reader running. Implementation starts after that report, on a new engine branch from `eng-s4`.
 Witness map: `evidence/phase1-rebuild/WITNESSES.md`.
 
 **State in three lines.** The first build (engine 760a8760) was stopped by the owner at 93 days on 2026-11-28
@@ -528,14 +529,17 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   over the window, with the count and roster stated (FD rank 1; AUDIT F03; `panel.rs:104-110`). NOT built: any
   machinery for a universe other than the 64. Wrong against: a member that did not exist is not a missing sample
   of the others. Witnesses (first build): FIELD-SYNC01, RMT01, DIM01 and DEP01 on 2024-07-09 to 07-22 (ETHA not
-  yet listed; 10 published days) and to 2025-02-18 (the window still reaching back past ETHA's listing). Proof:
+  yet listed; 10 published days) and to 2025-02-18 (the window still reaching back past ETHA's listing); NOT DEP01
+  (its witnesses belong to 4.7.1 and the census's per-asset first date). Roster rule: evidence/phase1-rebuild/4.8/
+  SETTLEMENTS.md S1 (listed on every session of the window; complete cases over rows; no coverage threshold). Proof:
   those sensors publish on those days with the count and roster, and match the 64-member value on a day when all
   64 are present (2026-11-27). DECIDED.
 - [ ] 4.8.2 One missing tape removes that member's session, not the member for 190 sessions (FD rank 4;
   `vyreon-cli/src/day.rs:1476-1484`, `intraday.rs:173-177`).
-  Witnesses (first build): FIELD-FDSYNC01 TAPE_UNAVAILABLE on 15 days, 2025-02-12 to 2025-07-16, and
-  INCOMPATIBLE_COMMON_SUPPORT on 76 days to 2026-05-06; the member left out is named in each day's log line
-  "members without a view" (`day.rs:1506-1508`), to be read for the proof.
+  Witnesses: NONE on the first build (corrected 2026-11-29 from the FIELD drafts: before 2025-09-04 the caches
+  hold no quotes for any member, P-23; the TAPE_UNAVAILABLE cells were whole-market replay refusals on
+  2025-01-10 and 01-13; no member was ever left out on the 54 quote-era days; the log line is not stored).
+  Proof on the frozen D114 panel with one member's session removed. Covers a per-session engine fault too (S4).
 - [ ] 4.8.3 What makes a FIELD reading complete: matrix diagonals and SUB01's k3/k5 are NOT APPLICABLE, not
   withheld (FD rank 2; `dep.rs:169-175`, `sub.rs:372-379`). Mostly a counting fix; pairs with 5.3.
 - [ ] 4.8.4 SUB01 publishes its computed overlaps with an `admitted` flag, AND forms the trailing lengths
@@ -858,6 +862,13 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   through `check_export`, not a whole `export_one` run: HYPOTHESIS that the containment path runs end to end,
   shown at the canary. Seen once by the agent and not yet compared on `eng-s4`: `vyreon-cli` `local_progress`
   failed 2 of 5 runs (a timing test in untouched code).
+- 2026-11-29: FIELD's five assertions drafted (`evidence/phase1-rebuild/4.8/`, an agent; read-only SELECTs on the
+  first build; its check script fails every "after" file on the first build's bodies). Its eleven OPEN items settled
+  by the coordinator in `4.8/SETTLEMENTS.md`: one roster rule from 4.8.1's own text (a member in the roster when
+  listed on every session of the window; complete cases over rows, Little and Rubin; no coverage threshold, the 75%
+  being D-404's replaced floor), witnesses corrected for 4.8.1 and 4.8.2, engine faults and the raw-cell case in,
+  member-state arrays as observations, THIN_INPUT below 51, the census start of quote-reading intraday FIELD at
+  2025-09-04, and the canary to keep FIELD's panels (5.7) with six more edge days (6.1).
 
 ## The first build and the decisions of 2026-11-26 to 11-28 (the record the plan rests on; where it and the plan differ, the plan governs)
 
