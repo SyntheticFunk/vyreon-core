@@ -43,6 +43,11 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
 
 ## Resume here: THE PLAN OF RECORD, phase 1 rebuild (owner, 2026-11-28 evening: "make it the plan of record. yes go ahead")
 
+**IN FLIGHT (2026-11-28 night):** line 4.12.4's assertion and design are written
+(`~/claude-artifacts/evidence/phase1-rebuild/4.12.4/assertion.md`); its second reader (Codex, read-only) is running,
+report to `4.12.4/second-reader/`. Implementation starts after that report, on a new engine branch from `eng-s4`.
+Witness map: `evidence/phase1-rebuild/WITNESSES.md`.
+
 **State in three lines.** The first build (engine 760a8760) was stopped by the owner at 93 days on 2026-11-28
 12:09 MT; only the nightly runs (06:30 MT, old build). Nothing below is built except section 3. A fresh
 session starts with the alignment talk (AGENTS "Working memory"), then works this plan line by line.
