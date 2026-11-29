@@ -3972,6 +3972,7 @@ is engine D-565. Tests: `budget_tape.rs::a_refusal_halves_the_ceiling_and_the_da
 `watch.rs::the_providers_rate_refusals_are_said`, `worker_api.rs`, `budget::tests`. Not yet seen on a real refusal.
 
 ## C-096 What the phase-1 run leaves behind for the catalog: logs, step history, the census (owner, 2026-11-26)
+*Status (C-105, engine D-571; built, not verified on a real day): a FIELD body's reading here is amended: an array of visibility OBSERVATION states nothing, and each FIELD group's coordinates and arrays' cells are read.*
 The owner, on instrumentation for the run ("recording ALL faults"): keep every pod's logs, record what the per-day
 report lacks, keep the step history, a fault census, a provider-anomaly ledger. Core's side:
 1. **A day's logs are kept** (`archive::RUN_LOGS`, category `run-logs`, the perishables' own path through a signed
@@ -4023,6 +4024,7 @@ day carries them yet). Tests: `runview::tests`, `perishable_archive.rs`, `digest
 the digest's three lines stand), `watch.rs`, `daily.rs`.
 
 ## C-098 Audit of the evening batch (Codex and Gemini, 2026-11-26): every real finding fixed (owner's standing rule)
+*Status (C-105, engine D-571; built, not verified on a real day): a FIELD body's reading here is amended: an array of visibility OBSERVATION states nothing, and each FIELD group's coordinates and arrays' cells are read.*
 Reports and triage: `~/claude-artifacts/audits/2026-11-26-evening/` (`core-evening.md`, `agy/core-evening.agy.md`,
 `triage/core-evening.triage.md`; its row numbers below). 17 findings: 14 real, 2 by decision, 1 uncertain; none a
 blocker, none a wrong number in `vyreon.*`. The owner, the same evening: "as a standing rule, fix anything you find
