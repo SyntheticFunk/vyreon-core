@@ -47,7 +47,7 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
 (`~/claude-artifacts/evidence/phase1-rebuild/4.12.4/`); v3 closed its review; BUILT on engine `eng-s5` (D-570, dc2b8c6e..d912fac1) and core `core-s11`
 (C-104, 892f609..b5788b8), B1-B8 passing on frozen real slices; not merged; VERIFIED waits for the canary
 (V1-V3). In flight: line 4.8 (FIELD): assertions at v3, review closed (S27-S29); 4.8.1, 4.8.3-4.8.5 BUILT on engine `eng-s6` (D-571) and core `core-s12` (C-105);
-label bump and the suite's FIELD mirror built too; 4.8.2 waits for F1. In flight: 4.7 v3 (closes its review, then implementation); drafting in parallel: 4.6 and 4.2/4.5. Implementation starts after that report, on a new engine branch from `eng-s4`.
+label bump and the suite's FIELD mirror built too; 4.8.2 waits for F1. In flight: 4.7 implementation (eng-s7, core-s13); 4.6 and 4.2/4.5 drafts finishing, used as witness notes. Implementation starts after that report, on a new engine branch from `eng-s4`.
 Witness map: `evidence/phase1-rebuild/WITNESSES.md`.
 
 **State in three lines.** The first build (engine 760a8760) was stopped by the owner at 93 days on 2026-11-28
@@ -114,6 +114,16 @@ result expected (which roles, which states, which figures, on which real day and
 `~/claude-artifacts/evidence/phase1-rebuild/<line>/assertion.md`, and read against the line by someone other
 than its implementer (the owner, or the read-only Codex and Gemini audit). The implementer does not edit an
 assertion; a wrong one is an amendment. VERIFIED = that assertion, unchanged, passing on the stated build.
+
+**Working method from 2026-11-29 (owner: "is it possible to just code this normally but produce evidence that each
+line in the plan was completed" ... "yeah, then blast").** Lines are coded directly, without a separate assertion and
+second reader per line. Before coding a line, the implementer commits a short WITNESS note in the line's evidence
+folder (`<line>/witness.md`: the first-build witness day and asset, what fails there today, the expected result after
+the change, how it will be checked), then codes, then records BUILT with: the commits, a test on real frozen data,
+and the witness's before and after. The independent checks are the release audit (Codex and Gemini read the code and
+each line's evidence together), the canary (each line measured on real days against the first build), the coverage
+gate and the reference suite. Lines 4.12.4, 4.8 and 4.7 keep their full assertions; 4.6 and 4.2/4.5 use their drafts
+as their witness notes.
 
 **Working rules for the implementing session.** Fixes accumulate on unreleased branches; one image at the end.
 One cargo process at a time on the laptop, at most three agents. Separate commits for code, tests, docs. Every
@@ -929,6 +939,9 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   from here (the author applies it, then implementation; the canary arbitrates expected values, as S27). A shared
   drafting brief carries the earlier rounds' lessons (`evidence/phase1-rebuild/_scopes/DRAFTING-BRIEF.md`). Drafting
   now: 4.6 (company and macro) and 4.2 with 4.5.1-4.5.2 (tape and certificates); 4.7 at v3.
+- 2026-11-29: the working method changed by the owner (section 0): code each line directly with a committed witness
+  note first and evidence after; independent checks at the release audit and the canary. 4.7's v3 is in (self-test
+  218 checks); its implementation starts on engine `eng-s7` and core `core-s13` (from `eng-s6`, `core-s12`).
 
 ## The first build and the decisions of 2026-11-26 to 11-28 (the record the plan rests on; where it and the plan differ, the plan governs)
 
