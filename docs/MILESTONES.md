@@ -411,7 +411,8 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
 - [ ] 4.2.6 Verify, then leave: all 2,294 QUOTE_BOOK_ONE_SIDED are files with no quotes (AUDIT T12);
   whether a production reader still reaches the READ@1 session gate (AUDIT T14), remove if so.
 - [ ] 4.2.8 A locked or crossed consolidated book at a bin's close is published as measured with a
-  qualifier; the last-valid replacement is removed, AND the earlier stage that drops self-crossed exchange quotes
+  measured (the sign of the spread states it: zero or negative, T5; corrected 2026-11-29 from "with a
+  qualifier"); the last-valid replacement is removed, AND the earlier stage that drops self-crossed exchange quotes
   and removes venues from consolidated conflicts records instead of removing (AUDIT T11; 2.16). Where: per
   RECON-tape-intraday. Wrong against: both put values from another moment or venue in place of the observed.
   Historical days: the raw tape is not retained, so the change applies only to tapes read after it ships; no
@@ -942,6 +943,12 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
 - 2026-11-29: the working method changed by the owner (section 0): code each line directly with a committed witness
   note first and evidence after; independent checks at the release audit and the canary. 4.7's v3 is in (self-test
   218 checks); its implementation starts on engine `eng-s7` and core `core-s13` (from `eng-s6`, `core-s12`).
+- 2026-11-29: 4.2 and 4.5.1-4.5.2 drafted (`evidence/phase1-rebuild/4.2/`: ten lines; an oracle reproducing 7,041
+  first-build tape values bit for bit and 364 of 364 gate-2 verdicts; 4.2.6 verified now: all 2,294 one-sided UQTR
+  readings lack a two-sided close; no reading reaches the READ@1 gate). Settled T1-T11 in `4.2/SETTLEMENTS.md`: a bin
+  with messages is present; no qualifier where tape and official close differ (two definitions); no new qualifier
+  code for locked or crossed closes (the spread's sign states it; 4.2.8 corrected); the option-activity feed ratios
+  are observations with no 0.95 label (T6); 4.5.2 is undefined on the day; four canary edge days added.
 
 ## The first build and the decisions of 2026-11-26 to 11-28 (the record the plan rests on; where it and the plan differ, the plan governs)
 
