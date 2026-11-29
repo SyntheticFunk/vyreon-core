@@ -362,3 +362,90 @@ async fn an_absent_observation_leaves_a_reading_complete_and_below_75_complete_d
     drop(client);
     scratch.drop().await;
 }
+
+/// C-105 (engine D-571, plan line 4.8.3, its B6; S6, S7, S15, S21). The first build's real FIELD bodies of 2024-07-09
+/// (revision 268, `test_support::FIELD_BODIES_2024_07_09`) in one session, each with one field altered as stated:
+/// with D-571's visibilities (the member state arrays of DIST01, OPTBR01 and SUP01 marked OBSERVATION, as the
+/// engine now writes them) they state nothing: DIST01, OPTBR01 and SUP01 are complete; M0-FIELD-ANALYTICS states
+/// its group arrays' 4 withheld cells (its value arrays are counted, S21) and no group coordinate. A second session
+/// holds the same bodies with one M0 group coordinate set WITHHELD (counted at the grain `coordinate`, which the
+/// census missed before) and OPTBR01 without one of its observation arrays (no complete or applicable count moves).
+/// FIELD-DIM01 and FIELD-SUB01 are read into the private column only. A third session holds the bodies as first
+/// published (no visibility): their member state cells are counted, as before.
+#[tokio::test]
+#[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
+async fn field_observations_state_nothing_and_groups_are_read() {
+    let (scratch, mut client, _) = ready("coverage_field").await;
+    let bodies: Vec<Value> = serde_json::from_str(test_support::FIELD_BODIES_2024_07_09).unwrap();
+    let body = |id: &str| -> Value {
+        let b = bodies.iter().find(|b| b["measurement_id"] == id).unwrap();
+        let text = b["body_text"].as_str().unwrap();
+        assert_eq!(core_contract::sha256_hex(format!("{text}\n").as_bytes()), b["body_sha256"].as_str().unwrap());
+        serde_json::from_str(text).unwrap()
+    };
+    let observed = |id: &str| -> Value {
+        let mut b = body(id);
+        for a in b["arrays"].as_array_mut().unwrap() {
+            let role = a["role"].as_str().unwrap().to_owned();
+            if role == "object_return_state" || role.ends_with(".object_value_state") || role == "support_tensor" {
+                a["visibility"] = "OBSERVATION".into();
+            }
+        }
+        b
+    };
+    const OWNERS: [&str; 6] = ["FIELD-DIST01", "FIELD-OPTBR01", "FIELD-SUP01", "M0-FIELD-ANALYTICS", "FIELD-DIM01", "FIELD-SUB01"];
+    let field = ["FIELD.CORE64".to_owned()];
+    let (d1, d2, d3) = ("2025-12-08", "2025-12-09", "2025-12-10");
+    for day in [d1, d2, d3] {
+        publish(&mut client, "field", day).await;
+    }
+    for id in OWNERS {
+        store(&client, d1, id, &observed(id).to_string(), &field).await;
+        let mut second = observed(id);
+        if id == "M0-FIELD-ANALYTICS" {
+            let c = &mut second["groups"][0]["coordinates"][4];
+            (c["state"], c["reason"], c["value"]) = ("WITHHELD".into(), "MISSING_REQUIRED_INPUT".into(), Value::Null);
+        }
+        if id == "FIELD-OPTBR01" {
+            let arrays = second["arrays"].as_array_mut().unwrap();
+            let k = arrays.iter().position(|a| a["role"] == "oi_call_share.object_value_state").unwrap();
+            arrays.remove(k);
+        }
+        store(&client, d2, id, &second.to_string(), &field).await;
+        store(&client, d3, id, &body(id).to_string(), &field).await;
+    }
+    count(&mut client).await;
+    let tally = |day: &'static str| {
+        let client = &client;
+        async move {
+            let rows = client
+                .query(
+                    "SELECT w.measurement_id, w.grain, w.reason, w.n FROM core.withheld_tally w JOIN vyreon.day_revision d USING (revision_id)
+                     WHERE d.represented_date = $1::text::date AND w.measurement_id = ANY($2::text[]) AND w.measurement_id NOT IN ('FIELD-DIM01', 'FIELD-SUB01')
+                     ORDER BY 1, 2, 3",
+                    &[&day, &OWNERS.to_vec()],
+                )
+                .await
+                .unwrap();
+            rows.iter().map(|r| (r.get::<_, String>(0), r.get::<_, String>(1), r.get::<_, String>(2), r.get::<_, i32>(3))).collect::<Vec<_>>()
+        }
+    };
+    let m0 = |grain: &str, reason: &str, n: i32| ("M0-FIELD-ANALYTICS".to_owned(), grain.to_owned(), reason.to_owned(), n);
+    assert_eq!(tally(d1).await, [m0("cell", "EMPTY_DELIVERED_POPULATION", 2), m0("cell", "MISSING_REQUIRED_INPUT", 2)]);
+    assert_eq!(tally(d2).await, [m0("cell", "EMPTY_DELIVERED_POPULATION", 2), m0("cell", "MISSING_REQUIRED_INPUT", 2), m0("coordinate", "MISSING_REQUIRED_INPUT", 1)]);
+    let first = tally(d3).await;
+    let n = |id: &str| first.iter().filter(|r| r.0 == id).map(|r| r.3).sum::<i32>();
+    assert_eq!((n("FIELD-DIST01"), n("FIELD-OPTBR01"), n("FIELD-SUP01"), n("M0-FIELD-ANALYTICS")), (1, 16, 18, 4));
+    let card = coverage::scorecard(&client, PROFILE, Some((d1, d2)), None).await.unwrap();
+    let line = |id: &str| card.sensors.iter().find(|s| s.measurement_id == id).map(|s| (s.readings, s.complete));
+    assert_eq!(line("FIELD-DIST01"), Some((2, 2)));
+    assert_eq!(line("FIELD-OPTBR01"), Some((2, 2)));
+    assert_eq!(line("FIELD-SUP01"), Some((2, 2)));
+    assert_eq!(line("M0-FIELD-ANALYTICS"), Some((2, 0)));
+    assert_eq!(line("FIELD-DIM01"), None);
+    assert_eq!(line("FIELD-SUB01"), None);
+    assert_eq!(card.private.iter().map(|s| s.measurement_id.as_str()).collect::<Vec<_>>(), ["FIELD-DIM01", "FIELD-SUB01"]);
+    assert!(coverage::header(&card, Some((d1, d2)), None).ends_with("; outside the count (private column): FIELD-DIM01, FIELD-SUB01"));
+    drop(client);
+    scratch.drop().await;
+}

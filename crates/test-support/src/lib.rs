@@ -130,6 +130,13 @@ pub const CENSUS_BODIES_2026_11_25: &str = include_str!("../fixtures/census-bodi
 /// Frozen by `h3-replay` `official_real.rs::an_absent_or_zero_official_volume_and_an_absent_tape_count`.
 pub const UACT_OBSERVATION_BODIES_2025_04_11: &str = include_str!("../fixtures/uact-bodies-2025-04-11-SPY-observations.json");
 
+/// C-105 (engine D-571, plan line 4.8.3, its B6): six FIELD bodies of 2024-07-09 as the first build (engine
+/// 760a8760) published them in revision 268 (FIELD-DIST01, FIELD-OPTBR01, FIELD-SUP01, M0-FIELD-ANALYTICS,
+/// FIELD-DIM01, FIELD-SUB01; read from `claude-artifacts/evidence/phase1-rebuild/4.8/first-build/full-268.json.gz`
+/// and written compactly here, so `body_text` is that JSON, not the published bytes): DIST01 states one withheld
+/// cell (ETHA, not yet listed), OPTBR01 16, SUP01 18, M0's group arrays 4 and its group coordinates none.
+pub const FIELD_BODIES_2024_07_09: &str = include_str!("../fixtures/field-bodies-2024-07-09-r268.json");
+
 /// IBIT's M0-GAMMA of 2024-08-15 as phase 1 published it (revision 183): withheld whole, its result id
 /// ending `/engine-fault` like every withheld slot's, its reason the provider's (EMPTY_DELIVERED_POPULATION:
 /// IBIT's options were not listed yet).
