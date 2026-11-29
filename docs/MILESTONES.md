@@ -50,6 +50,13 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
 label bump and the suite's FIELD mirror built too; 4.8.2 waits for F1. In flight: 4.7 built (one gap being closed); next 4.6, then 4.2/4.5 (their drafts and settlements are the witness notes). Implementation starts after that report, on a new engine branch from `eng-s4`.
 Witness map: `evidence/phase1-rebuild/WITNESSES.md`.
 
+**STOP POINT (owner, 2026-11-29: "We should try to get everything up to the canary done and then evaluate before the
+canary because i finally got a mobilization call").** Work runs through every line before section 6: the engine fix
+pass (section 4), core (section 5), the release and its audits. It STOPS before the canary runs. The canary starts
+only after the owner has evaluated the state with the coordinator. **Audits are split (owner, same day):** the
+release gets one read-only Codex and Gemini audit of the ENGINE and a separate one of CORE, each triaged and every real
+finding fixed, plus the decided-not-built sweep.
+
 **State in three lines.** The first build (engine 760a8760) was stopped by the owner at 93 days on 2026-11-28
 12:09 MT; only the nightly runs (06:30 MT, old build). Nothing below is built except section 3. A fresh
 session starts with the alignment talk (AGENTS "Working memory"), then works this plan line by line.
@@ -967,6 +974,8 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   Labels bumped once per changed owner (H21). Not yet built: 4.7.2 for the four option owners' CAP126 spans (sent back);
   4.7.1 B7 waits for F1. Accepted as engineering: the derived option-series start is read from the store (the ordered
   pass cannot read `core.option_listing`; the two agree on the first build). Next: 4.6.
+- 2026-11-29: the owner set the stop point (everything up to the canary, then evaluate together before it runs) and
+  split the release audit into one engine audit and one core audit (see the STOP POINT note at the top).
 
 ## The first build and the decisions of 2026-11-26 to 11-28 (the record the plan rests on; where it and the plan differ, the plan governs)
 
