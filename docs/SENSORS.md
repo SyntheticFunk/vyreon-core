@@ -651,8 +651,8 @@ PROVIDER_COVERAGE_START (set C without the option reasons; INFERRED).
 
 ### 2.12 FIELD family (base; partly traced; one object FIELD.CORE64)
 
-Export schema `H5-FIELD@3` (`crates/vyreon-cli/src/exports.rs:44`; D-509) and `H5-FIELD-OPTIONS@3`
-(`exports.rs:60`). Daily panel input: VS-P01's panel of the 64 (daily bars). Intraday panel input:
+Export schema `H5-FIELD@4` (engine `crates/vyreon-cli/src/exports.rs`; D-571, S30: FIELD on its roster, was @3
+from D-509) and `H5-FIELD-OPTIONS@4` for all three option owners (D-571; were @1, @2, @3). Daily panel input: VS-P01's panel of the 64 (daily bars). Intraday panel input:
 D111's quote midpoints (`graph lib.rs:149-153`; D-085); a midpoint stays usable under
 QUOTE_COMPLETENESS_UNVERIFIED (`crates/h3-replay/src/official.rs:448-452`). Context windows:
 CAP126 with floor 95 (`crates/h5-field/src/context.rs:15-16`); FIELD-DEP01's 250-session window
