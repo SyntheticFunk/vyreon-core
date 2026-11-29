@@ -661,7 +661,12 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   body edited by hand fails). Done with the audit of tests built under the withdrawn alteration allowance: each such
   fixture replaced by a real case or removed, its line stated "untested until a real day produces it". Proof: the
   check passes on the release branch and fails on one deliberately edited copy of a fixture in a scratch directory
-  (never committed). Added by the coordinator (zero cost; the owner's rule made checkable).
+  (never committed). Added by the coordinator (zero cost; the owner's rule made checkable). Also enforces the one IEEE
+  754 boundary (owner, 2026-11-29: "an exception for testing the numerics module is sensible and shouldnt accidentally
+  get turned into an agent trying to manufacture floating point errors"): any test code outside `h1-numerics` that
+  references `f64::NAN`, `f64::INFINITY`, `f64::NEG_INFINITY`, `f64::MIN_POSITIVE`, `f64::EPSILON`-scaled constructed
+  values or a literal division by zero fails the check (the reference suite likewise for `float('nan')`, `np.nan`,
+  `np.inf`, `math.inf` in its tests).
 - [ ] 4.12.8 One numerical-domain policy in code (owner, 2026-11-29: "we need to be able to handle numerical stability
   questions such as floating point error, denominators of zero, and infinite/quasi infinity (like 10^13 lol) in the
   sensor definitions themselves"). Shared functions in `h1-numerics`, used by every sensor for: division (a denominator
