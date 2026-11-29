@@ -976,6 +976,9 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   pass cannot read `core.option_listing`; the two agree on the first build). Next: 4.6.
 - 2026-11-29: the owner set the stop point (everything up to the canary, then evaluate together before it runs) and
   split the release audit into one engine audit and one core audit (see the STOP POINT note at the top).
+- 2026-11-29: 4.7.2 built for the option owners' CAP126 spans (ba08a972..c470cdb4); full `cargo test --workspace` on
+  eng-s7 passes (1,906 tests, 0 failed). Sent back: the L01 listing test used constructed data (real data required),
+  and the reference suite's mirror of the option-span rule. Then 4.6.
 
 ## The first build and the decisions of 2026-11-26 to 11-28 (the record the plan rests on; where it and the plan differ, the plan governs)
 
