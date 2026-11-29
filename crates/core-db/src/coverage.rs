@@ -18,6 +18,10 @@ fn db(e: tokio_postgres::Error) -> String {
 /// coordinate, a cell, an array) stating one does not make its reading incomplete; a reading withheld whole for
 /// one is left out of the count. One list, to grow as the engine names more.
 pub const NOT_APPLICABLE_REASONS: [&str; 1] = ["NOT_APPLICABLE"];
+/// C-105 (engine D-571, plan line 4.8.3, S6): the sensors that serve no role to readers (the engine's sensor
+/// table, `vyreon-sensors/src/lib.rs:248-249`: FIELD-SUB01 and FIELD-DIM01 are `Reader::Other`). They stay outside
+/// the coverage count and are reported in a private column (`Scorecard::private`), as the census reports them.
+pub const PRIVATE_SENSORS: [&str; 2] = ["FIELD-DIM01", "FIELD-SUB01"];
 /// The owner's floor ("one day per week") and the preferred share of complete readings, per sensor and object.
 pub const FLOOR_PCT: i64 = 80;
 pub const PREFERRED_PCT: i64 = 90;
@@ -57,6 +61,8 @@ pub struct Scorecard {
     pub sessions: i64,
     pub uncounted: i64,
     pub sensors: Vec<Sensor>,
+    /// C-105: the `PRIVATE_SENSORS` read, outside the count (no floor, no digest line), by name.
+    pub private: Vec<Sensor>,
 }
 
 impl Scorecard {
@@ -158,6 +164,12 @@ pub async fn read(c: &impl GenericClient, profile: &str, range: Option<(&str, &s
             reason: r.get(10),
         });
     }
+    // C-105: the private column, outside the count
+    let (private, counted): (Vec<Sensor>, Vec<Sensor>) =
+        std::mem::take(&mut card.sensors).into_iter().partition(|s| PRIVATE_SENSORS.contains(&s.measurement_id.as_str()));
+    card.sensors = counted;
+    card.private = private;
+    card.private.sort_by(|a, b| a.measurement_id.cmp(&b.measurement_id));
     // the worst first: the largest share of its objects under the floor, then the lowest share of complete
     // readings (both compared exactly, as cross products), then by name
     card.sensors.sort_by(|a, b| {
@@ -195,8 +207,15 @@ pub fn header(card: &Scorecard, range: Option<(&str, &str)>, build: Option<&str>
         card.sensors.len(),
         card.at_least(PREFERRED_PCT)
     ));
+    if !card.private.is_empty() {
+        let names: Vec<&str> = card.private.iter().map(|s| s.measurement_id.as_str()).collect();
+        text.push_str(&format!("; outside the count (private column): {}", names.join(", ")));
+    }
     text
 }
+
+/// C-105: the private column's heading, printed before its lines.
+pub const PRIVATE_HEADING: &str = "# private column (served to no reader; outside the coverage count)";
 
 /// The command's column names, tab-separated like its lines.
 pub const COLUMNS: &str = "measurement\tsessions\tobjects\treadings\tcomplete\tcomplete_pct\tobjects_under_80\tobjects_under_90\tworst_objects\tcommonest_reason";
@@ -458,11 +477,12 @@ mod tests {
     #[test]
     fn the_digest_says_coverage_in_one_line() {
         assert_eq!(digest_line(&Scorecard::default()), None);
-        let fine = Scorecard { sessions: 4, uncounted: 0, sensors: vec![sensor("VS-Q01", 64, 256, 256, 0, 0), sensor("M0-GAMMA", 64, 256, 250, 0, 2)] };
+        let fine = Scorecard { sessions: 4, uncounted: 0, private: Vec::new(), sensors: vec![sensor("VS-Q01", 64, 256, 256, 0, 0), sensor("M0-GAMMA", 64, 256, 250, 0, 2)] };
         assert_eq!(digest_line(&fine).unwrap(), "Coverage, complete readings: 2 of 2 sensors at 80% or more on every asset");
         let card = Scorecard {
             sessions: 4,
             uncounted: 2,
+            private: Vec::new(),
             sensors: vec![
                 sensor("CDD-MACRO01", 64, 256, 0, 64, 64),
                 sensor("PCR-UQTR-I01", 64, 256, 32, 64, 64),

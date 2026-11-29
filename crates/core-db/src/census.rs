@@ -67,6 +67,13 @@ const ROWS: &str = "SELECT m.revision_id, m.measurement_id, m.object_id, m.repre
 /// incomplete, so it states nothing here. A SUPPORTED value role carrying a code of `INCOMPLETE_QUALIFIERS`
 /// (BELOW_75_COMPLETE) is stated at the grain `qualifier`, with the code as its reason: published, and not complete.
 /// No other qualifier changes anything here.
+///
+/// C-105 (engine D-571, plan line 4.8.3; S15): a FIELD body's (no schema) array cells are read except in an
+/// array of visibility `OBSERVATION` (a member state array: DIST01 `object_return_state`, OPTBR01's
+/// `*.object_value_state`, SUP01 `support_tensor`, S7 as narrowed by S21); each group's coordinates (grain
+/// `coordinate`) and its arrays' cells (grain `cell`) are read too (M0-FIELD-ANALYTICS states its statistics per
+/// carry branch); a top-level coordinate of visibility `OBSERVATION` states nothing. The first version read the
+/// top-level arrays with no visibility filter and no group.
 pub fn stated(m: &str) -> String {
     let array = |e: &str| format!("CASE WHEN jsonb_typeof({e}) = 'array' THEN {e} ELSE '[]'::jsonb END");
     let object = |e: &str| format!("CASE WHEN jsonb_typeof({e}) = 'object' THEN {e} ELSE '{{}}'::jsonb END");
@@ -99,18 +106,30 @@ pub fn stated(m: &str) -> String {
          UNION ALL
          SELECT x.*, 'coordinate', COALESCE(e->>'reason', e->'support'->>'reason_code')
          FROM x, jsonb_array_elements({top_coordinates}) e
-         WHERE x.mv IS NULL AND (e->>'reason' IS NOT NULL
+         WHERE x.mv IS NULL AND {value_role} AND (e->>'reason' IS NOT NULL
                                  OR (e->'support'->>'reason_code' IS NOT NULL AND COALESCE(e->'support'->>'state', '') <> 'SUPPORTED'))
          UNION ALL
          SELECT x.*, 'cell', c->>'reason' FROM x,
                 jsonb_array_elements({top_arrays}) a, jsonb_array_elements({cells}) c
-         WHERE x.mv IS NULL AND jsonb_typeof(c) = 'object' AND c->>'reason' IS NOT NULL
+         WHERE x.mv IS NULL AND {value_array} AND jsonb_typeof(c) = 'object' AND c->>'reason' IS NOT NULL
+         UNION ALL
+         SELECT x.*, 'coordinate', e->>'reason' FROM x,
+                jsonb_array_elements({groups}) g, jsonb_array_elements({group_coordinates}) e
+         WHERE x.mv IS NULL AND {value_role} AND e->>'reason' IS NOT NULL
+         UNION ALL
+         SELECT x.*, 'cell', c->>'reason' FROM x,
+                jsonb_array_elements({groups}) g, jsonb_array_elements({group_arrays}) a, jsonb_array_elements({cells}) c
+         WHERE x.mv IS NULL AND {value_array} AND jsonb_typeof(c) = 'object' AND c->>'reason' IS NOT NULL
          UNION ALL
          SELECT x.*, 'array', COALESCE(a.value->>'reason', a.value->>'state') FROM x,
                 jsonb_each({named_arrays}) a
          WHERE x.mv IS NULL AND jsonb_typeof(a.value) = 'object' AND a.value->>'state' IS NOT NULL AND a.value->>'state' <> 'SUPPORTED'",
         value_roles = array("x.mv->'roles'"),
         value_role = "COALESCE(e->>'visibility', '') <> 'OBSERVATION'",
+        value_array = "COALESCE(a->>'visibility', '') <> 'OBSERVATION'",
+        groups = array("x.b->'groups'"),
+        group_coordinates = array("g->'coordinates'"),
+        group_arrays = array("g->'arrays'"),
         incomplete_codes = format!("ARRAY[{}]::text[]", INCOMPLETE_QUALIFIERS.iter().map(|q| format!("'{q}'")).collect::<Vec<_>>().join(", ")),
         top_roles = format!("CASE WHEN x.mv IS NULL THEN {} ELSE '[]'::jsonb END", array("x.b->'roles'")),
         array_refs = array("x.mv->'array_ref_coordinates'"),

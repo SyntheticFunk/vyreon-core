@@ -379,6 +379,12 @@ async fn scorecard(profile: &str, range: Option<(&str, &str)>, engine_build: Opt
     for s in &card.sensors {
         println!("{}", core_db::coverage::sensor_line(s));
     }
+    if !card.private.is_empty() {
+        println!("{}", core_db::coverage::PRIVATE_HEADING);
+        for s in &card.private {
+            println!("{}", core_db::coverage::sensor_line(s));
+        }
+    }
     Ok(())
 }
 
