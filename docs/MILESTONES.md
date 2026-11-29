@@ -1000,6 +1000,12 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   2025-02, XLE/XLK and SPY), which 4.3.1-4.3.4 publish as lower bounds; 4.1.3's witness belongs to 4.10.3; 4.10.4's
   failing days are the ex-date and ex+5; XLK's ex-date book measured (4.10.9); EWJ's proof moves to 2026-02-11 and
   04-27. Open with the owner: W10 (a few provider requests outside the canary for NVDA and BABA test chains).
+- 2026-11-29: witness notes for 4.4, 4.0, 4.9, 4.11 written (26 lines; `evidence/phase1-rebuild/4.4/`). Settled V1-V10 in
+  `4.4/SETTLEMENTS.md`. Correction of fact: 4.4.8's M0-IV-CHANGE withholding (90% of the reference check's unexplained
+  disagreements) is the two endpoints choosing different spot references (D-116's 0.3% switch), not thin common
+  support: the change publishes with both branches recorded. Also: REM rows 20-21 did fire (the FEDFUNDS gate removed
+  DBA/UUP surfaces on three days; an assumed release time in 198 bodies); beta_63 still needs exactly 64 closes (4.9.6
+  builds it on the returns present); constructed absences in a real slice are allowed as the one stated alteration.
 
 ## The first build and the decisions of 2026-11-26 to 11-28 (the record the plan rests on; where it and the plan differ, the plan governs)
 
