@@ -1031,6 +1031,15 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   Whether the full build recaptures every historical tape (about 30 GB a session, so a time and storage question, not
   requests) is decided at the pre-canary evaluation with the canary's measured download time; the canary itself
   re-reads its days' tapes under the new reader.
+- 2026-11-29 evening: REAL DATA ONLY, no exceptions (owner: "please try to keep it as 'only real data' because as you
+  have experienced agents will bend at the boundaries and if we let it slip over time it will"). The coordinator's
+  "one stated alteration of a real body" allowance is WITHDRAWN everywhere it was granted: settlements 4.8 S23, 4.7 H10
+  and H22's tests, 4.10 W7, 4.4 V9, 4.6 C9. Owed: an audit of the tests already built under it (4.6.4 (b) and (c),
+  4.8's constant-member and branch-routing fixtures, 4.7.3 B2, 4.12.4 B5's altered codes, and any other), each
+  replaced by a real case or removed with the line's path stated "untested until a real day produces it".
+- 2026-11-29 evening: the owner allowed building and pushing release images ("yes go ahead and build and deploy
+  whatever u need to"). The coordinator keeps the cluster's deployed build unchanged until the canary: the nightly
+  runs on whatever is deployed, so a deploy before the canary would run unverified code in production.
 
 ## The first build and the decisions of 2026-11-26 to 11-28 (the record the plan rests on; where it and the plan differ, the plan governs)
 
