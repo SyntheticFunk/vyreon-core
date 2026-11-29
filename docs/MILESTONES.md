@@ -46,8 +46,7 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
 **IN FLIGHT (2026-11-28 night):** line 4.12.4's assertion v2 is written after its second reader returned v1
 (`~/claude-artifacts/evidence/phase1-rebuild/4.12.4/`); v3 closed its review; BUILT on engine `eng-s5` (D-570, dc2b8c6e..d912fac1) and core `core-s11`
 (C-104, 892f609..b5788b8), B1-B8 passing on frozen real slices; not merged; VERIFIED waits for the canary
-(V1-V3). In flight: line 4.8 (FIELD): assertions returned by the second reader; settlements S1'-S15 written;
-drafts being re-derived by their author. Implementation starts after that report, on a new engine branch from `eng-s4`.
+(V1-V3). In flight: line 4.8 (FIELD): assertions v2 under S1'-S23; second reader round two running. Implementation starts after that report, on a new engine branch from `eng-s4`.
 Witness map: `evidence/phase1-rebuild/WITNESSES.md`.
 
 **State in three lines.** The first build (engine 760a8760) was stopped by the owner at 93 days on 2026-11-28
@@ -545,7 +544,8 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   withheld (FD rank 2; `dep.rs:169-175`, `sub.rs:372-379`). Mostly a counting fix; pairs with 5.3.
 - [ ] 4.8.4 SUB01 publishes its computed overlaps with an `admitted` flag, AND forms the trailing lengths
   that exist: today the 250-row check exits before any overlap is computed (FD rank 5; `sub.rs:312-322,
-  340-346`). Proof: SUB01 publishes on a canary day with fewer than 250 rows, its length stated. (cold review #25; corrected 2026-11-28 night by the coordinator under the amended section 0)
+  340-346`). Proof (amended 2026-11-29, settlement S22): SUB01 publishes every computed quantity with `admitted`
+  on the canary's days; the failed admission on the frozen D114 cut; one failed comparison absent alone. (cold review #25; corrected 2026-11-28 night by the coordinator under the amended section 0)
 - [ ] 4.8.5 Supported-count minimums (51 of 64; 48 per branch) become the count beside the statistic (AUDIT
   F01); OPTBR01 per branch (AUDIT F02). Thin-input assertion required: with one to four nonzero contributors,
   FIELD-XCONC01's `ranked[..5]` must give a partial measurement with its count, not a failure. (cold review #25; corrected 2026-11-28 night by the coordinator under the amended section 0)
@@ -876,6 +876,11 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   null or comparison never discards its measurement; 4.8.2 waits for a frozen intraday panel from the first canary
   day; census first dates for quote-reading intraday FIELD; stricter checks; core census traversal). Drafts sent
   back to their author for re-derivation.
+- 2026-11-29: FIELD's assertions re-derived as v2 under S1' (author's self-test 58 of 58 on real first-build bodies;
+  an unchanged body fails every line). Its nine OPEN items settled as S16-S23 (a session no member recorded is out
+  of the rows, not every member's gap; a not-listed cell is before data begins; the canary keeps commands, build
+  ids and input digests and runs the old binaries on the same inputs; S1' governs faulted sessions in windowed
+  matrices; a zero-median row is undefined, not substituted; 4.8.4's proof amended). Second reader, round two.
 
 ## The first build and the decisions of 2026-11-26 to 11-28 (the record the plan rests on; where it and the plan differ, the plan governs)
 
