@@ -510,12 +510,22 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   Hoaglin); changing it is the family review's. (cold review #14; corrected 2026-11-28 night by the coordinator under the amended section 0)
 
 #### 4.8 FIELD
-- [ ] 4.8.1 Cross-asset matrices on the members present over the window, with the count and roster stated;
-  64 stops being a wall (FD rank 1; AUDIT F03; `h5-field/src/profile.rs:4`, `panel.rs:104-110`). DECIDED.
-  Wrong against: an asset that did not exist is not a missing sample of the others. Proof: FIELD-SYNC01
-  publishes on a canary day before 2024-07-23 (if the canary reaches one) and on ETHA's first weeks.
+- [ ] 4.8.1 FIELD is robust to missing data (owner, 2026-11-28 night: "FIELD eventually has to handle a varying
+  asset count when we want to move beyond just the 64... but that is years down the road. At this stage we just
+  need it robust enough to handle missing data"). The universe stays the 64 (`h5-field/src/profile.rs:4`
+  unchanged as its definition); a member with no reading on a day or window (not yet listed, as ETHA before
+  2024-07-23; a missing input) is a missing sample: each cross-asset statistic is computed on the members present
+  over the window, with the count and roster stated (FD rank 1; AUDIT F03; `panel.rs:104-110`). NOT built: any
+  machinery for a universe other than the 64. Wrong against: a member that did not exist is not a missing sample
+  of the others. Witnesses (first build): FIELD-SYNC01, RMT01, DIM01 and DEP01 on 2024-07-09 to 07-22 (ETHA not
+  yet listed; 10 published days) and to 2025-02-18 (the window still reaching back past ETHA's listing). Proof:
+  those sensors publish on those days with the count and roster, and match the 64-member value on a day when all
+  64 are present (2026-11-27). DECIDED.
 - [ ] 4.8.2 One missing tape removes that member's session, not the member for 190 sessions (FD rank 4;
   `vyreon-cli/src/day.rs:1476-1484`, `intraday.rs:173-177`).
+  Witnesses (first build): FIELD-FDSYNC01 TAPE_UNAVAILABLE on 15 days, 2025-02-12 to 2025-07-16, and
+  INCOMPATIBLE_COMMON_SUPPORT on 76 days to 2026-05-06; the member left out is named in each day's log line
+  "members without a view" (`day.rs:1506-1508`), to be read for the proof.
 - [ ] 4.8.3 What makes a FIELD reading complete: matrix diagonals and SUB01's k3/k5 are NOT APPLICABLE, not
   withheld (FD rank 2; `dep.rs:169-175`, `sub.rs:372-379`). Mostly a counting fix; pairs with 5.3.
 - [ ] 4.8.4 SUB01 publishes its computed overlaps with an `admitted` flag, AND forms the trailing lengths
@@ -814,6 +824,8 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
 - 2026-11-28 (night): the census tables' eight questions and the three open rulings settled by the coordinator
   (6.0 (a)-(g), 4.12.5, new lines 4.6.6 and 4.6.7), by arithmetic, outside facts (SEC filing regimes, the listing
   table) and the intent; one question left for the owner, 6.0 (h).
+- 2026-11-28 (night): 4.8.1 scoped by the owner to missing data within the 64, not a varying universe; FIELD
+  witnesses named for 4.8.1 and 4.8.2.
 
 ## The first build and the decisions of 2026-11-26 to 11-28 (the record the plan rests on; where it and the plan differ, the plan governs)
 
