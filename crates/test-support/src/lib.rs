@@ -123,6 +123,13 @@ pub const ENGINE_FAULT_BODY_ARKK: &str = include_str!("../fixtures/engine-fault-
 /// (`H5-DIRECT-OWNER-MEASUREMENT@1`, its `array_ref_coordinates`), EMB's VS-V03-CURRENT (`H4-V03-MEASUREMENT@1`).
 pub const CENSUS_BODIES_2026_11_25: &str = include_str!("../fixtures/census-bodies-2026-11-25.json");
 
+/// C-104 (engine D-570, plan line 4.12.4): PCR-UACT-I01's stored body of SPY 2025-04-11 as engine branch `eng-s5`
+/// computes it from that day's frozen tape cache (`h3-replay` `tests/fixtures/official`) and wraps it for export,
+/// its three day-volume figures observations: `[{variant, measurement_id, object_id, body_text}]`, "as published"
+/// and with the capture's official volume removed (the official figure and the ratio absent with their reasons).
+/// Frozen by `h3-replay` `official_real.rs::an_absent_or_zero_official_volume_and_an_absent_tape_count`.
+pub const UACT_OBSERVATION_BODIES_2025_04_11: &str = include_str!("../fixtures/uact-bodies-2025-04-11-SPY-observations.json");
+
 /// IBIT's M0-GAMMA of 2024-08-15 as phase 1 published it (revision 183): withheld whole, its result id
 /// ending `/engine-fault` like every withheld slot's, its reason the provider's (EMPTY_DELIVERED_POPULATION:
 /// IBIT's options were not listed yet).

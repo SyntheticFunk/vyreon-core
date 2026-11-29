@@ -301,3 +301,64 @@ async fn a_sensor_that_goes_dark_across_assets_is_said_once_and_resolves() {
     drop(client);
     scratch.drop().await;
 }
+
+/// C-104 (engine D-570, plan line 4.12.4; its assertion's B6 and D5). PCR-UACT-I01's real stored body of SPY
+/// 2025-04-11 (`test_support::UACT_OBSERVATION_BODIES_2025_04_11`, the engine's) under five members of one session:
+/// SPY as published (complete); QQQ with the official volume absent: its two absent observations (the official
+/// figure and the ratio) leave the reading complete; IWM, the published body with BELOW_75_COMPLETE on its
+/// SUPPORTED `volume.total`: counted incomplete at the grain `qualifier`; DIA the same with THIN_INPUT: complete
+/// (no other code keeps a value out of coverage); XLK, QQQ's body with the two absent figures' visibility set back
+/// to EXPORT (the positive control: as values they make the reading incomplete). Each variant alters one field of
+/// the real body.
+#[tokio::test]
+#[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
+async fn an_absent_observation_leaves_a_reading_complete_and_below_75_complete_does_not() {
+    let (scratch, mut client, _) = ready("coverage_observations").await;
+    let bodies: Vec<Value> = serde_json::from_str(test_support::UACT_OBSERVATION_BODIES_2025_04_11).unwrap();
+    let (published, absent) = (bodies[0]["body_text"].as_str().unwrap(), bodies[1]["body_text"].as_str().unwrap());
+    let edited = |text: &str, edit: &dyn Fn(&mut Value)| {
+        let mut b: Value = serde_json::from_str(text).unwrap();
+        edit(&mut b);
+        b.to_string()
+    };
+    let qualified = |code: &'static str| edited(published, &move |b| b["measurement"]["value"]["roles"][0]["qualifiers"] = serde_json::json!([code]));
+    let as_values = edited(absent, &|b| {
+        for i in [15, 16] {
+            b["measurement"]["value"]["roles"][i]["visibility"] = "EXPORT".into();
+        }
+    });
+    let day = "2025-12-08";
+    publish(&mut client, "observations", day).await;
+    const UACT: &str = "PCR-UACT-I01";
+    for (object, body) in [("SPY", published.to_owned()), ("QQQ", absent.to_owned()), ("IWM", qualified("BELOW_75_COMPLETE")), ("DIA", qualified("THIN_INPUT")), ("XLK", as_values)] {
+        store(&client, day, UACT, &body, &[object.to_owned()]).await;
+    }
+    count(&mut client).await;
+    let stated: Vec<(String, String, i32, Vec<String>)> = client
+        .query("SELECT grain, reason, n, objects FROM core.withheld_tally WHERE measurement_id = $1 ORDER BY 1, 2", &[&UACT])
+        .await
+        .unwrap()
+        .iter()
+        .map(|r| (r.get(0), r.get(1), r.get(2), r.get(3)))
+        .collect();
+    assert_eq!(stated, [
+        ("qualifier".to_owned(), "BELOW_75_COMPLETE".to_owned(), 1, vec!["IWM".to_owned()]),
+        ("role".to_owned(), "OFFICIAL_VOLUME_UNAVAILABLE".to_owned(), 2, vec!["XLK".to_owned()]),
+    ]);
+    let card = coverage::scorecard(&client, PROFILE, None, None).await.unwrap();
+    let uact = card.sensors.iter().find(|s| s.measurement_id == UACT).unwrap();
+    assert_eq!((uact.objects, uact.readings, uact.complete), (5, 5, 3));
+    let mut worst: Vec<&str> = uact.worst.iter().map(|w| w.0.as_str()).collect();
+    worst.sort();
+    assert_eq!(worst, ["IWM", "XLK"]);
+    // the census says the same, read from the counts and from the bodies (a build asked)
+    let (_, lines) = core_db::census::withheld(&client, PROFILE, day, day, None).await.unwrap();
+    let mine: Vec<(String, String, i64)> = lines.iter().filter(|l| l.measurement_id == UACT).map(|l| (l.grain.clone(), l.reason.clone(), l.count)).collect();
+    assert_eq!(mine, [("role".to_owned(), "OFFICIAL_VOLUME_UNAVAILABLE".to_owned(), 2), ("qualifier".to_owned(), "BELOW_75_COMPLETE".to_owned(), 1)]);
+    let build: String = client.query_one("SELECT engine_build FROM vyreon.day_revision WHERE represented_date = $1::text::date", &[&day]).await.unwrap().get(0);
+    let (_, read) = core_db::census::withheld(&client, PROFILE, day, day, Some(&build)).await.unwrap();
+    let from_bodies: Vec<(String, String, i64)> = read.iter().filter(|l| l.measurement_id == UACT).map(|l| (l.grain.clone(), l.reason.clone(), l.count)).collect();
+    assert_eq!(from_bodies, mine);
+    drop(client);
+    scratch.drop().await;
+}
