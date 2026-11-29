@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+"""Every line of the plan of record with the evidence on disk for it (read-only).
+
+Usage: tools/plan/evidence-status [EVIDENCE_DIR]   (default ~/claude-artifacts/evidence/phase1-rebuild)
+
+Reads docs/MILESTONES.md ("Resume here: THE PLAN OF RECORD") and, per line id, the folder EVIDENCE_DIR/<id>/:
+  assertion.md          the acceptance assertion (written before code)
+  second-reader/        the second reader's report (someone other than the implementer)
+  BUILT                 one line: "<repo> <commit> <test>"
+  VERIFIED              one line per file: "<sha256>  <path>" (build, command and date inside the file)
+A line whose plan text says VERIFIED with no VERIFIED file, or whose VERIFIED hash does not match, is a
+CONTRADICTION. Prints one row per line and the totals.
+"""
+import hashlib, os, re, sys
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[2]
+ev = Path(sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser("~/claude-artifacts/evidence/phase1-rebuild"))
+s = (root / "docs/MILESTONES.md").read_text()
+st = s.index("## Resume here: THE PLAN OF RECORD"); en = s.index("\n## ", st + 10)
+plan = s[st:en]
+
+rows, totals = [], {}
+for m in re.finditer(r"^- \[( |x)\] (\d+(?:\.\d+)*[a-z]?)\b(.*?)(?=^- \[|^#|\Z)", plan, re.S | re.M):
+    done, lid, text = m.group(1) == "x", m.group(2), m.group(3)
+    d = ev / lid
+    has_a = (d / "assertion.md").exists()
+    read = (d / "second-reader").is_dir() and any(p for p in (d / "second-reader").glob("*.md") if not p.name.endswith(".brief.md") and p.stat().st_size > 0)
+    built = (d / "BUILT").read_text().strip() if (d / "BUILT").exists() else ""
+    ver, bad = [], []
+    if (d / "VERIFIED").exists():
+        for line in (d / "VERIFIED").read_text().split("\n"):
+            if not line.strip():
+                continue
+            h, _, p = line.partition("  ")
+            fp = Path(os.path.expanduser(p.strip()))
+            ok = fp.exists() and hashlib.sha256(fp.read_bytes()).hexdigest() == h.strip()
+            (ver if ok else bad).append(p.strip())
+    if bad or (re.search(r"\bVERIFIED\b(?! needs)", text) and not ver and "DECIDED" not in text[-40:]):
+        state = "CONTRADICTION"
+    elif ver:
+        state = "VERIFIED"
+    elif built:
+        state = "BUILT"
+    elif done or "DECIDED" in text:
+        state = "DECIDED"
+    else:
+        state = "OPEN"
+    totals[state] = totals.get(state, 0) + 1
+    rows.append((lid, state, "A" if has_a else "-", "R" if read else "-", built[:40], len(ver), " ".join(text.split())[:70]))
+
+print(f"{'line':8} {'state':13} A R {'built':40} ver  text")
+for r in rows:
+    print(f"{r[0]:8} {r[1]:13} {r[2]} {r[3]} {r[4]:40} {r[5]:3}  {r[6]}")
+print("totals:", ", ".join(f"{k} {v}" for k, v in sorted(totals.items())))
