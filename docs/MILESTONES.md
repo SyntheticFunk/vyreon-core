@@ -100,7 +100,9 @@ coordinator, not quietly rewritten. Adding a line the plan missed is an amendmen
 **VERIFIED needs machine-captured evidence.** A line is marked VERIFIED only with: the build id, the command
 run, the real date(s), and a stored output file (path and sha256) showing the stated proof: a scorecard row, a
 query result, a diff of two published days. Evidence lives in `~/claude-artifacts/evidence/phase1-rebuild/
-<line>/`. A sentence from an agent, a passing unit test, or "it should" is BUILT at most. The canary (section
+<line>/`. A sentence from an agent, a passing unit test, or "it should" is BUILT at most. `tools/plan/evidence-status` prints every line with
+the evidence on disk for it (assertion, second reader, BUILT, VERIFIED with hashes checked) and flags a
+VERIFIED claim without its evidence as a contradiction; a status request starts from its output. The canary (section
 6) produces most of this evidence in one run; line 5.7 makes it one command.
 
 **The assertion comes before the implementation (owner's outside review, 2026-11-28).** A stored output and
