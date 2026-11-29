@@ -662,6 +662,22 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   fixture replaced by a real case or removed, its line stated "untested until a real day produces it". Proof: the
   check passes on the release branch and fails on one deliberately edited copy of a fixture in a scratch directory
   (never committed). Added by the coordinator (zero cost; the owner's rule made checkable).
+- [ ] 4.12.8 One numerical-domain policy in code (owner, 2026-11-29: "we need to be able to handle numerical stability
+  questions such as floating point error, denominators of zero, and infinite/quasi infinity (like 10^13 lol) in the
+  sensor definitions themselves"). Shared functions in `h1-numerics`, used by every sensor for: division (a denominator
+  below the floating-point resolution of its operands, a small multiple of machine epsilon times their magnitude, is
+  zero: UNDEFINED ON THE DAY with the reason); differences of nearly equal values (a result below the operands'
+  resolution is zero); non-finite results (inf, NaN, overflow: never published, UNDEFINED with the operation named);
+  log and sqrt of non-positive inputs (UNDEFINED with the reason); long sums (compensated summation). A result that is
+  large but resolvable is real and publishes: the policy separates "the instrument cannot resolve this" from "the market
+  did something extreme". Basis: IEEE 754 and the standard numerical-analysis treatment of rounding and cancellation
+  (Higham, Accuracy and Stability of Numerical Algorithms; from memory, cited when read). Nothing fitted to market data.
+  First user: 4.7.3's correction (TIP 2024-07-11, real history). Then every ad-hoc zero test, epsilon or relative
+  threshold in the sensor code paths is replaced by these functions; the guard census (4.12.7) checks that every
+  "arithmetically undefined" goes through them; each sensor's definition of record (4.12.2) states its undefined
+  cases in these terms. The reference suite applies the same policy, independently written. Proof: TIP's z undefined
+  with the reason on its real history; a grep finds no ad-hoc epsilon or relative threshold left in the sensor paths;
+  the census rows for "arithmetically undefined" all cite the shared functions. Added by the coordinator.
 - [ ] 4.12.7 The guard census before the release (owner, 2026-11-29: the old decisions and gates "are not
   authoritative anymore, the point of this is to remove most or all of them and to get the numerical definitions for
   the sensors stable enough to run reliably without them (and ideally be able to publish every day that the provider
