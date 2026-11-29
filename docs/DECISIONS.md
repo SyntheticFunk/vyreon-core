@@ -4263,3 +4263,30 @@ on the engine's real stored PCR-UACT-I01 body of SPY 2025-04-11 (`test_support::
 five members, each one field of the real body altered: as published, the official volume absent, BELOW_75_COMPLETE
 and THIN_INPUT on `volume.total`, and the positive control with the two absent figures set back to EXPORT): three of
 five complete; the counts and the census, from the counts and from the bodies, agree.
+
+## C-105 — FIELD's member state arrays are observations; FIELD groups are counted; DIM01 and SUB01 in a private column (engine D-571, plan line 4.8.3; S6, S15; owner, 2026-11-28)
+*State: built (code `61221fa`, tests `bf4b883`, on `core-s12` from `core-s11`). Not released; not verified on a real day.*
+
+Plan line 4.8.3, verbatim: "What makes a FIELD reading complete: matrix diagonals and SUB01's k3/k5 are NOT APPLICABLE,
+not withheld ... Mostly a counting fix; pairs with 5.3." Core's part is the assertion's D5 and D6
+(`~/claude-artifacts/evidence/phase1-rebuild/4.8.3/assertion.md`, v3) and settlements S6 and S15 (`4.8/SETTLEMENTS.md`).
+
+**1. The counts (D5, S15).** `census::stated` (the census and the watch's counts, and through them C-103's scorecard):
+- a FIELD body's (no schema) array cells are read except in an array of visibility `OBSERVATION`: the member state
+  arrays (DIST01 `object_return_state`, OPTBR01's `*.object_value_state`, SUP01 `support_tensor`) describe the input
+  population (engine D-571; S7 as narrowed by S21) and state nothing; a top-level coordinate of that visibility likewise;
+- each FIELD group's coordinates (grain `coordinate`) and its arrays' cells (grain `cell`) are read: M0-FIELD-ANALYTICS
+  states its statistics per carry branch, which the first version never read. Its `iv.*.object_value` arrays are values
+  (S21) and are counted.
+On revision 268 (2024-07-09) this moves the first build's DIST01 (1 cell), OPTBR01 (16) and SUP01 (18) out of the counts
+once the engine writes the visibility, and counts M0's 4 group cells.
+
+**2. The scorecard (D6, S6).** `coverage::PRIVATE_SENSORS` (FIELD-DIM01, FIELD-SUB01: the engine's sensor table serves
+them to no reader, `vyreon-sensors/src/lib.rs:248-249`, `Reader::Other`) are outside the coverage count: `Scorecard::private`
+holds them, the header names them, the command prints them under a heading of their own after the counted sensors; the
+digest's line and the floor do not read them. NOT_APPLICABLE pieces (k3/k5, the diagonals) leave a reading complete, as
+`NOT_APPLICABLE_REASONS` already says; an observation states nothing (C-104).
+
+Line 5.3 carries the private column to the day-local and history layers (the assertion's note). Tests:
+`core-db/tests/coverage.rs` `field_observations_state_nothing_and_groups_are_read` on the first build's real FIELD bodies of
+2024-07-09 (`test_support::FIELD_BODIES_2024_07_09`, each with one stated field altered).
