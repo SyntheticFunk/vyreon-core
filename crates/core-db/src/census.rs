@@ -61,6 +61,12 @@ const ROWS: &str = "SELECT m.revision_id, m.measurement_id, m.object_id, m.repre
 /// array that states a reason, with its `grain` and `reason`. The census and the watch's counts (`runview`)
 /// share it. A stated SUPPORTED is no withholding (the company and temporal schemas write it as the reason of a
 /// supported body). A company array states its state and no reason: the state stands for it.
+///
+/// C-104 (engine D-570, plan line 4.12.4): a role, array reference or coordinate of visibility `OBSERVATION` (what
+/// a check measured, beside the values) is not a piece of the reading: its absence never makes the reading
+/// incomplete, so it states nothing here. A SUPPORTED value role carrying a code of `INCOMPLETE_QUALIFIERS`
+/// (BELOW_75_COMPLETE) is stated at the grain `qualifier`, with the code as its reason: published, and not complete.
+/// No other qualifier changes anything here.
 pub fn stated(m: &str) -> String {
     let array = |e: &str| format!("CASE WHEN jsonb_typeof({e}) = 'array' THEN {e} ELSE '[]'::jsonb END");
     let object = |e: &str| format!("CASE WHEN jsonb_typeof({e}) = 'object' THEN {e} ELSE '{{}}'::jsonb END");
@@ -78,14 +84,18 @@ pub fn stated(m: &str) -> String {
          UNION ALL
          SELECT x.*, 'role', e->>'reason' FROM x,
                 jsonb_array_elements({value_roles} || {top_roles}) e
-         WHERE e->>'reason' IS NOT NULL
+         WHERE e->>'reason' IS NOT NULL AND {value_role}
          UNION ALL
          SELECT x.*, 'role', e->>'reason' FROM x, jsonb_array_elements({array_refs}) e
-         WHERE e->>'reason' IS NOT NULL
+         WHERE e->>'reason' IS NOT NULL AND {value_role}
            AND NOT EXISTS (SELECT FROM jsonb_array_elements({value_roles}) r WHERE r->>'role_id' = e->>'role_id')
          UNION ALL
          SELECT x.*, 'coordinate', e->>'reason' FROM x, jsonb_array_elements({value_coordinates}) e
-         WHERE e->>'reason' IS NOT NULL
+         WHERE e->>'reason' IS NOT NULL AND {value_role}
+         UNION ALL
+         SELECT x.*, 'qualifier', q.code FROM x, jsonb_array_elements({value_roles} || {top_roles} || {value_coordinates}) e,
+                jsonb_array_elements_text(CASE WHEN jsonb_typeof(e->'qualifiers') = 'array' THEN e->'qualifiers' ELSE '[]'::jsonb END) q(code)
+         WHERE e->>'state' = 'SUPPORTED' AND {value_role} AND q.code = ANY({incomplete_codes})
          UNION ALL
          SELECT x.*, 'coordinate', COALESCE(e->>'reason', e->'support'->>'reason_code')
          FROM x, jsonb_array_elements({top_coordinates}) e
@@ -100,6 +110,8 @@ pub fn stated(m: &str) -> String {
                 jsonb_each({named_arrays}) a
          WHERE x.mv IS NULL AND jsonb_typeof(a.value) = 'object' AND a.value->>'state' IS NOT NULL AND a.value->>'state' <> 'SUPPORTED'",
         value_roles = array("x.mv->'roles'"),
+        value_role = "COALESCE(e->>'visibility', '') <> 'OBSERVATION'",
+        incomplete_codes = format!("ARRAY[{}]::text[]", INCOMPLETE_QUALIFIERS.iter().map(|q| format!("'{q}'")).collect::<Vec<_>>().join(", ")),
         top_roles = format!("CASE WHEN x.mv IS NULL THEN {} ELSE '[]'::jsonb END", array("x.b->'roles'")),
         array_refs = array("x.mv->'array_ref_coordinates'"),
         value_coordinates = array("x.mv->'coordinates'"),
@@ -109,6 +121,11 @@ pub fn stated(m: &str) -> String {
         named_arrays = object("x.b->'arrays'"),
     )
 }
+
+/// C-104 (engine D-570, plan line 4.12.4): the qualifier codes that keep a SUPPORTED value out of coverage. The
+/// line: "No code besides BELOW_75_COMPLETE keeps a value out of coverage." Such a value is published; the count
+/// states it at the grain `qualifier`, which the scorecard reads as it reads every stated piece (incomplete).
+pub const INCOMPLETE_QUALIFIERS: [&str; 1] = ["BELOW_75_COMPLETE"];
 
 /// The census over `first..=last`, the most frequent first. C-098 (audit 2026-11-26, core 11): its header and
 /// its lines are read in one snapshot (a day published between two statements made them disagree).

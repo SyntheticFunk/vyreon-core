@@ -34,9 +34,14 @@
 //!     body route returns the engine's bytes, and sha256(bytes) is `body_sha256`;
 //!   * `detail=coordinates` carries each measurement's coordinates view as the engine projected it:
 //!     every coordinate with its value, state, reason, unit and quality (null for a measurement
-//!     the engine does not project, or a day published before bundles carried the view);
+//!     the engine does not project, or a day published before bundles carried the view). C-104
+//!     (engine D-570): in a view an engine of D-570 or later projected, every value role carries
+//!     `qualifiers` (a list of codes, `[]` for most), and what a check measured is served beside the
+//!     values with the disposition `EXPORT_OBSERVATION` (absent ones with their reasons). `detail=full`
+//!     is the stored body: it omits an empty `qualifiers`;
 //!   * `detail=headline` carries each measurement's reader scalars (`role_id: value`), the
-//!     supported numbers only: an absent role is in the body, with its state and reason;
+//!     supported numbers only: an absent role is in the body, with its state and reason. C-104: an
+//!     owner's supported numeric observations are among them, beside its values (the engine's index);
 //!   * a long range is cut at `limit` sessions and `next` names the session to continue from;
 //!   * measurements are in the profile's slot order.
 use crate::{ApiError, App, bearer, failed};
