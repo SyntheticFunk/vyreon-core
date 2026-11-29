@@ -47,7 +47,7 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
 (`~/claude-artifacts/evidence/phase1-rebuild/4.12.4/`); v3 closed its review; BUILT on engine `eng-s5` (D-570, dc2b8c6e..d912fac1) and core `core-s11`
 (C-104, 892f609..b5788b8), B1-B8 passing on frozen real slices; not merged; VERIFIED waits for the canary
 (V1-V3). In flight: line 4.8 (FIELD): assertions at v3, review closed (S27-S29); 4.8.1, 4.8.3-4.8.5 BUILT on engine `eng-s6` (D-571) and core `core-s12` (C-105);
-label bump and the suite's FIELD mirror built too; 4.8.2 waits for F1. In flight: 4.7 assertions returned by round one; H13-H17 settled; author revising (v2). Implementation starts after that report, on a new engine branch from `eng-s4`.
+label bump and the suite's FIELD mirror built too; 4.8.2 waits for F1. In flight: 4.7 at v2, round-two reader running; v3 closes the review. Implementation starts after that report, on a new engine branch from `eng-s4`.
 Witness map: `evidence/phase1-rebuild/WITNESSES.md`.
 
 **State in three lines.** The first build (engine 760a8760) was stopped by the owner at 93 days on 2026-11-28
@@ -912,6 +912,12 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   value the self-test itself supplies). Settled H13-H17: a zero-variance correlation is undefined; 4.8 governs FIELD's
   rows and roster; each statistic has its own support (a percentile publishes where the z beside it is undefined);
   H6 binding in the checker; every expected value from an independent oracle on frozen inputs. Review closes at v3.
+- 2026-11-29: 4.7 at v2 (self-test 182 checks; every expected value from an independent oracle on frozen inputs; the
+  generator reproduces all 301 published level percentiles and means and EVC01 on GLD 2026-10-28 bit for bit). H18:
+  the census's first two-prior percentile date corrected to 2024-07-10 (one eligible prior). H19: the canary keeps
+  EVC01's prior caches and FIELD's panels. A real consequence of the lens, noted for the family review: once two-value
+  histories are scored, near-zero scales give enormous z (TIP 2024-07-11 `DLM-TECHNICAL/stochastic_k`: scale 1.05e-14,
+  z 5.1e13); it publishes as measured with its scale recorded beside it. Round-two reader running; v3 closes.
 
 ## The first build and the decisions of 2026-11-26 to 11-28 (the record the plan rests on; where it and the plan differ, the plan governs)
 
