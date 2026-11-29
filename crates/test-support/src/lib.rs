@@ -122,6 +122,14 @@ pub const ENGINE_FAULT_BODY_ARKK: &str = include_str!("../fixtures/engine-fault-
 /// 11-24 (`H4-PRINT-MEASUREMENT@1`, withheld) and SPY's of 11-25 (supported), DBA's SAI-ACT01-INTRADAY
 /// (`H5-DIRECT-OWNER-MEASUREMENT@1`, its `array_ref_coordinates`), EMB's VS-V03-CURRENT (`H4-V03-MEASUREMENT@1`).
 pub const CENSUS_BODIES_2026_11_25: &str = include_str!("../fixtures/census-bodies-2026-11-25.json");
+/// C-107 (engine D-573): real CDD-MACRO01 bodies in the stored envelope: SPY's from the macro captures core kept
+/// as the engine's `eng-s8` computes them (input capture 317 as 2024-09-04, reference year 2017; 322 as 2026-11-23,
+/// 2022, after the 2024-09-04 reading) and the first build's published body of 2024-09-04 (no reference year).
+pub const MACRO_BODIES_D573: &str = include_str!("../fixtures/macro-bodies-d573.json");
+/// C-107 (plan 6.0 (f)): TSM's CDD-CAPVAL01 of 2026-11-27 as the engine's `eng-s8` computes it from the company
+/// capture core kept (input capture 921): every piece published but the cover-page float a 20-F filer does not
+/// report (NOT_REPORTED_BY_FILER) and one absent observation (`enterprise_value.preferred_as_reported`).
+pub const CAPVAL_TSM_2026_11_27: &str = include_str!("../fixtures/company-capval-TSM-2026-11-27-eng-s8.json");
 
 /// C-104 (engine D-570, plan line 4.12.4): PCR-UACT-I01's stored body of SPY 2025-04-11 as engine branch `eng-s5`
 /// computes it from that day's frozen tape cache (`h3-replay` `tests/fixtures/official`) and wraps it for export,

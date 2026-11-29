@@ -481,6 +481,16 @@ mod tests {
         Sensor { measurement_id: id.into(), sessions: readings / objects.max(1), objects, readings, complete, under_floor, under_preferred, worst: Vec::new(), reason: None }
     }
 
+    /// C-107 (plan line 6.0 (f)): NOT_REPORTED_BY_FILER is ABSENT; it must never be read as not applicable.
+    #[test]
+    fn a_concept_the_filer_did_not_report_is_absent() {
+        for r in FILER_ABSENCE_REASONS {
+            assert!(!NOT_APPLICABLE_REASONS.contains(&r), "{r} would leave its reading complete");
+        }
+        assert_eq!(FILER_ABSENCE_CLASS, crate::history_census::ABSENT);
+        assert!(FILING_REGIMES.iter().all(|(_, form, from)| *form == "20-F" && core_contract::is_date(from)));
+    }
+
     /// A share is cut, never rounded up: a sensor under the floor never reads as at it.
     #[test]
     fn a_share_is_cut_not_rounded() {
