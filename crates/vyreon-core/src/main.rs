@@ -62,6 +62,8 @@
 //!                                                     queues only what is missing
 //!   vyreon-core faults <profile> <first> <last> [<build>]   C-096: what the published days withhold, by measurement,
 //!                                                     grain (slot, role, coordinate, cell, array) and stated reason (tab-separated)
+//!   vyreon-core history-census <bodies> <store-first>   C-106: BEFORE_DATA_BEGINS or ABSENT for each history reading
+//!                                     with nothing eligible in a day's derived bodies (engine D-572, H12), JSON lines
 //!   vyreon-core scorecard <profile> [<first> <last>] [<build>]   C-103: coverage by complete readings (a reading is one
 //!                                                     measurement of one object on one session; complete when nothing in it
 //!                                                     is withheld), per measurement over the published base revisions: its
@@ -366,6 +368,20 @@ async fn faults(profile: &str, first: &str, last: &str, engine_build: Option<&st
     for l in lines {
         let class = if l.engine { "ENGINE" } else { "STATED" };
         println!("{class}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}", l.measurement_id, l.grain, l.reason, l.count, l.assets, l.days, l.first, l.last, l.examples.join(","));
+    }
+    Ok(())
+}
+
+/// C-106 (engine D-572, plan line 4.7.2; H12): the census class of every history reading with nothing eligible in
+/// a day's derived bodies (a replay's output directory or a JSONL of bodies), BEFORE_DATA_BEGINS or ABSENT, one
+/// JSON line each (`owner`, `object`, `role`, `class`, `members`). Reads the calendar, the ticker spans and the
+/// option listings; writes nothing.
+async fn history_census(bodies: &str, store_first: &str) -> Result<(), String> {
+    let starts = core_db::history_census::starts(&connect().await?, store_first).await?;
+    for body in core_db::history_census::read_bodies(std::path::Path::new(bodies))? {
+        for r in core_db::history_census::classes(&body, &starts)? {
+            println!("{}", r.line());
+        }
     }
     Ok(())
 }
@@ -1489,6 +1505,7 @@ async fn main() -> ExitCode {
         ["tape", "recapture", profile, engine_build, first, last] => tape_recapture(profile, engine_build, Some((first, last))).await,
         ["faults", profile, first, last] => faults(profile, first, last, None).await,
         ["faults", profile, first, last, engine_build] => faults(profile, first, last, Some(engine_build)).await,
+        ["history-census", bodies, store_first] => history_census(bodies, store_first).await,
         ["scorecard", profile] => scorecard(profile, None, None).await,
         ["scorecard", profile, engine_build] => scorecard(profile, None, Some(engine_build)).await,
         ["scorecard", profile, first, last] => scorecard(profile, Some((first, last)), None).await,
