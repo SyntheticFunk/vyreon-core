@@ -28,9 +28,11 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
   once per session, in date order, after the blocks (C-046).
 - **Test block:** the first block run alone (2024-07-09..07-22) before the rest; what "tranche" meant
   in the 2026-11-18 gate. "Tranche" is retired.
-- **Gates a–c (per day, as it publishes):** (a) the in-worker reference check; (b) the Cboe bands;
-  (c) EDGAR. **Whole-store gate (after the ordered passes):** the history reference check and the
-  flag-agreement test (d). A failure stops the build: diagnose, fix, recompute.
+- **Checks beside the product (restated 2026-11-28 night; cold review #21):** (a) the reference check, as its
+  own queued job on a sample after the base build plus a thin check during it (plan 5.4, 2.20); (b) the Cboe
+  bands; (c) EDGAR; (d) after the history pass, the history reference check and the flag-agreement test. Each
+  REPORTS and never stops the build (priority 1). What stops the build is in "Running the build" (systematic
+  breakage, runaway cost) and the coverage gates (plan 6.4, 8.4).
 - **Failed day:** a day out of attempts; a missing date in every window, stated with its cause
   (C-061). **Omitted:** a failed day we drop on purpose, with its reason (provider faults only).
 - **Coverage (restated by the owner, 2026-11-28):** a sensor's share of COMPLETE readings (nothing in the
@@ -81,8 +83,14 @@ option-activity,company-macro}-2026-11-28.md`. TRI-D / TRI-R = `audits/2026-11-2
 
 **This plan is a fixed acceptance baseline (owner, 2026-11-28).** The implementing session does not redefine
 a requirement while building it. A line's "what changes", "wrong against what" and "proof" are changed only by
-an entry in the amendment log at the foot of this file, with the owner's words and the date; a line found
-impossible or wrong is reported, not quietly rewritten. Adding a line the plan missed is an amendment too.
+an entry in the amendment log at the foot of this file. Two kinds (amended 2026-11-28 night; the owner: "the whole
+point of doing this was for me to stop making random human led decisions. We are attempting to be instrument
+engineers"): (1) a correction of fact, citation, arithmetic or proof, or a case settled by AGENTS.md priority 1
+(the lens) or 2 (standards, market structure), is made by the coordinator, logged with its basis, and reported
+in the next status (priority 6); (2) a change that spends money, deletes data, or falls under AGENTS.md "Never
+without the owner" needs the owner's words. Where a choice costs nothing, the zero-cost option is taken and said.
+An implementer never edits a requirement or an assertion; a line found impossible or wrong is reported to the
+coordinator, not quietly rewritten. Adding a line the plan missed is an amendment too.
 
 **VERIFIED needs machine-captured evidence.** A line is marked VERIFIED only with: the build id, the command
 run, the real date(s), and a stored output file (path and sha256) showing the stated proof: a scorecard row, a
@@ -126,10 +134,12 @@ independent check, so its arithmetic stays its own).
   kind (its "half to two thirds" assumed a 2022 start). CONFIRMED as counting artefacts, every one of 94
   days: DEP01 NOT_APPLICABLE 320 cells (64 x 5 diagonals), MHDEP01 128, SUB01 its 2 always-withheld states:
   these are why those sensors read 0% complete (4.8.3, 6.0).
-- [ ] 1.2 The provider's cumulative `factor` on every daily bar (decides 4.9.5). NOT settled: core archives
-  no daily bars (its captures are carry, macro and company), so it cannot be read from the database. The
-  engine parses it as optional (`intrinio-daily/src/lib.rs:241`). Settle on the canary: count bars with and
-  without `factor` in one worker's downloaded bars. FD's other unrun checks (E-2 to E-6) ride the canary too.
+- [ ] 1.2 Bars across a gap (decides 4.9.5). The provider's `factor` is a ONE-DAY adjustment, not cumulative
+  (EMB frozen slice: 2024-12-27 and 12-31 read 1.0, 12-30 reads 0.997149888017917), so the bars on either side
+  of a missing bar cannot show the missing day's own adjustment. What can: the provider's adjustment records for
+  the missing dates (splits and dividends, `/securities/{id}/prices/adjustments`, which the engine already
+  reads). Settle on the canary: for each bar gap in one worker's downloads, whether the adjustment records cover
+  the gap dates. FD's other unrun checks (E-2 to E-6) ride the canary too. (cold review #1; corrected 2026-11-28 night by the coordinator under the amended section 0)
 - [x] 1.3 SPLIT's "unknown" paths spot-checked against the code (2026-11-28): seven of its citations re-read
   and all hold (`h5-derived/src/basis.rs:82-87`; `h5-derived/src/lib.rs:512-515` CORPORATE_ACTION_UNKNOWN;
   `close_quotes.rs:131-133` `possible()`; `h2-option-source/src/quote_overlay.rs:1234-1243`
@@ -170,8 +180,9 @@ independent check, so its arithmetic stays its own).
   skews every share-of-day figure; even loss does not). (4) A bin with no data is absent; bins with data are
   valid. (5) A tape open/high/low/close and the official one are two definitions (sale conditions decide
   which trades set a price; the official open and close are usually auction prints): the difference is
-  recorded, no winner picked. (6) The capture ratio is watched as its own series: a lasting shift is a change
-  of instrument, so a break is marked and histories crossing it say so. (7) A file stamped for another day,
+  recorded, no winner picked. (6) The capture ratio is watched as its own series and a sustained shift is
+  REPORTED; a break is marked only on evidence that the feed or its definition changed, because a market change
+  must not restart a history (lens; cold review #15). (7) A file stamped for another day,
   or undecodable, is an absence. The review (1.5) is therefore a calibration study: the ratio by asset and
   month; where the loss falls on low-ratio days; each tape guard placed as comparison, gap or absence.
   HYPOTHESIS to test first: the capture ratio rose from about 0.5 (2024) to about 0.94 (2026) (three frozen
@@ -236,7 +247,8 @@ independent check, so its arithmetic stays its own).
 - [x] 2.6 A share count jumping with no split, a non-whole depositary ratio: publish as reported, flagged
   (owner: "shares can literally be printed on a whim by companies, this sort of thing is part of market
   data"). DECIDED.
-- [x] 2.7 Price to book on non-positive equity: publish, flagged. DECIDED.
+- [x] 2.7 Price to book: negative common equity gives a defined signed ratio, published with a qualifier; zero
+  equity has no finite ratio and is UNDEFINED ON THE DAY (6.0). DECIDED. (cold review #10; corrected 2026-11-28 night by the coordinator under the amended section 0)
 - [ ] 2.8 A role that cannot exist that day is NOT APPLICABLE with the reason stated: DECIDED for the form
   (owner: "not applicable and state why makes sense tho i am sus about zero denominators"). Which zero
   denominators qualify is NOT decided: the zero and NaN review (1.6) goes case by case.
@@ -271,22 +283,28 @@ value out of coverage. STILL WAITING: 2.10 (spend, after the canary), 2.18 and 2
   has to be robust to this sort of thing or its going to be a problem so yes").
 - [x] 2.12 AUDIT Q1: M0-IV-PROFILE's per-expiry local fit: kept under the three-quote minimum (default in
   this plan) or replaced by pooled-surface readings.
-- [x] 2.13 AUDIT Q2, Q3: expiries that do not bracket 30/60/90 days stay undefined (default); the 7, 14 and
-  180-day term readings stay private (default). Family review.
+- [x] 2.13 A maturity with no bracketing expiries: where one expiry lies within 21-45 days the 30-day reading is
+  that slice's variance scaled to 30 days (the code today, `h3-iv-surface/src/lib.rs:240, 832`), published with
+  THIN_INPUT and the slice's days recorded as an observation; with no expiry in range it is ABSENT. Basis:
+  priority 1 ("thin or sparse inputs ... give a value with a wider stated uncertainty, not a blank"); total
+  variance linear in time is the convention of the Cboe VIX method. The 7, 14 and 180-day term readings stay
+  private (family review). DECIDED. (cold review #9; corrected 2026-11-28 night by the coordinator under the amended section 0)
 - [x] 2.14 AUDIT Q4: a contract with no sigma of its own stays withheld (default: giving it another's is a
   fill).
 - [x] 2.15 AUDIT Q6: a chain reporting open interest on no contract: default in this plan is an absence (the
   data did not arrive).
 - [x] 2.16 AUDIT Q9: a locked or crossed book at a bin's close: default publish as measured, flagged (the
   last-valid replacement is a substitution).
-- [x] 2.17 AUDIT Q12: volume-weighted twins of ACT01 for 2022-12 to 2024-11: default no, that era is a
-  stated absence (outside the build's range anyway).
+- [x] 2.17 No volume-weighted twins of ACT01. Trade counts begin 2024-11-26 (engine DECISIONS 8839-8848), INSIDE
+  the build's range (which begins 2024-07-09): for the count readings those sessions are BEFORE DATA BEGINS by
+  the declared first date (6.0), not ABSENT. DECIDED. (cold review #19; corrected 2026-11-28 night by the coordinator under the amended section 0)
 - [ ] 2.18 AUDIT Q17, Q19, Q20, Q21: unusual-contract floor, candlestick thresholds, the paid baseline's 95%
   rule, winsorizing inside FIELD-RMT01: all to the family review (3b), unchanged for the rebuild.
 - [ ] 2.19 Volume scope (regular session or whole consolidated day); macro as levels, rates or both: family
   review. Rules in force 15 ("history is not rewritten") and 7 (point-in-time against "as captured"): wording.
-- [x] 2.20 A thin early-warning reference check during the build (a day or two a week): coordinator's
-  suggestion, unanswered.
+- [x] 2.20 A thin early-warning reference check of a day or two a week runs during the build (decided with
+  2B); it reports and never stops the build (priority 1: verification happens beside the product). DECIDED.
+  (cold review #21; corrected 2026-11-28 night by the coordinator under the amended section 0)
 - [ ] 2.21 Deleting the old builds' data (line 7.2): the owner's word at the time, on a preview. No backup of
   it (owner, 2026-11-28: "i dont think its worth backing up data we know is bad"). What is kept is listed in
   7.1 and is not touched.
@@ -354,8 +372,9 @@ arithmetic), then 4.2 to 4.9 in any order, then 4.10
 #### 4.2 Tape-read intraday
 - [ ] 4.2.1 Merge 3.1 (D-569). Needs: nothing. Proof: PCR-UACT-I01 on a 2024 day with ratio ~0.5. BUILT.
 - [ ] 4.2.2 Gate 2 records, never withholds: the four OHLC differences beside the tape's values; the "more
-  than 2% short" branch goes (AUDIT T03, T04, T05). Where: `official.rs` (`:398, :415`). Needs 2.4. Proof:
-  PCR-UPATH-I01 66.2% -> about 94% on the canary. PROPOSED.
+  than 2% short" branch goes (AUDIT T03, T04, T05). Where: `official.rs` (`:398, :415`). Lands BEFORE the
+  canary, so the canary records the differences the tape review (1.5) reads; 1.5 then settles 2.4 and 2.5 on
+  that evidence. Proof: PCR-UPATH-I01 66.2% -> about 94% on the canary. DECIDED. (cold review #20; corrected 2026-11-28 night by the coordinator under the amended section 0)
 - [ ] 4.2.3 The failed-restate fault goes once 4.2.2 records (AUDIT T06). Needs 4.2.2.
 - [ ] 4.2.4 File evidence is a missing sample: a bin with no messages is absent; the rest of the day
   publishes; skipped-region share and the minute's share recorded (AUDIT T07, T08). A security with no
@@ -366,19 +385,29 @@ arithmetic), then 4.2 to 4.9 in any order, then 4.10
 - [ ] 4.2.6 Verify, then leave: all 2,294 QUOTE_BOOK_ONE_SIDED are files with no quotes (AUDIT T12);
   whether a production reader still reaches the READ@1 session gate (AUDIT T14), remove if so.
 - [ ] 4.2.8 A locked or crossed consolidated book at a bin's close is published as measured with a
-  qualifier; the last-valid replacement is removed (AUDIT T11; 2.16). Where: per RECON-tape-intraday. Wrong
-  against: the replacement is a value from another moment. Proof: a bin with a crossed close on a canary day
-  shows the crossed quote and the qualifier. DECIDED.
-- [ ] 4.2.7 Certificates: a missing certificate is recorded, the value publishes (owner: "no certificate can
-  be published and reported honestly"). Where: per RECON-tape-intraday. DECIDED.
+  qualifier; the last-valid replacement is removed, AND the earlier stage that drops self-crossed exchange quotes
+  and removes venues from consolidated conflicts records instead of removing (AUDIT T11; 2.16). Where: per
+  RECON-tape-intraday. Wrong against: both put values from another moment or venue in place of the observed.
+  Historical days: the raw tape is not retained, so the change applies only to tapes read after it ships; no
+  recapture (it costs money; the zero-cost option, section 0). Old tape caches keep their reconstructed close,
+  stated in the definition of record, and the first session read under the new reader carries BREAK_IN_SERIES
+  (a change of instrument). To establish at build: whether a cache records which bins were replaced; if so,
+  those bins carry a qualifier. Proof: a canary day captured after the change with a crossed close shows the
+  crossed quote and the qualifier. DECIDED. (cold review #16; corrected 2026-11-28 night by the coordinator under the amended section 0)
+- [ ] 4.2.7 Certificates, two cases (lens): (a) a captured cohort rejected by a feed comparison publishes
+  its measured values with DIFFERS_FROM_REFERENCE and the comparison's figures as observations; (b) a session on
+  which no qualifying cohort exists has nothing to compute: UNDEFINED ON THE DAY (as 4.5.2's two-expiry case).
+  Where: per RECON-tape-intraday and RECON-option-activity. DECIDED. (cold review #6; corrected 2026-11-28 night by the coordinator under the amended section 0)
 
 #### 4.3 Option open interest and volume
 - [ ] 4.3.1 Unknown open-interest mass over 1%: publish the delivered total as a lower bound with the unknown
   share and count (AUDIT O01, O04). DECIDED in principle (lower-bound recording).
 - [ ] 4.3.2 Presence rule: an established series absent from T's sources is counted beside the total, the
   book publishes (AUDIT O03). Same.
-- [ ] 4.3.3 EOD standing in for a snapshot: show the fault directly (today's EOD equal to yesterday's is a
-  copy stamped for another day: a real absence), drop the 0.5% agreement test (AUDIT O02).
+- [ ] 4.3.3 EOD standing in for a snapshot: equality with yesterday's count is NOT evidence of a copy (an
+  unchanged position is real data), so no equality test. Where the independent snapshot shows the EOD book
+  frozen (the 197 security-days of the investigation), that is a comparison: published with
+  DIFFERS_FROM_REFERENCE and both figures recorded. The 0.5% agreement test goes (AUDIT O02). (cold review #5; corrected 2026-11-28 night by the coordinator under the amended section 0)
 - [ ] 4.3.4 Volume: snapshot volume for rows the EOD chain omitted, counted; total as a lower bound with the
   missing share; one unknown row no longer clears the session (AUDIT O08, O09).
 - [ ] 4.3.5 Trace why 52 delivered zeros read unknown on the worker; the guard over them then has nothing to
@@ -404,10 +433,11 @@ arithmetic), then 4.2 to 4.9 in any order, then 4.10
 - [ ] 4.4.5 Any local fit that remains (M0-IV-PROFILE): three-quote minimum, per-side counts recorded, thin-
   chain label (AUDIT V03; `h3-v03/src/lib.rs:302`). DECIDED for the minimum; see 2.12.
 - [ ] 4.4.8 M0-IV-CHANGE withholds INCOMPATIBLE_COMMON_SUPPORT where the reference suite computes the
-  change (1.4b; 7,550 unexplained comparisons on 72 of 73 checks). Establish the guard (AUDIT V03, D-128a:
-  scenario groups withheld when the frozen member set no longer brackets the money) and whether the
-  reference's reading is the intended one; if so the engine publishes it with THIN_INPUT. Proof: the class
-  "modeled change differs" at zero on the canary's checks. Needs 1.4.
+  change (1.4b; 7,550 unexplained comparisons on 72 of 73 checks). FIRST trace the stored example (AMD
+  2026-09-24) to its producing branch: INCOMPATIBLE_COMMON_SUPPORT has three named producers, and AUDIT V03 /
+  D-128a's branch emits CHANGED_RECONSTRUCTION_SUPPORT instead. Then that branch publishes over the common
+  support that exists, with THIN_INPUT and the support count. Proof: per coordinate, the traced branch no longer
+  withholds on the canary, and the reference's value and the engine's agree. Needs 1.4. (cold review #26; corrected 2026-11-28 night by the coordinator under the amended section 0)
 - [ ] 4.4.6 Forward from put-call parity (Cboe VIX methodology 3(a)(ii)) where no residual yield is
   identified or the projected forward lies outside the quotes' bounds; one unusable dividend record no longer
   removes the surface (AUDIT V10, V11, V16). Largest volatility item. Where the parity forward cannot be
@@ -416,22 +446,33 @@ arithmetic), then 4.2 to 4.9 in any order, then 4.10
   interim (price at the projected-dividend carry, which meant zero residual yield) is struck. DECIDED
   (amended 2026-11-28, see the log).
 - [ ] 4.4.7 Closing snapshot matching under half the chain: publish over the quotes delivered, matched share
-  recorded; a file shown truncated stays absent (AUDIT V17; `h2-option-source/src/quote_overlay.rs:39-45`).
+  recorded. A truncated multi-part file: the rows lost are ABSENT and the delivered rows publish (lens; D-253's
+  real case lost 28 HOOD contracts with intact rows elsewhere); the `provider_cut` marker names what was cut
+  (AUDIT V17; `h2-option-source/src/quote_overlay.rs:39-45`). Proof distinguishes lost rows from delivered rows
+  of the same file. (cold review #8; corrected 2026-11-28 night by the coordinator under the amended section 0)
 
 #### 4.5 Option activity and trades
 - [ ] 4.5.1 Pooled feed check: the two ratios recorded beside the values; EXQ01 and M0-PRINT-SIZE record
   print volume against EOD volume (AUDIT A01). Proof: SAI-ACT01 67% -> about 77% (the rest is no trade counts
   before 2024-11-26, a real absence).
 - [ ] 4.5.2 An asset without two eligible expiries is NOT APPLICABLE that day (AUDIT A02). Needs 2.8.
-- [ ] 4.5.3 The unusual-contract cross-section minimum (48) becomes a label (FD rank 8;
-  `h5-derived/src/unusual.rs:273-276`).
+- [ ] 4.5.3 Citation corrected: the 48 at `h5-derived/src/unusual.rs:273-276` is a count of PRIOR SESSIONS for
+  one series' robust z, handled by 4.7.1. FD rank 8 is the FIELD cross-section member minimum (51 of 64; 48 per
+  branch), handled by 4.8.5. The unusual-contract floor of 100 contracts is in the family review (2.18). This
+  line has no work of its own. (cold review #24; corrected 2026-11-28 night by the coordinator under the amended section 0)
 
 #### 4.6 Company and macro
 - [ ] 4.6.1 INDPRO: a rebase is a break. Read the reference year from the observations (the provider's unit
   label is stale); publish the value; mark the break; restart the history (AUDIT C01). Standard: SDMX
-  observation status B. Proof: capture of 2026-11-24 22:18Z publishes. DECIDED.
+  observation status B. Proof: both vintages in served order, the 2026-11-24 16:22Z capture (old base) and the
+  22:18Z capture (new base): both publish, the second carries BREAK_IN_SERIES, and no level comparison crosses
+  the break. DECIDED. (cold review #23; corrected 2026-11-28 night by the coordinator under the amended section 0)
 - [ ] 4.6.2 Revisions: values publish as captured with the capture date; a revision is recorded when a later
-  capture differs. Expected earnings under the same rule (AUDIT C13). DECIDED.
+  capture differs. A value first captured AFTER the session it would describe (a forecast schedule fetched during
+  a historical rebuild) is not that session's data: ABSENT for that session (priority 1, "stamped for another
+  day"); the nightly's own captures publish as captured. Expected earnings: the provider returns none for past
+  windows (AUDIT C13), so historical sessions are ABSENT by delivery and the case is mostly moot; to confirm at
+  build. DECIDED. (cold review #7; corrected 2026-11-28 night by the coordinator under the amended section 0)
 - [ ] 4.6.3 Foreign filers (BABA, TSM) on the provider's dollar basis, flagged, no conversion of ours (AUDIT
   C02). DECIDED.
 - [ ] 4.6.4 Recorded instead of withheld: float ratio above 1.02 (C05); enterprise value where the two
@@ -444,13 +485,17 @@ arithmetic), then 4.2 to 4.9 in any order, then 4.10
 - [ ] 4.7.1 Replace `completeness_floor` (`h1-numerics/src/lib.rs:97-99`, about a dozen call sites) with
   each statistic's arithmetic minimum; the count published beside the value; a "below 75% complete" label
   where the old line was (40 CFR 50 stays as the label's boundary). Covers AUDIT H01, H02, H03, H06. To
-  settle while building: each statistic's minimum (a percentile: 2; a robust z: enough for a non-zero scale).
-  Proof: the first 95 days of a block carry 126-session percentiles with their counts. DECIDED.
+  settle while building: each statistic's minimum. A percentile against its own history is defined from ONE
+  eligible prior (its published formula gives 0, 0.5 or 1 by ordering and ties); with none it is UNDEFINED ON
+  THE DAY. A robust z needs a positive scale. Proof: on a store's first published sessions, each percentile
+  publishes from its first eligible prior with its count, and is undefined before it. DECIDED. (cold review #13; corrected 2026-11-28 night by the coordinator under the amended section 0)
 - [ ] 4.7.2 Sessions before the store's first published day are "not yet observed", not ineligible members
   (FD 8; `science.rs:108-112`, `lib.rs:165-167`). Follows 4.7.1.
-- [ ] 4.7.3 `DEGENERATE_SCALE`'s fixed 1e-6 and the robust z's scale (max of 1.4826 MAD and q90/1.6449,
-  against D-065's MAD alone): write the definition of record with its standard (Iglewicz and Hoaglin); no
-  change to numbers for the rebuild (`unusual.rs:402-404`). Family review decides the rest.
+- [ ] 4.7.3 `DEGENERATE_SCALE` (`unusual.rs:402-404`) goes: a fixed relative threshold that blanks a finite z
+  (lens: no fixed threshold decides what is published). A positive scale gives a published z with the scale
+  recorded as an observation; a zero scale is UNDEFINED ON THE DAY. The scale's definition (max of 1.4826 MAD and
+  q90/1.6449, against D-065's MAD alone) is written as the definition of record with its standard (Iglewicz and
+  Hoaglin); changing it is the family review's. (cold review #14; corrected 2026-11-28 night by the coordinator under the amended section 0)
 
 #### 4.8 FIELD
 - [ ] 4.8.1 Cross-asset matrices on the members present over the window, with the count and roster stated;
@@ -461,13 +506,19 @@ arithmetic), then 4.2 to 4.9 in any order, then 4.10
   `vyreon-cli/src/day.rs:1476-1484`, `intraday.rs:173-177`).
 - [ ] 4.8.3 What makes a FIELD reading complete: matrix diagonals and SUB01's k3/k5 are NOT APPLICABLE, not
   withheld (FD rank 2; `dep.rs:169-175`, `sub.rs:372-379`). Mostly a counting fix; pairs with 5.3.
-- [ ] 4.8.4 SUB01 publishes its computed overlaps with an `admitted` flag (FD rank 5; `sub.rs:340-346`).
+- [ ] 4.8.4 SUB01 publishes its computed overlaps with an `admitted` flag, AND forms the trailing lengths
+  that exist: today the 250-row check exits before any overlap is computed (FD rank 5; `sub.rs:312-322,
+  340-346`). Proof: SUB01 publishes on a canary day with fewer than 250 rows, its length stated. (cold review #25; corrected 2026-11-28 night by the coordinator under the amended section 0)
 - [ ] 4.8.5 Supported-count minimums (51 of 64; 48 per branch) become the count beside the statistic (AUDIT
-  F01); OPTBR01 per branch (AUDIT F02).
+  F01); OPTBR01 per branch (AUDIT F02). Thin-input assertion required: with one to four nonzero contributors,
+  FIELD-XCONC01's `ranked[..5]` must give a partial measurement with its count, not a failure. (cold review #25; corrected 2026-11-28 night by the coordinator under the amended section 0)
 
 #### 4.9 Bars and technicals
-- [ ] 4.9.5 If the provider's cumulative `factor` is on every archived bar (line 1.2): no bar-history
-  restart where the factor spans a gap (FD rank 7; `derive/archive.rs:382-396`). Else: leave, record.
+- [ ] 4.9.5 A missing bar is a missing sample, not a restart (lens): the history continues across it when the
+  gap dates' adjustment is known from the provider's adjustment records (1.2); a statistic over the window uses
+  the bars present, count shown (4.7.1). Where the gap's adjustment is not known, the history restarts at the gap
+  with BREAK_IN_SERIES (the basis is unknown, which is a change of instrument). `derive/archive.rs:382-396`.
+  (cold review #1; corrected 2026-11-28 night by the coordinator under the amended section 0)
 - [ ] 4.9.6 `beta_63` on the joint closes present, count stated (FD rank 9; `technical.rs:640-641`). The
   "change against the nearest eligible session" half is a definition change: family review.
 
@@ -485,8 +536,11 @@ arithmetic), then 4.2 to 4.9 in any order, then 4.10
   sessions. Proof: a check of 2024-09-19 in ordinary time, timed before and after.
 - [ ] 4.10.6 E6 Chain discoveries (root first seen, measured strike offset) persisted and served back by
   core, so they outlive the 21-session lookback. Two repositories: `occ.rs:1029-1071, 1121-1248`; CORE
-  `core-api/src/adjustments.rs`, `worker.rs:217`. Proof: EWJ 2026-01-20 to 06-11 clears with no hand-written
-  entry.
+  `core-api/src/adjustments.rs`, `worker.rs:217`. Output must not depend on block order (priority 5,
+  deterministic): a block reads only discoveries dated on or before its sessions, and a discovery made by a later
+  block is a republish of the earlier days through the existing scoped recompute. Proof: EWJ 2026-01-20 to 06-11
+  clears with no hand-written entry, and a cold-start run in both block orders gives identical bodies.
+  (cold review #17; corrected 2026-11-28 night by the coordinator under the amended section 0)
 - [ ] 4.10.7 E7, F5 Special distributions for the surface from the measured offset, the clearing house's
   figure recorded beside it. `adjustments.rs:171-201`, `pipeline.rs:273-290`. Proof: EWJ 2025-12-16.
 - [ ] 4.10.8 E5, F4 Adjusted contracts per OptionMetrics: no conversion, no merge into standard cells;
@@ -495,12 +549,15 @@ arithmetic), then 4.2 to 4.9 in any order, then 4.10
   First establish whether converted rows feed the surface today. Medium to large.
 - [ ] 4.10.9 E8 The overlay on and after an ex-date: clearance by per-contract evidence only; no book-level
   trigger, no re-keying. `quote_overlay.rs:1101-1243, 1440-1501, 1510-1611, 1821-1965`. Large; last. Note
-  XLK 2025-12-05: 12.7% of open interest is not on image strikes, so the ex-date is not exact.
+  XLK 2025-12-05: 74,180 of 584,784 contracts (12.7%) were on rows whose keys were not 2025-12-04's keys, so the
+  ex-date book is mixed; the share NOT on image strikes was not measured. (cold review #30; corrected 2026-11-28 night by the coordinator under the amended section 0)
 - [ ] 4.10.10 E9 The note beside each reading stored and served (engine bodies; core store and API).
 - [ ] 4.10.11 E10 The two hand-kept files become verification fixtures compared beside the product
   (`assets/adjusted-roots.json`, CORE `core-api/data/occ-adjustments.json`, `tools/audit/`).
-  Fallback if 4.10.8 to 4.10.10 cannot land before the canary: 4.1 plus 4.10.1 to 4.10.7 already remove the
-  split-week and lookback withholdings; the rest ships with the hand-kept files still read, said plainly.
+  Fallback if 4.10.8 to 4.10.10 cannot land before the canary: what remains is stated by its effect on the
+  measurements, in the release note and the canary report: open interest and analytics still cleared on a
+  confirmed ex-date; adjusted roots still renamed, rescaled and merged into standard cells; the hand-kept files
+  still read. (cold review #4; corrected 2026-11-28 night by the coordinator under the amended section 0)
 
 #### 4.11 Speed, values identical (after the correctness lines; each proven on the canary)
 - [ ] 4.11.1 Suite: enter the chain cache scope around every chain load outside the history pool (TRI-R 1;
@@ -514,7 +571,9 @@ arithmetic), then 4.2 to 4.9 in any order, then 4.10
 - [ ] 4.11.6 Engine class B, before the one build: IV-change calendar built once (`iv_change.rs:311`, never
   in `h3-calendar`); one encoding per trace line on read with the canonical check kept (`trace_store.rs`);
   one traversal of the parent trace in IV-profile. Left out: text prefilter, dropping fsync, removing the
-  lattice price. Proof: every M0 body and receipt identical apart from `method_sha256`. DECIDED.
+  lattice price. Proof: every measurement value in every M0 body identical; receipts differ only in the fields
+  that authenticate the changed body (`method_sha256`, `result_content_sha256`; `group_owner_result.rs:201`).
+  DECIDED. (cold review #29; corrected 2026-11-28 night by the coordinator under the amended section 0)
 - [ ] 4.11.7 `VYREON_M0_THREADS` below 8 as a canary experiment (a setting).
 - [ ] 4.11.8 Verify before touching: trimming the 223-session option window (older sessions can fault four
   sensors). Default: unchanged for the rebuild.
@@ -557,8 +616,10 @@ arithmetic), then 4.2 to 4.9 in any order, then 4.10
   incomplete, the second part queued again. DECIDED (2.10c).
 - [ ] 5.9 A day published with a large missing share is alerted and queued for a retry, so 4.0.1 loses
   nothing by publishing.
-- [ ] 5.10 A parked day (input-plan refusal, C-075, `work.rs:1580-1630`) gets an automatic retry; one
-  asset's gap no longer parks 64 (first case 2024-07-23).
+- [ ] 5.10 A parked day (input-plan refusal, C-075, `work.rs:1580-1630`) gets an automatic retry; a persistent
+  one-asset gap faults that asset, not the day. 2024-07-23 is NOT the witness: D-463 found ETHA's cohort already
+  contained there, and the day failed on a provider 429 for SPY's dividends (transient). Proof: a day with a
+  persistent one-asset gap, to be named from the first build, publishes its other 63. (cold review #28; corrected 2026-11-28 night by the coordinator under the amended section 0)
 - [ ] 5.11 Owner-facing numbers: "% of readings measured" counts whole-slot faults only
   (`progress.rs:764-767`) and the digest filters every reason containing INSUFFICIENT or HISTORY
   (`runview.rs:331`): both replaced by the scorecard's count (5.3).
@@ -576,7 +637,9 @@ arithmetic), then 4.2 to 4.9 in any order, then 4.10
 ### 6. Canary and gate
 - [ ] 6.1 Choose two sets from the first build's days, named before the run: REPRESENTATIVE, about 24 days
   drawn at random within its twelve date ranges (the gate is read on these); EDGE, about 12 days chosen on
-  purpose: a split week (AVGO 2024-07-15, XLE 2025-12-05), EWJ 2025-12-16, EMB 2024-12-30, ETHA 2026-10-06,
+  purpose: a split week (AVGO 2024-07-15, XLE 2025-12-05), EWJ 2025-12-16, EMB 2024-12-30 (ETHA 2026-10-06 was
+  never published by the first build, so it is proven on its frozen chain in 4.10, not in this comparison; cold
+  review #22),
   the INDPRO rebase capture, a slow-era check date (2024-09-19), a thin-chain cluster (EMB, UUP, DBA).
 - [ ] 6.2 One release of the engine and core branches; audits (Codex and Gemini, read-only) on what it
   touched; every verified finding fixed; the decided-not-built sweep.
@@ -585,15 +648,20 @@ arithmetic), then 4.2 to 4.9 in any order, then 4.10
   labels chosen afterwards (outside review). Each reading is exactly one of: PUBLISHED; ABSENT (applicable,
   an input missing): counts against coverage; UNDEFINED ON THE DAY (applicable, arithmetically undefined on
   that day's data, such as a zero denominator): counts against coverage and is shown in its own column, so a
-  definition that is often undefined shows as one; NOT APPLICABLE (the sensor or role cannot exist for that
+  definition that is often undefined shows as one; ENGINE FAULT (inputs complete, the computation failed): counts
+  against coverage, in its own column, never presented as a provider gap (cold review #18); NOT APPLICABLE (the sensor or role cannot exist for that
   asset, by a declared table of facts outside the day's computation: no fundamentals for a fund, no second
-  expiry listed): outside the count; BEFORE DATA BEGINS (a declared first date per sensor, written down
-  before the canary): outside the count. The two tables (applicability, first dates) are committed with the
+  expiry listed): outside the count; BEFORE DATA BEGINS (a declared first date per sensor AND per asset where
+  the asset's own data starts later, written down before the canary: options on IBIT from 2024-11-19, on ETHA
+  from 2025-04-11, from core's option-listing table; cold review #19): outside the count. The two tables (applicability, first dates) are committed with the
   assertions. This supersedes the draft's "NOT APPLICABLE" for a zero denominator (2.8, 1.6): PATH-L03-L07's
   continuation ratio is UNDEFINED ON THE DAY and stays in the count until its definition is examined.
-- [ ] 6.4 Scorecard by 6.0: every sensor, every asset, from the declared first date. Gate: 90%, read on the
-  REPRESENTATIVE days of 6.1; the chosen edge days are reported separately (they answer "does it behave", not
-  "how often"). A miss is reported with its reason; the bar is not moved quietly.
+- [ ] 6.4 Scorecard by 6.0 on the day's own readings of every sensor, every asset, from the declared first
+  date. Gate: 90%, read on the REPRESENTATIVE days of 6.1; the edge days are reported separately (they answer
+  "does it behave", not "how often"). History-layer readings cannot be measured from scattered canary days (a
+  252-session statistic needs 252 contiguous sessions), so the same 90% bar is read on the history layer at
+  8.4, after the history pass, and is a stop point before Reporter (9.2). A miss is reported with its reason;
+  the bar is not moved quietly. (cold review #11; corrected 2026-11-28 night by the coordinator under the amended section 0)
 - [ ] 6.5 Day by day against the first build: every value that changed is explained by a line above; nothing
   else moved.
 - [ ] 6.6 Reference check on every canary day; time, memory and cost per day measured; disagreements
@@ -612,7 +680,8 @@ arithmetic), then 4.2 to 4.9 in any order, then 4.10
 - [ ] 8.2 Base layer, about 600 days. Science frozen; only blocker and operations fixes ship.
 - [ ] 8.3 Reference sample as queued jobs when the base build completes (5.4); the history-derived pass
   alongside (it reads only the database).
-- [ ] 8.4 Coverage statistics on the history layer, same rule, same floor.
+- [ ] 8.4 Coverage statistics on the history layer, same census (6.0), same 90% bar: the history gate (6.4).
+  A miss stops before Reporter, with its reason.
 
 ### 9. After
 - [ ] 9.1 Family review on the built database (step 3b): the lines marked "family review" above, the
@@ -625,9 +694,10 @@ arithmetic), then 4.2 to 4.9 in any order, then 4.10
 - The switch between the database and readers is the completion of everything and the reports going live;
   no separate mechanism is built before then.
 - The build's length is "enough days such that the longest lookback sensors are set in stone before we
-  publish": the longest lookback (252 sessions, 253 for drawdown, 250 for FIELD-SUB01) plus the days to be
-  published, on the layer that needs them. The count of about 600 is to be re-derived from this in 6.7, not
-  assumed.
+  publish": the longest NESTED chain of lookbacks plus the days to be published. Not the largest single
+  window: C-060 traces 252 sessions of flag-line inputs, 63 more for their z-scores, 29 more for their moving
+  averages, then a separate 252-session weekly baseline. The count of about 600 is re-derived from that chain in
+  6.7, not assumed (cold review #12).
 - The spend ceiling: to be determined after the canary.
 
 ### 10. Not established (do not treat as fact)
@@ -674,6 +744,19 @@ arithmetic), then 4.2 to 4.9 in any order, then 4.10
   coming at this with the lens of an instrumentation engineer. Established standards n measurements, then
   product intent, as a heirarchy for deciding. The old decisions are not authoritative we are trying to
   address problems caused directly by them."
+- 2026-11-28 (night): the cold review's other 27 rows settled by the coordinator under section 0 as amended the
+  same hour (the owner: "the whole point of doing this was for me to stop making random human led decisions. We
+  are attempting to be instrument engineers, building instrumentation/sensors"). Corrections of fact, citation or
+  proof (rows 1, 4, 12, 13, 17, 18, 19, 20, 22, 23, 24, 25, 26, 28, 29, 30): lines 1.2, 4.9.5, 4.10.6, 4.10.9,
+  4.10.11, 4.5.3, 4.6.1, 4.7.1, 4.8.4, 4.8.5, 4.4.8, 4.11.6, 5.10, 6.0, 6.1, 9b, 4.2.2. Settled by the lens or a
+  standard (rows 5, 6, 7, 8, 10, 14, 15, 21): 4.3.3, 4.2.7, 4.6.2, 4.4.7, 2.7, 4.7.3, 1.5a point 6, Terms and 2.20.
+  The three first brought to the owner, now settled the same way: row 9 (2.13: one expiry within 21-45 days
+  publishes scaled to 30 days with THIN_INPUT, by priority 1 and the Cboe convention; reverses the earlier
+  "stay undefined"), row 11 (6.4, 8.4: the canary gates the day's own readings; the history layer is gated at
+  8.4 by arithmetic, since a scattered sample cannot measure a 252-session statistic), row 16 (4.2.8: no tape
+  recapture, the zero-cost option; old caches keep their close, stated; the new reader is a break). Source:
+  `~/claude-artifacts/evidence/phase1-rebuild/plan-cold-review/plan-cold-review.md`; four rows (9, 14, 29, 7)
+  re-read against the code by the coordinator.
 
 ## The first build and the decisions of 2026-11-26 to 11-28 (the record the plan rests on; where it and the plan differ, the plan governs)
 
