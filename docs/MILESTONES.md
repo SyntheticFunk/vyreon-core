@@ -43,9 +43,8 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
 
 ## Resume here: THE PLAN OF RECORD, phase 1 rebuild (owner, 2026-11-28 evening: "make it the plan of record. yes go ahead")
 
-**IN FLIGHT (2026-11-28 night):** line 4.12.4's assertion and design are written
-(`~/claude-artifacts/evidence/phase1-rebuild/4.12.4/assertion.md`); its second reader (Codex, read-only) is running,
-report to `4.12.4/second-reader/`. Implementation starts after that report, on a new engine branch from `eng-s4`.
+**IN FLIGHT (2026-11-28 night):** line 4.12.4's assertion v2 is written after its second reader returned v1
+(`~/claude-artifacts/evidence/phase1-rebuild/4.12.4/`); v2 is being re-read (`4.12.4/second-reader-v2/`). Implementation starts after that report, on a new engine branch from `eng-s4`.
 Witness map: `evidence/phase1-rebuild/WITNESSES.md`.
 
 **State in three lines.** The first build (engine 760a8760) was stopped by the owner at 93 days on 2026-11-28
@@ -835,6 +834,13 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   table) and the intent; one question left for the owner, 6.0 (h).
 - 2026-11-28 (night): 4.8.1 scoped by the owner to missing data within the 64, not a varying universe; FIELD
   witnesses named for 4.8.1 and 4.8.2.
+- 2026-11-28 (night): 4.12.4's assertion returned by its second reader (Codex, 19 findings; the coordinator
+  re-read findings 1, 2, 3, 5, 6 against `eng-s4`: all hold) and rewritten as v2
+  (`~/claude-artifacts/evidence/phase1-rebuild/4.12.4/assertion.md`). By the lens (1.5a point 2), D-569's
+  figures become observations and NO qualifier attaches to a D-569 value: the tape-to-official ratio compares
+  populations of different scope (474 of 762 historical discrepancies were ABOVE official), so it is a
+  calibration reading, not a bound; LOWER_BOUND first appears where arithmetic establishes it (4.2.5). Stored
+  bodies omit an empty `qualifiers`; served roles always carry the list. Core's census skips observation roles.
 
 ## The first build and the decisions of 2026-11-26 to 11-28 (the record the plan rests on; where it and the plan differ, the plan governs)
 
