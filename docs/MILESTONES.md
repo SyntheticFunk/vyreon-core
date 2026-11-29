@@ -47,7 +47,7 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
 (`~/claude-artifacts/evidence/phase1-rebuild/4.12.4/`); v3 closed its review; BUILT on engine `eng-s5` (D-570, dc2b8c6e..d912fac1) and core `core-s11`
 (C-104, 892f609..b5788b8), B1-B8 passing on frozen real slices; not merged; VERIFIED waits for the canary
 (V1-V3). In flight: line 4.8 (FIELD): assertions at v3, review closed (S27-S29); 4.8.1, 4.8.3-4.8.5 BUILT on engine `eng-s6` (D-571) and core `core-s12` (C-105);
-label bump and the suite's FIELD mirror built too; 4.8.2 waits for F1. In flight: 4.2/4.5 implementation (`eng-s9`, `core-s15`); then 4.1/4.3/4.10, 4.4, 4.0, 4.9, 4.11, 4.12, core. Implementation starts after that report, on a new engine branch from `eng-s4`.
+label bump and the suite's FIELD mirror built too; 4.8.2 waits for F1. In flight, in parallel: 4.2/4.5 (`eng-s9`, laptop) and 4.1/4.3/4.10 (`eng-s10`, droplet); then 4.4, 4.0, 4.9, 4.11, 4.12, core. Implementation starts after that report, on a new engine branch from `eng-s4`.
 Witness map: `evidence/phase1-rebuild/WITNESSES.md`.
 
 **STOP POINT (owner, 2026-11-29: "We should try to get everything up to the canary done and then evaluate before the
@@ -1009,6 +1009,13 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
 - 2026-11-29: W10 settled by the owner: "yes u are more than welcome to interrogate intrinio mcp for discovery,
   probing, etc. the system itself should use intrinio API". Probes go through the MCP; the NVDA and BABA test chains
   are frozen through the engine's own API tooling.
+- 2026-11-29 evening (owner: "you have DO mcp, feel free to run stuff on the cloud"; "even 2 is fine at $1 an hour. Up
+  to 5 if it helps"): builds may run on cloud machines. First, at no extra cost, the idle droplet `vyreon-engine`
+  (load 0.00; its own capture and archive services run from /opt/vyreon and are untouched): `tools/dev/remote-cargo`
+  copies only git-tracked files (no secrets) and builds in /root/build/<worktree>. Two groups now build in parallel:
+  4.2/4.5 on the laptop (`eng-s9`), and 4.1, 4.3 and 4.10's engine side on the droplet (worktree `~/wt/eng-r1`,
+  branch `eng-s10` from `eng-s8`; decision D-575). The two branches are merged into one release line before the
+  release. More machines only if merges stay clean.
 
 ## The first build and the decisions of 2026-11-26 to 11-28 (the record the plan rests on; where it and the plan differ, the plan governs)
 
