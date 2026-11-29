@@ -37,7 +37,7 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
   (C-061). **Omitted:** a failed day we drop on purpose, with its reason (provider faults only).
 - **Coverage (restated by the owner, 2026-11-28):** a sensor's share of COMPLETE readings (nothing in the
   reading withheld), per sensor FOR EVERY ASSET it applies to, from the date its data begins: 80% is the floor
-  (one day a week), 90% the gate for the full build. Not an average over assets. **Window floor (75%, D-404):**
+  (one day a week), 95% the gate for the full build (raised from 90% 2026-11-29). Not an average over assets. **Window floor (75%, D-404):**
   what the code still runs at 760a8760; DECIDED TO CHANGE, NOT BUILT (owner, 2026-11-28): a history statistic
   publishes from its arithmetic minimum with its count, and "below 75% complete" becomes a label on it. **Day hold (10%):** per day, a rule (`exports.rs`).
 
@@ -76,7 +76,8 @@ rulings: 8 named, 12 candidates). Scopes used: `_scopes/`.
 ### 0. How to read this
 
 **Goal.** One build of the phase-1 database with every sensor publishing, on an engine that does not judge
-the market. Gate before the full build: every sensor at 90% complete readings or better on every asset, on a
+the market. Gate before the full build: every sensor at 95% complete readings or better on every asset (raised from 90% by the
+owner, 2026-11-29), on a
 canary of days reused from the first build.
 
 **The test for every line.** A reading is withheld only when it is absent, stamped for another day or
@@ -669,7 +670,7 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
 - [ ] 5.1 Release `core-s7` to `core-s10` (3.2) through the gate.
 - [ ] 5.2 The tally of recorded observations (reads 4.12.4), beside the withheld tally.
 - [ ] 5.3 Scorecard: day-local and history layers; NOT APPLICABLE out of the count; the digest line names
-  the 90% gate; the went-dark alert quiet during a backfill of history.
+  the 95% gate; the went-dark alert quiet during a backfill of history.
 - [ ] 5.4 Reference check as its own queued job after the base build: the sample of about 100 days (60
   random across months plus every unusual day), the in-block check off, every nightly day checked. Establish
   first whether the standalone job recomputes the day or only downloads (recorded: about four node-hours).
@@ -756,9 +757,9 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   doesnt count"): a conditional role is outside the completeness count when its condition does not hold, and
   those days are reported in their own column.
 - [ ] 6.4 Scorecard by 6.0 on the day's own readings of every sensor, every asset, from the declared first
-  date. Gate: 90%, read on the REPRESENTATIVE days of 6.1; the edge days are reported separately (they answer
+  date. Gate: 95% (raised from 90% by the owner, 2026-11-29), read on the REPRESENTATIVE days of 6.1; the edge days are reported separately (they answer
   "does it behave", not "how often"). History-layer readings cannot be measured from scattered canary days (a
-  252-session statistic needs 252 contiguous sessions), so the same 90% bar is read on the history layer at
+  252-session statistic needs 252 contiguous sessions), so the same 95% bar is read on the history layer at
   8.4, after the history pass, and is a stop point before Reporter (9.2). A miss is reported with its reason;
   the bar is not moved quietly. (cold review #11; corrected 2026-11-28 night by the coordinator under the amended section 0)
 - [ ] 6.5 Day by day against the first build: every value that changed is explained by a line above; nothing
@@ -779,7 +780,7 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
 - [ ] 8.2 Base layer, about 600 days. Science frozen; only blocker and operations fixes ship.
 - [ ] 8.3 Reference sample as queued jobs when the base build completes (5.4); the history-derived pass
   alongside (it reads only the database).
-- [ ] 8.4 Coverage statistics on the history layer, same census (6.0), same 90% bar: the history gate (6.4).
+- [ ] 8.4 Coverage statistics on the history layer, same census (6.0), same 95% bar: the history gate (6.4).
   A miss stops before Reporter, with its reason.
 
 ### 9. After
@@ -1016,6 +1017,11 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   4.2/4.5 on the laptop (`eng-s9`), and 4.1, 4.3 and 4.10's engine side on the droplet (worktree `~/wt/eng-r1`,
   branch `eng-s10` from `eng-s8`; decision D-575). The two branches are merged into one release line before the
   release. More machines only if merges stay clean.
+- 2026-11-29 evening: the coverage gate is 95%, not 90% (owner: "I think we go for 95%. We can always go back and say
+  'oh this sensor has a problem, disable it here' but we cannot magic into existence a sensor that was not computed";
+  "Whats most important is that we get the system publishing >95% coverage on all sensors on all assets... a day that
+  counts towards coverage is one where no sensor readings are withheld"). Applies to the canary's day readings (6.4)
+  and the history layer (8.4), per the census (6.0).
 
 ## The first build and the decisions of 2026-11-26 to 11-28 (the record the plan rests on; where it and the plan differ, the plan governs)
 
@@ -1077,7 +1083,7 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   3. A canary-style small block before scaling again.
   4. The reference check on a random spread of dates, not every day.
   5. Built properly, not hurried (owner).
-  **The coverage target for the fix pass (owner, 2026-11-28):** 90% or better preferred; the floor is 80%, "one
+  **The coverage target for the fix pass (owner, 2026-11-28; gate raised to 95% on 2026-11-29):** 90% or better preferred; the floor is 80%, "one
   day per week". Counted by complete readings (a day counts only if the sensor's full reading published), and
   applied PER SENSOR FOR EVERY ASSET, not as an average over assets (owner: "the second is where im at
   internally because of the same product claim": one method across one consistent universe). An asset a sensor
@@ -1327,7 +1333,7 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
         byte-identical, after the correctness changes, each proven on the canary.
   2. Build the full phase 1 once, with every sensor publishing: a canary block first, then scale; the reference
      check of the sample as queued jobs once the base build is complete.
-     **The gate for starting it (owner, 2026-11-28: "id like to see all sensors for all assets at 90%+ coverage
+     **The gate for starting it (raised to 95% by the owner 2026-11-29; first set 2026-11-28: "id like to see all sensors for all assets at 90%+ coverage
      before we go through phase 1"):** a canary sample on the new build shows every sensor at 90% or better on
      every asset, counted by complete readings, from the date each sensor's data begins (option trades: our first
      capture; quote spreads: 2025-09-04; option activity: 2024-11-26 unless a volume-based form is added;
