@@ -530,11 +530,39 @@ all three SIP tapes; `crates/h3-interval-source/src/consolidated.rs:1`, `:93`; c
    TAPE_UNAVAILABLE (`evc01_result.rs:429`); every set T reason passed through from the current
    bin (real test `crates/h3-temporal/tests/evc01_real.rs:167-171`); C.
 
+**Engine D-574 (core C-108; plan lines 4.2.2-4.2.8; built, not verified on a real day): what this section's readings
+are now.** Labels D111-TEMP01-FOUR-FAMILY-GRID@15, PCR-UPATH-I01-SAMPLED-PATH@17, PCR-UACT-I01-ACTIVITY@10,
+PCR-UQTR-I01-QUOTE-WIDTH@11, INT-TEMP-EVC01-TYPE7-Q90@21; read rule VYREON-REPLAY-READ@13; tape method
+VYREON-REPLAY-CONSOLIDATED@15. A bin is present or absent per stream: absent only when the security's tape starts after
+it (TAPE_LATE_START), ends before it (TAPE_TRUNCATED) or is silent for a minute of it (TAPE_GAP); a capture withheld whole
+stays absent whole. No reading states TAPE_INCOMPLETE_AGAINST_OFFICIAL_BAR, TAPE_DIFFERS_FROM_OFFICIAL_BAR or
+TAPE_CORRUPT_SEGMENT any more (the reasons stay for earlier builds' days); OFFICIAL_BAR_UNAVAILABLE appears only on
+PCR-UPATH-I01's bar observations. Every summary is computed on the bins present with LOWER_BOUND, UPPER_BOUND,
+PARTIAL_SAMPLE and BELOW_75_COMPLETE (under 20 of 26, 11 of 14). Observations (never scored, outside coverage):
+PCR-UPATH-I01 `official_bar.*`, `tape_minus_official.*`, `session_close_source`, `bins_present`; PCR-UACT-I01
+`tape.bins_scheduled`, `tape.{trades,quotes}.bins_present`, `tape.{trades,quotes}.bin_present`,
+`tape.skipped_message_share`, `tape.lowest_minute_share` (beside D-569's three); PCR-UQTR-I01 `bins_present`. A last bin
+whose close is the listing market's closing statement is not DEGENERATE for lying outside its prints' range. A failed
+restatement of T's cache leaves the readings published and states `day_volume.official` and its ratio ENGINE_FAULT. The
+book: a cache read by the new reader states its closing book as quoted (a locked close a zero width, a crossed one a
+negative width; no qualifier: the sign states it); a cache of the earlier reader (METHOD @14, every session read before the
+change: no session is captured again) keeps its reconstructed close (the last valid book in an invalid one's place, the
+self-crossed and stale quotes removed) and its QUOTE_BOOK_LOCKED / QUOTE_BOOK_CROSSED reasons; the first session of an asset
+read by the new reader carries BREAK_IN_SERIES on D111's quote family and PCR-UQTR-I01's summaries and width plot.
+
 ### 2.8 SAI-ACT family (base; partly traced)
 
 Provider input: per-contract option interval pulls for the ACT01 cohort (category `act01`; "the
 provider's first per-contract option interval", `crates/vyreon-cli/src/plan.rs:74`; trade counts
 start later, `plan.rs:104`, D-237). The cohort is selected at T−5 (`crates/vyreon-cli/src/day_inputs.rs:110`).
+
+**Engine D-574 (core C-108; plan lines 4.2.7 (a), 4.5.2; built, not verified on a real day).** The pooled option-feed check
+routes nothing: on a day whose cohort interval volume is short of both the EOD and the snapshot references, every captured
+cohort computes as on any day (no NO_GOVERNED_COHORT_CERTIFICATE, no qualifier). A day whose T-5 chain admits fewer than two
+eligible expiries states NO_QUALIFYING_COHORT on SAI-ACT01, SAI-ACT01-INTRADAY, INT-ACT-TV15, SAI-EXQ01 and M0-PRINT-SIZE:
+UNDEFINED ON THE DAY (`core_db::coverage::UNDEFINED_ON_THE_DAY_REASONS`). An adjustment inside [T-5, T] keeps
+NO_GOVERNED_COHORT_CERTIFICATE. Labels SAI-ACT01 @4, INT-ACT-TV15 @5, SAI-EXQ01 @4, M0-PRINT-SIZE@1.3.0. Plan line 4.5.1
+(the feed ratios and print figures as observations) is decided, not built.
 
 1. **SAI-ACT01** — "Certified option-activity summary" (`:181`). Parents: P01, IP01 (`graph :101`).
    Method `SAI-ACT01-CERTIFIED-COHORT-30M-SAME-COHORT-TV@3` (`crates/h3-asset/src/h4_act01.rs:18`).
@@ -831,6 +859,12 @@ UNUSUAL, CENTROID) on every numeric role but spot (`h5-derived/src/lib.rs:903-92
     - NO_INTRADAY_CAPTURE: no capture record (`:789-790`) [PROVIDER].
     - VOLUME_UNREPORTED / INSUFFICIENT_PRICE_HISTORY for the share when the daily volume is not
       usable (`:784`).
+    - Engine D-574 (core C-108; built, not verified on a real day): label DLM-VWAP@3.4.0. The VWAPs and the volume share
+      are computed on the bins present (no gate 2, no D111 OHLC state, no tape fault of another bin): PARTIAL_SAMPLE on
+      the VWAPs and close-vs-VWAP, LOWER_BOUND on the share counts and the volume share, BELOW_75_COMPLETE under 75%;
+      with no bin present, the first absent bin's reason; `bins_present` (observation). A failed restatement of T's
+      cache states `day_volume_official` and its ratio ENGINE_FAULT; a tape of T whose capture failed here stays
+      ENGINE_FAULT.
 18. **DLM-EVENT-WINDOW** (fully traced; 17 companies) — the next expected earnings date and the
     straddle-priced move to the first expiry after it. Inputs: CDD-EVENTS01's expected date and
     8-K acceptances, chain, close, surface. Parents: O02, O06, VS-IVS01, P01, CDD-EVENTS01,

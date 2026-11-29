@@ -4376,3 +4376,30 @@ and the first build's of 2024-09-04, stored as published sessions), `core-db` `m
 `a_concept_the_filer_did_not_report_counts_against_coverage` (TSM's eng-s8 CDD-CAPVAL01 of 2026-11-27: incomplete for
 NOT_REPORTED_BY_FILER alone; its absent observation is no piece), `core-api/tests/worker_api.rs` (the route, for the
 lease's profile; refused without a lease).
+
+## C-108 — The tape's and the option certificates' new readings in core's census and map (engine D-574, plan lines 4.2.2-4.2.8, 4.5.1, 4.5.2; settlements T1-T11; owner, 2026-11-28)
+**State (decided is not built): BUILT, NOT VERIFIED ON A REAL DAY.** On `core-s15` from `core-s14`. Engine side: D-574
+on `eng-s9`.
+
+**1. NO_QUALIFYING_COHORT is UNDEFINED ON THE DAY (plan line 4.5.2 B3, settlement T7; plan 6.0 (d)).**
+`core_db::coverage::UNDEFINED_ON_THE_DAY_REASONS` = [NO_QUALIFYING_COHORT], class `UNDEFINED_ON_THE_DAY_CLASS`: the asset
+has options and there was nothing to compute that day; a piece stating it makes its reading incomplete (it counts against
+coverage) and it is never added to `NOT_APPLICABLE_REASONS` (unit test
+`coverage::tests::no_qualifying_cohort_is_undefined_on_the_day`). NOT APPLICABLE would need a dated outside fact (a listing
+table stating fewer than two expiries listed at all); `core.option_listing` holds first listing sessions only, so every
+case is UNDEFINED ON THE DAY. Giving the class its own scorecard column is plan line 6.4's (with 5.3), as C-107's classes.
+
+**2. The tape's observations are skipped by the census as every OBSERVATION role (plan line 4.2.4b B4).** No change:
+`census.rs` reads a role, array reference or coordinate of visibility OBSERVATION as stating nothing (C-104,
+`census.rs:128-129`), so PCR-UACT-I01's seven tape-record roles, PCR-UPATH-I01's nine gate-2 roles and the `bins_present`
+roles never make a reading incomplete. PROVEN by the code read; no test of the new bodies (they reach core at the canary).
+
+**3. `docs/SENSORS.md`** states the readings of section 2.7 (D111, UPATH, UACT, UQTR, EVC01) and DLM-VWAP as D-574 makes
+them: their labels, the presence rule, the labels on summaries, the observations, a failed restatement, the book read as
+quoted and the earlier reader's caches served as they are (the definition of record 4.2.8 D3 names), BREAK_IN_SERIES on the
+first session under the new reader.
+
+**Not core's, recorded:** the engine fetches an earlier reader's caches under that reader's method version where core holds
+none of the new one's (`tape_cache::fetch_missing`; the route takes the method version already). Whether core's tape-job
+planning would schedule new captures of historical sessions under the new method version is not established here
+(HYPOTHESIS: it keys on the method version; T5's "no recapture" stands until the owner's pre-canary evaluation).
