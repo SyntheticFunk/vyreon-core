@@ -4226,3 +4226,40 @@ becomes a notification". Tests: `coverage.rs` (two, on the real slice of 2025-12
 `coverage`. Not tested with real data, for no frozen body shows it: a reading whose only stated pieces are
 NOT_APPLICABLE, and a reading withheld whole for NOT_APPLICABLE. CDD-MACRO01's own days of 2026-11-24..27 have
 not been read by this check.
+
+## C-104 — An observation is not counted; BELOW_75_COMPLETE is (engine D-570, plan line 4.12.4; owner, 2026-11-28)
+*State: built (code `892f609`, tests `6bcb7f6`, on `core-s11` from `core-s10`; migration 0073). Not released; not verified on a real day.*
+
+Plan line 4.12.4, verbatim: "(a) The figures a check measured are roles marked as observations (as D-569 did: tape
+count, official, ratio): outside coverage and the unusualness score. (b) Each value role carries `qualifiers`, a
+list of codes, empty for most. ... No code besides BELOW_75_COMPLETE keeps a value out of coverage." Core's part is
+the assertion's D5 and A5 (`~/claude-artifacts/evidence/phase1-rebuild/4.12.4/assertion.md`, v3).
+
+**1. The counts (D5).** `census::stated`, which the census and the watch's counts (C-097, and through them C-103's
+scorecard) share:
+- a role, array reference or coordinate of visibility `OBSERVATION` states nothing: an absent observation never
+  makes a reading incomplete;
+- a SUPPORTED value role (or coordinate) carrying a code of `census::INCOMPLETE_QUALIFIERS` (BELOW_75_COMPLETE alone)
+  is stated at the new grain `qualifier`, the code as its reason. The scorecard counts the reading incomplete, as it
+  does any stated piece; the census lists it on a line of its own (a published value, not a withholding). No other
+  code changes a count.
+- Migration 0073 admits the grain (`withheld_tally_grain_check`). Additive: no revision counted before carries an
+  observation role or a qualifier, so nothing is counted again.
+- The watch's "unusual withholdings" and day lines read the same counts, so a BELOW_75_COMPLETE value appears there
+  under its code (a line said, not a problem raised). Stated, not changed.
+
+**2. The routes (A5).** No code change: core serves what the engine published. `detail=full` is the stored body (no
+`qualifiers` where empty); `detail=coordinates` is the view the engine projected at publication (from engine D-570,
+`"qualifiers": []` on every value role, observations `EXPORT_OBSERVATION`, an absent one with its reason);
+`detail=headline` is `vyreon.reader_scalar`, which from D-570 carries an owner's supported numeric observations beside
+its values (the engine's bundle index, `h5_derived::headline_scalars`). The reader module's contract text says so.
+
+**3. Not done here.** DLM-VWAP's coverage under this rule is read when plan line 5.3 (the scorecard on the
+day-local and history layers) lands (assertion A7): the scorecard reads base revisions only. PCR-UACT-I01's is read
+on the canary day (V2).
+
+Tests: `core-db/tests/coverage.rs` `an_absent_observation_leaves_a_reading_complete_and_below_75_complete_does_not`
+on the engine's real stored PCR-UACT-I01 body of SPY 2025-04-11 (`test_support::UACT_OBSERVATION_BODIES_2025_04_11`;
+five members, each one field of the real body altered: as published, the official volume absent, BELOW_75_COMPLETE
+and THIN_INPUT on `volume.total`, and the positive control with the two absent figures set back to EXPORT): three of
+five complete; the counts and the census, from the counts and from the bodies, agree.
