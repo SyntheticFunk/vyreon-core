@@ -46,8 +46,8 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
 **IN FLIGHT (2026-11-28 night):** line 4.12.4's assertion v2 is written after its second reader returned v1
 (`~/claude-artifacts/evidence/phase1-rebuild/4.12.4/`); v3 closed its review; BUILT on engine `eng-s5` (D-570, dc2b8c6e..d912fac1) and core `core-s11`
 (C-104, 892f609..b5788b8), B1-B8 passing on frozen real slices; not merged; VERIFIED waits for the canary
-(V1-V3). In flight: line 4.8 (FIELD): assertions at v3, review closed (S27-S29); implementation of 4.8.1, 4.8.3-4.8.5 in progress
-on engine `eng-s6` and core `core-s12` (from `eng-s5`, `core-s11`); 4.8.2 waits for F1. Implementation starts after that report, on a new engine branch from `eng-s4`.
+(V1-V3). In flight: line 4.8 (FIELD): assertions at v3, review closed (S27-S29); 4.8.1, 4.8.3-4.8.5 BUILT on engine `eng-s6` (D-571) and core `core-s12` (C-105);
+in progress: method-label bump and the reference suite's FIELD mirror; 4.8.2 waits for F1. Implementation starts after that report, on a new engine branch from `eng-s4`.
 Witness map: `evidence/phase1-rebuild/WITNESSES.md`.
 
 **State in three lines.** The first build (engine 760a8760) was stopped by the owner at 93 days on 2026-11-28
@@ -891,6 +891,13 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   self-test 84 checks on the first build's stored bodies; checksums verified by the coordinator). Review closed (S27);
   S28 (a zero scale inside RMT01's null is moot under S25, else an engine fault of that null) and S29 (witness lists;
   B0 is `eng-s5`). Next: implementation of 4.8.1, 4.8.3, 4.8.4, 4.8.5 by a separate agent; 4.8.2 waits for F1.
+- 2026-11-29 morning: 4.8.1, 4.8.3, 4.8.4, 4.8.5 BUILT on engine `eng-s6` (D-571; 11 commits from `eng-s5`) and core
+  `core-s12` (C-105), checked by the coordinator (pushed; `cargo test -p h5-field` all pass; self-test 84 of 84). NOT
+  yet built: the reference suite's FIELD mirror (the canary would otherwise show the suite disagreeing). Settled S30
+  (method labels bumped, since values change by design), S31 (`minimum_eligible` changes with 4.7.1, one rule), S32
+  (full-day FIELD before 2023-05-24 is before data begins). Sent back to the implementer: the label bump and the
+  suite mirror. Seen by the implementer, predating this work: core `work.rs`
+  `the_progress_channel_says_what_moved_every_half_hour` fails with its changes stashed.
 
 ## The first build and the decisions of 2026-11-26 to 11-28 (the record the plan rests on; where it and the plan differ, the plan governs)
 
