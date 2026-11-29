@@ -1,5 +1,10 @@
 # Provider fault register (Intrinio)
 
+**Reporting (owner, 2026-11-29):** unreported faults go to Intrinio as ONE combined report, after the implementation is
+complete and the canary is launched. `tools/provider/compile-report` regenerates the draft from this file (every entry
+whose "Reported" says no or not yet) into `~/claude-artifacts/provider-report/intrinio-report-draft.md`; add a fault here
+and it is in the next draft. The owner approves the exact text before anything is sent.
+
 Every fault found in what the provider delivers: evidence, dates affected, how the engine handles it,
 and whether it was reported. Added as each fault is found (owner, 2026-11-18: "documenting the faults
 as we find them is good practice"). A rule that only compensates for a fault listed here is judged in

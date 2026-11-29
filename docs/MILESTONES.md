@@ -957,7 +957,8 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   zero revenue row, P-37 every BABA 6-K flagged as earnings, P-38 TSM's `twd`.
 - 2026-11-29: provider reports go as ONE combined report (owner: "compile anything you have for intrinio and then when
   our implementation is complete and the canary is launched we can submit it as one bug report, rather than a spread
-  of them"). Draft: `~/claude-artifacts/provider-report/intrinio-report-draft-2026-11-29.md` (and .docx): 12 unreported
+  of them"). Draft, regenerated from `docs/PROVIDER_FAULTS.md` by `tools/provider/compile-report`:
+  `~/claude-artifacts/provider-report/intrinio-report-draft.md` (and .docx): 12 unreported
   faults (P-24, P-26..P-38). Before sending: each item re-checked, the two marked TO VERIFY confirmed or dropped, the
   evidence text cleaned of internal references, and the exact text approved by the owner. New faults are added to it
   as they are found.
