@@ -44,7 +44,9 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
 ## Resume here: THE PLAN OF RECORD, phase 1 rebuild (owner, 2026-11-28 evening: "make it the plan of record. yes go ahead")
 
 **IN FLIGHT (2026-11-28 night):** line 4.12.4's assertion v2 is written after its second reader returned v1
-(`~/claude-artifacts/evidence/phase1-rebuild/4.12.4/`); v3 closes its review; implementation in progress on engine branch `eng-s5`. Implementation starts after that report, on a new engine branch from `eng-s4`.
+(`~/claude-artifacts/evidence/phase1-rebuild/4.12.4/`); v3 closed its review; BUILT on engine `eng-s5` (D-570, dc2b8c6e..d912fac1) and core `core-s11`
+(C-104, 892f609..b5788b8), B1-B8 passing on frozen real slices; not merged; VERIFIED waits for the canary
+(V1-V3). Next: line 4.8 (FIELD), the largest measured effect. Implementation starts after that report, on a new engine branch from `eng-s4`.
 Witness map: `evidence/phase1-rebuild/WITNESSES.md`.
 
 **State in three lines.** The first build (engine 760a8760) was stopped by the owner at 93 days on 2026-11-28
@@ -626,7 +628,8 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   an American fit is a method question for the family review, stated in `docs/SENSORS.md` meanwhile. Row 10
   (20-F unit bridge): not a decision but missing evidence; the engine's stricter tag bridge stands and the
   difference is stated until a retained case separates the two (owed, read-only).
-- [ ] 4.12.4 The shape of a recorded observation. DECIDED (owner, 2026-11-28: "i agree with recorded
+- [ ] 4.12.4 The shape of a recorded observation. BUILT 2026-11-28 night (engine `eng-s5` D-570, core `core-s11`
+  C-104; evidence `~/claude-artifacts/evidence/phase1-rebuild/4.12.4/`); not verified on a real day. DECIDED (owner, 2026-11-28: "i agree with recorded
   observations following conventions, this is a big observability upgrade"). (a) The figures a check measured
   are roles marked as observations (as D-569 did: tape count, official, ratio): outside coverage and the
   unusualness score. (b) Each value role carries `qualifiers`, a list of codes, empty for most. (c) The states
@@ -847,6 +850,14 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   an exact comparison predicate; DLM coverage waits on 5.3). The coordinator closed the review at v3: the other
   "partly" items concern producers this step does not change (each gains `qualifiers` in the line that first gives
   it one, with its own assertion). Implementation starts on engine branch `eng-s5` from `eng-s4`.
+- 2026-11-28 (night): 4.12.4 BUILT by an implementation agent against assertion v3 and checked by the coordinator
+  (commits pushed; B1 and B3 re-run: pass). Two gaps it reported: (1) A2's control was impossible because
+  `unusual.rs` still excluded D-569's six roles by name; the coordinator retired that rule (priority 4: the
+  OBSERVATION visibility now does it), added the control to the B7 test and pointed D-569's test at the
+  visibility (03c2645d, b361bd0b, d912fac1; h5-derived 69 tests pass). (2) B5's base-export containment is tested
+  through `check_export`, not a whole `export_one` run: HYPOTHESIS that the containment path runs end to end,
+  shown at the canary. Seen once by the agent and not yet compared on `eng-s4`: `vyreon-cli` `local_progress`
+  failed 2 of 5 runs (a timing test in untouched code).
 
 ## The first build and the decisions of 2026-11-26 to 11-28 (the record the plan rests on; where it and the plan differ, the plan governs)
 
