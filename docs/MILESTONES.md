@@ -47,7 +47,7 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
 (`~/claude-artifacts/evidence/phase1-rebuild/4.12.4/`); v3 closed its review; BUILT on engine `eng-s5` (D-570, dc2b8c6e..d912fac1) and core `core-s11`
 (C-104, 892f609..b5788b8), B1-B8 passing on frozen real slices; not merged; VERIFIED waits for the canary
 (V1-V3). In flight: line 4.8 (FIELD): assertions at v3, review closed (S27-S29); 4.8.1, 4.8.3-4.8.5 BUILT on engine `eng-s6` (D-571) and core `core-s12` (C-105);
-label bump and the suite's FIELD mirror built too; 4.8.2 waits for F1. In flight: 4.7 built (one gap being closed); next 4.6, then 4.2/4.5 (their drafts and settlements are the witness notes). Implementation starts after that report, on a new engine branch from `eng-s4`.
+label bump and the suite's FIELD mirror built too; 4.8.2 waits for F1. In flight: 4.6 implementation (`eng-s8`, `core-s14`); next 4.2/4.5 (drafts and settlements are the witness notes). Implementation starts after that report, on a new engine branch from `eng-s4`.
 Witness map: `evidence/phase1-rebuild/WITNESSES.md`.
 
 **STOP POINT (owner, 2026-11-29: "We should try to get everything up to the canary done and then evaluate before the
@@ -979,6 +979,9 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
 - 2026-11-29: 4.7.2 built for the option owners' CAP126 spans (ba08a972..c470cdb4); full `cargo test --workspace` on
   eng-s7 passes (1,906 tests, 0 failed). Sent back: the L01 listing test used constructed data (real data required),
   and the reference suite's mirror of the option-span rule. Then 4.6.
+- 2026-11-29: 4.7's follow-ups built (eng-s7 at 5920547a): the VS-L01 listing test on real SPY history; the reference
+  suite mirrors the option-span rule (309 passed, 0 failed). 4.7 is complete apart from B7 (waits for F1).
+  4.6 implementation starts on `eng-s8` / `core-s14`.
 
 ## The first build and the decisions of 2026-11-26 to 11-28 (the record the plan rests on; where it and the plan differ, the plan governs)
 
