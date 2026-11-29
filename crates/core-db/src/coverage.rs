@@ -26,6 +26,16 @@ pub const NOT_APPLICABLE_REASONS: [&str; 1] = ["NOT_APPLICABLE"];
 pub const FILER_ABSENCE_REASONS: [&str; 1] = ["NOT_REPORTED_BY_FILER"];
 /// The census class of a piece stating one of `FILER_ABSENCE_REASONS` (6.0's word).
 pub const FILER_ABSENCE_CLASS: &str = "ABSENT";
+/// C-108 (engine D-574, plan lines 4.5.2 and 4.2.7 (b), settlement T7; plan 6.0 (d)): a day on which no qualifying
+/// cohort exists for an asset that has options (the engine's NO_QUALIFYING_COHORT: T-5's chain admits fewer than two
+/// eligible expiries) is UNDEFINED ON THE DAY: the measurement applies (the asset has options), there was nothing to
+/// compute that day, and the reading counts against coverage in its own class. It is never added to
+/// `NOT_APPLICABLE_REASONS` (a unit test fails if it is): NOT APPLICABLE needs a dated outside fact (a listing table
+/// stating fewer than two expiries listed at all), which core does not hold today (`core.option_listing` holds first
+/// listing sessions only), never the engine's reading of the day's own chain.
+pub const UNDEFINED_ON_THE_DAY_REASONS: [&str; 1] = ["NO_QUALIFYING_COHORT"];
+/// The census class of a piece stating one of `UNDEFINED_ON_THE_DAY_REASONS` (6.0's words).
+pub const UNDEFINED_ON_THE_DAY_CLASS: &str = "UNDEFINED ON THE DAY";
 /// C-107 (plan line 6.0 (f), (d); engine D-573, plan line 4.6.6): the filing regimes of the company filers, outside
 /// facts read from each issuer's own filings (the latest periodic report's form, 17 CFR 240.13a-11(b) and
 /// 240.13a-16): a 20-F filer reports annually and furnishes its results on Form 6-K, so its quarterly-only pieces
@@ -489,6 +499,16 @@ mod tests {
         }
         assert_eq!(FILER_ABSENCE_CLASS, crate::history_census::ABSENT);
         assert!(FILING_REGIMES.iter().all(|(_, form, from)| *form == "20-F" && core_contract::is_date(from)));
+    }
+
+    /// C-108 (engine D-574, plan line 4.5.2 B3, settlement T7): NO_QUALIFYING_COHORT is UNDEFINED ON THE DAY, counted
+    /// against coverage: never read as not applicable, never as the filer's absence.
+    #[test]
+    fn no_qualifying_cohort_is_undefined_on_the_day() {
+        for r in UNDEFINED_ON_THE_DAY_REASONS {
+            assert!(!NOT_APPLICABLE_REASONS.contains(&r) && !FILER_ABSENCE_REASONS.contains(&r), "{r}");
+        }
+        assert_eq!(UNDEFINED_ON_THE_DAY_CLASS, "UNDEFINED ON THE DAY");
     }
 
     /// A share is cut, never rounded up: a sensor under the floor never reads as at it.
