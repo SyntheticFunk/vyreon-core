@@ -662,6 +662,15 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   fixture replaced by a real case or removed, its line stated "untested until a real day produces it". Proof: the
   check passes on the release branch and fails on one deliberately edited copy of a fixture in a scratch directory
   (never committed). Added by the coordinator (zero cost; the owner's rule made checkable).
+- [ ] 4.12.7 The guard census before the release (owner, 2026-11-29: the old decisions and gates "are not
+  authoritative anymore, the point of this is to remove most or all of them and to get the numerical definitions for
+  the sensors stable enough to run reliably without them (and ideally be able to publish every day that the provider
+  provides something)"). On the merged release line: list every withholding reason the engine can emit (grep every
+  reason code and WithholdReason variant), each with where it fires; classify each against the three grounds (absent;
+  stamped for another day or instrument; arithmetically undefined, including conditional roles 6.0 (h)). Anything else
+  is a fix before the canary, by the lens. Output: a table with every reason, its sites, its ground or its fix, and the
+  first build's count where the tally has one. Proof: the table is complete against the grep and every row has a ground
+  or a fix commit.
 - [ ] 4.12.4 The shape of a recorded observation. BUILT 2026-11-28 night (engine `eng-s5` D-570, core `core-s11`
   C-104; evidence `~/claude-artifacts/evidence/phase1-rebuild/4.12.4/`); not verified on a real day. DECIDED (owner, 2026-11-28: "i agree with recorded
   observations following conventions, this is a big observability upgrade"). (a) The figures a check measured
