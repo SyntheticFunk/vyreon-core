@@ -125,8 +125,10 @@ Context is lost over time; the files are the memory. Sessions run for days on th
   `h1-numerics` only. (1) The witness is the test: about one test per real case, checking what is published on that
   day, not one per helper on the way there. (2) No byte pins or digest tests except determinism checks that need
   them; whole-output comparison happens once, at the canary. (3) A test dies with its reason: when its witness,
-  failure or decision is superseded, the test is deleted, not adapted to keep passing. A code path real data never
-  exercised has no test and is stated untested. Test counts are a cost, never reported as progress.
+  failure or decision is superseded, the test is deleted, not adapted to keep passing. A test that cannot be traced
+  to a real reason is removed (owner, 2026-11-29: "a test that cannot be traced to a real reason should be
+  removed"). A code path real data never exercised has no test and is stated untested. Test counts are a cost,
+  never reported as progress.
 - Secrets are never printed: the Intrinio key (`api.txt`), `VYREON_API_PG`, the Discord webhook. Read
   them with `$(tr -d '\n' < file)`; keep them out of logs, commits and command lines that echo.
 - Preview and ask before deleting anything significant; never edit or replace a script, checkout or

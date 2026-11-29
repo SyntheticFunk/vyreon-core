@@ -669,8 +669,10 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   `np.inf`, `math.inf` in its tests). And the TEST rules (AGENTS.md, owner 2026-11-29: "2200 tests is absurd"): the
   check fails a new test without a one-line origin (witness, failure, or IEEE 754 conformance in h1-numerics) and flags
   new byte-pin or digest tests; a census of the existing tests (engine about 1,930, core about 300, plus the reference
-  suite) tags each with its origin, DELETES those whose origin is a superseded decision or a retired rule, and lists
-  those with no stated origin for review (some guard real failures nobody wrote down: reviewed, not deleted on sight).
+  suite) tags each with its origin, DELETES those whose origin is a superseded decision or a retired rule, and DELETES those
+  that cannot be traced to a real reason (owner, 2026-11-29: "a test that cannot be traced to a real reason should be
+  removed"); tracing means looking (the test's commit message and decision entry, the real day it reads), and a test
+  whose real reason is found in that search is kept with its origin written in.
   Proof: the census table (each test, origin, kept or deleted, why) and the count before and after.
 - [ ] 4.12.8 One numerical-domain policy in code (owner, 2026-11-29: "we need to be able to handle numerical stability
   questions such as floating point error, denominators of zero, and infinite/quasi infinity (like 10^13 lol) in the
