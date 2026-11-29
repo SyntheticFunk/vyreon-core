@@ -325,6 +325,11 @@ value out of coverage. STILL WAITING: 2.10 (spend, after the canary), 2.18 and 2
 Order: 4.12.4 (the shape of a recorded observation), 4.0 and 4.1 first (they remove blanks and change no
 arithmetic), then 4.2 to 4.9 in any order, then 4.10
 (splits, the largest), then 4.11 (speed), then 4.12 (paperwork).
+Within that order, effort goes first where the first build measured the most withheld readings (catalog,
+2026-11-28 night; the coordinator's ordering, engineering sense, no change to any line): FIELD 4.8.1-4.8.3
+(1.28M cells), history minimums 4.7.1 (about 100k), INDPRO 4.6.1 (50k), certificates 4.2.7 and 4.5.1 (55k),
+gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day holds 4.0 never fired on the
+95 days: they stay decided and are built, but they do not move coverage.
 
 #### 4.0 A whole day or a whole asset lost to one input (REM; none of this was in the audit)
 - [ ] 4.0.1 The missing-input hold: more than 10% of final slots lacking a provider input holds the whole
