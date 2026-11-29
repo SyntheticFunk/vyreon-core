@@ -271,9 +271,10 @@ two a week runs during the build as an early warning. 4.12.4: no qualifier besid
 value out of coverage. STILL WAITING: 2.10 (spend, after the canary), 2.18 and 2.19 (family review), 2.21
 (the owner's word at the time), 2.22 (outside the build).
 
-- [ ] 2.10 Spend. November to date $435.43 (billing reading 2026-11-28) against the $750 ceiling. Rough,
-  unmeasured: canary ~$40, base build of ~600 days ~$400, reference sample ~$70. The plan does not fit under
-  $750 as estimated; the canary (line 6.6) measures it; the ceiling is the owner's. BLOCKS section 8.
+- [x] 2.10 Spend: the ceiling is $1,000 (owner, 2026-11-28 night: "throw the ceiling at $1000 just so that its fine
+  for now. We arent going to spend until things r ready to go"); applied live to core
+  (`VYREON_CORE_SPEND_CEILING_USD=1000`, rollout done) and in `deploy/k8s/20-core.yaml`. The canary still measures
+  the real cost before the full build.
 - [x] 2.10b Whole-day holds (4.0.1, 4.0.2): DECIDED (owner, 2026-11-28: "yes publish a hollow day but state
   it so we can assess after phase 1"). The day publishes with its absences and the missing share stated; core
   alerts and queues a retry (5.9); the hollow days are listed for the family review (9.1).
@@ -305,11 +306,12 @@ value out of coverage. STILL WAITING: 2.10 (spend, after the canary), 2.18 and 2
 - [x] 2.20 A thin early-warning reference check of a day or two a week runs during the build (decided with
   2B); it reports and never stops the build (priority 1: verification happens beside the product). DECIDED.
   (cold review #21; corrected 2026-11-28 night by the coordinator under the amended section 0)
-- [ ] 2.21 Deleting the old builds' data (line 7.2): the owner's word at the time, on a preview. No backup of
+- [x] 2.21 Deleting the old builds' data (line 7.2): the owner's word at the time, on a preview. No backup of
   it (owner, 2026-11-28: "i dont think its worth backing up data we know is bad"). What is kept is listed in
   7.1 and is not touched.
+  Deferred (owner, 2026-11-28 night: "dw about deleting the old builds for now"): section 7 waits.
 - [ ] 2.22 Outside the build: a neutral question to Intrinio on what its daily volume contains; a way to
-  check BABA/TSM insider filings (`SEC_USER_AGENT` unset).
+  check BABA/TSM insider filings: the SEC contact header EXISTS (`sec-contact.txt` at core's root, git-ignored, read by `tools/external/edgar.py`; corrected 2026-11-28 night).
 
 ### 3. What exists today
 
@@ -490,8 +492,8 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   leaves FPIs without one. Proof: TSM's latest release instant published from its 6-K on a canary day.
   (added 2026-11-28 night by the coordinator, census question 7)
 - [ ] 4.6.7 Verify the 2026 insider-reporting rule's effective and exempt dates for foreign private issuers
-  (standards record lines 287-314); until verified their insider roles count against coverage. Needs a
-  contact header for SEC EDGAR (`SEC_USER_AGENT`, unset): the owner's to set. (added 2026-11-28 night)
+  (standards record lines 287-314); until verified their insider roles count against coverage. The SEC
+  contact header is in place (`sec-contact.txt`, read by `tools/external/edgar.py`). (added 2026-11-28 night)
 
 #### 4.7 History minimums (the derived layer and the four base histories)
 - [ ] 4.7.1 Replace `completeness_floor` (`h1-numerics/src/lib.rs:97-99`, about a dozen call sites) with
