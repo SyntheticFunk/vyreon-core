@@ -848,6 +848,15 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
 ### 9. After
 - [ ] 9.1 Family review on the built database (step 3b): the lines marked "family review" above, the
   recorded observations' frequencies, what readers are shown.
+- [ ] 9.1b Code reduction pass (owner, 2026-11-29: "as systems change over time ... they start to drag around a lot of
+  technical debt ... our system has only had 1 or 2 code reduction passes. Perhaps after the canary we schedule
+  something of the sort?"). Every rule, function and pathway must trace to a current reason; what does not is
+  removed: dead code, duplicate pathways, leftovers of retired rules and decisions, the Python-era structure the
+  product intent says not to preserve. Slot: after phase 1 is built (science is frozen during production; the built
+  database is the oracle), unless the canary shows debt blocking, when it moves before the full build with the canary
+  days as the oracle; confirmed at the pre-canary evaluation. Proof: every reading identical on the oracle days, and
+  the line count and test count before and after. Before the canary, the guard census (4.12.7), the test census
+  (4.12.6) and the numerics policy (4.12.8) already remove the debt that bears on correctness.
 - [ ] 9.2 Reporter on core's API; then the reader-facing work (citable free reports; the paid page).
 
 ### 9b. Standing answers from the owner (2026-11-28)
