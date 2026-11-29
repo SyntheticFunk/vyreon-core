@@ -103,3 +103,30 @@ contracts, FLEX excluded, by definition (engine D-362).
   SURFACE-INPUTS row-count difference on 2024-07-11 (engine 8,195 rows, suite 14,492). The suite is being aligned to
   treat these as dead rows.
 - **Reported:** no.
+
+## P-35 — BABA's share count delivered a factor of ten low (found 2026-11-29)
+- **Evidence:** the provider's latest reported shares for BABA read 1,858,037,427; BABA's own 20-F text in company
+  capture 921 (core `core.input_capture`) states 18,580,374,278 ordinary shares: the delivered figure is the filer's
+  divided by 10 (jump factor against the prior report 9.942875982766735). Found by the 4.6 drafting agent,
+  `~/claude-artifacts/evidence/phase1-rebuild/4.6.4/assertion.md`; read from frozen captures.
+- **Handling (decided, not built):** the count publishes as reported with the jump recorded (plan 2.6); market values
+  built on it are ABSENT with the reason "unit of the count not identified" (plan 4.6 settlement C6).
+- **Reported:** no.
+
+## P-36 — TSLA's undimensioned contract-revenue row delivered as 0.0 (found 2026-11-29)
+- **Evidence:** 17 TSLA provider statements carry an undimensioned contract-revenue row of exactly 0.0 beside
+  non-zero dimensioned members and a non-zero `Revenues` total (Q1 2023: 0 beside 23,329,000,000). No other company
+  shows it. That it is the provider rendering an absent fact as 0.0 is a HYPOTHESIS until checked against EDGAR.
+- **Handling (decided, not built):** revenue reads the total concept where present (plan 4.6 settlement C8).
+- **Reported:** no.
+
+## P-37 — Every BABA 6-K flagged as an earnings release (found 2026-11-29)
+- **Evidence:** the provider flags all 46 of BABA's 6-K filings as earnings releases, including an AGM notice; TSM has
+  8 of 55 flagged. Judged from filing names only (HYPOTHESIS for the non-results ones).
+- **Handling (decided, not built):** the 6-K anchor uses the provider's flag; the count of flagged filings is recorded
+  as an observation (plan 4.6 settlement C10); the family review revisits.
+- **Reported:** no.
+
+## P-38 — TSM's currency unit delivered in lowercase (`twd`) (found 2026-11-29)
+- **Evidence:** TSM's company figures carry the unit label `twd`, not ISO 4217's `TWD`.
+- **Handling:** read case-insensitively against ISO 4217 (a code, not a value). **Reported:** no.

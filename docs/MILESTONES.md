@@ -491,8 +491,8 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
 #### 4.6 Company and macro
 - [ ] 4.6.1 INDPRO: a rebase is a break. Read the reference year from the observations (the provider's unit
   label is stale); publish the value; mark the break; restart the history (AUDIT C01). Standard: SDMX
-  observation status B. Proof: both vintages in served order, the 2026-11-24 16:22Z capture (old base) and the
-  22:18Z capture (new base): both publish, the second carries BREAK_IN_SERIES, and no level comparison crosses
+  observation status B. Proof: both vintages in served order, capture 317 (2024-09-04, taken 16:20Z, old base;
+  corrected 2026-11-29, settlement C2: the 16:22Z one was not kept) and capture 322 (22:18Z, new base): both publish, the second carries BREAK_IN_SERIES, and no level comparison crosses
   the break. DECIDED. (cold review #23; corrected 2026-11-28 night by the coordinator under the amended section 0)
 - [ ] 4.6.2 Revisions: values publish as captured with the capture date; a revision is recorded when a later
   capture differs. A value first captured AFTER the session it would describe (a forecast schedule fetched during
@@ -949,6 +949,12 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   with messages is present; no qualifier where tape and official close differ (two definitions); no new qualifier
   code for locked or crossed closes (the spread's sign states it; 4.2.8 corrected); the option-activity feed ratios
   are observations with no 0.95 label (T6); 4.5.2 is undefined on the day; four canary edge days added.
+- 2026-11-29: 4.6 drafted (`evidence/phase1-rebuild/4.6/`: oracle from core's kept captures reproduces all 573
+  published macro values bit for bit; INDPRO's reference year derived from the observations: 2017, then 2022). Settled
+  C1-C13 in `4.6/SETTLEMENTS.md`. Corrections of fact: the old-base INDPRO witness is capture 317 (4.6.1 amended);
+  AUDIT C13 was wrong, the provider does return expected earnings for past windows (984 dates on 69 days become
+  ABSENT under 4.6.2). Four provider faults recorded, not reported: P-35 BABA shares a factor of ten low, P-36 TSLA's
+  zero revenue row, P-37 every BABA 6-K flagged as earnings, P-38 TSM's `twd`.
 
 ## The first build and the decisions of 2026-11-26 to 11-28 (the record the plan rests on; where it and the plan differ, the plan governs)
 
