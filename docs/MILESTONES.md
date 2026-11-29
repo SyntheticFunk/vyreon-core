@@ -46,7 +46,8 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
 **IN FLIGHT (2026-11-28 night):** line 4.12.4's assertion v2 is written after its second reader returned v1
 (`~/claude-artifacts/evidence/phase1-rebuild/4.12.4/`); v3 closed its review; BUILT on engine `eng-s5` (D-570, dc2b8c6e..d912fac1) and core `core-s11`
 (C-104, 892f609..b5788b8), B1-B8 passing on frozen real slices; not merged; VERIFIED waits for the canary
-(V1-V3). In flight: line 4.8 (FIELD): assertions at v3, review closed (S27-S29); implementation of 4.8.1, 4.8.3-4.8.5 next. Implementation starts after that report, on a new engine branch from `eng-s4`.
+(V1-V3). In flight: line 4.8 (FIELD): assertions at v3, review closed (S27-S29); implementation of 4.8.1, 4.8.3-4.8.5 in progress
+on engine `eng-s6` and core `core-s12` (from `eng-s5`, `core-s11`); 4.8.2 waits for F1. Implementation starts after that report, on a new engine branch from `eng-s4`.
 Witness map: `evidence/phase1-rebuild/WITNESSES.md`.
 
 **State in three lines.** The first build (engine 760a8760) was stopped by the owner at 93 days on 2026-11-28
