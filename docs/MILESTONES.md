@@ -47,7 +47,7 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
 (`~/claude-artifacts/evidence/phase1-rebuild/4.12.4/`); v3 closed its review; BUILT on engine `eng-s5` (D-570, dc2b8c6e..d912fac1) and core `core-s11`
 (C-104, 892f609..b5788b8), B1-B8 passing on frozen real slices; not merged; VERIFIED waits for the canary
 (V1-V3). In flight: line 4.8 (FIELD): assertions at v3, review closed (S27-S29); 4.8.1, 4.8.3-4.8.5 BUILT on engine `eng-s6` (D-571) and core `core-s12` (C-105);
-label bump and the suite's FIELD mirror built too; 4.8.2 waits for F1. In flight: 4.6 implementation (`eng-s8`, `core-s14`); next 4.2/4.5 (drafts and settlements are the witness notes). Implementation starts after that report, on a new engine branch from `eng-s4`.
+label bump and the suite's FIELD mirror built too; 4.8.2 waits for F1. In flight: 4.6 built, three follow-ups; next 4.2/4.5 (drafts and settlements are the witness notes). Implementation starts after that report, on a new engine branch from `eng-s4`.
 Witness map: `evidence/phase1-rebuild/WITNESSES.md`.
 
 **STOP POINT (owner, 2026-11-29: "We should try to get everything up to the canary done and then evaluate before the
@@ -982,6 +982,13 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
 - 2026-11-29: 4.7's follow-ups built (eng-s7 at 5920547a): the VS-L01 listing test on real SPY history; the reference
   suite mirrors the option-span rule (309 passed, 0 failed). 4.7 is complete apart from B7 (waits for F1).
   4.6 implementation starts on `eng-s8` / `core-s14`.
+- 2026-11-29: 4.6.1-4.6.6 and census 6.0 (f) BUILT on engine `eng-s8` (D-573, ba71f29f..0efea81d) and core
+  `core-s14` (C-107: the read-only endpoint serving the last reading's reference year), checked by the coordinator
+  (pushed; witness notes committed first; evidence hashes verify). Engine workspace 1,924 passed, 0 failed; suite
+  332 passed. INDPRO publishes on both bases with BREAK_IN_SERIES across the rebase; BABA/TSM ratios on the
+  provider's dollar basis; TSLA reads 23,329,000,000 (no zero denominator). Follow-ups sent back: TSLA's change across
+  its tag rename publishes (like with like, else BREAK_IN_SERIES); derived readers take the 6-K anchor for BABA/TSM;
+  a stale macro label. Side effect recorded: WMT now reads total revenues (FY2025 680,985M against net sales 674,538M).
 
 ## The first build and the decisions of 2026-11-26 to 11-28 (the record the plan rests on; where it and the plan differ, the plan governs)
 
