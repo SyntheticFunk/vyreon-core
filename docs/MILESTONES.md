@@ -46,8 +46,8 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
 **IN FLIGHT (2026-11-28 night):** line 4.12.4's assertion v2 is written after its second reader returned v1
 (`~/claude-artifacts/evidence/phase1-rebuild/4.12.4/`); v3 closed its review; BUILT on engine `eng-s5` (D-570, dc2b8c6e..d912fac1) and core `core-s11`
 (C-104, 892f609..b5788b8), B1-B8 passing on frozen real slices; not merged; VERIFIED waits for the canary
-(V1-V3). In flight: line 4.8 (FIELD): assertions drafted and settled (`evidence/phase1-rebuild/4.8/`),
-second reader running. Implementation starts after that report, on a new engine branch from `eng-s4`.
+(V1-V3). In flight: line 4.8 (FIELD): assertions returned by the second reader; settlements S1'-S15 written;
+drafts being re-derived by their author. Implementation starts after that report, on a new engine branch from `eng-s4`.
 Witness map: `evidence/phase1-rebuild/WITNESSES.md`.
 
 **State in three lines.** The first build (engine 760a8760) was stopped by the owner at 93 days on 2026-11-28
@@ -531,7 +531,8 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   of the others. Witnesses (first build): FIELD-SYNC01, RMT01, DIM01 and DEP01 on 2024-07-09 to 07-22 (ETHA not
   yet listed; 10 published days) and to 2025-02-18 (the window still reaching back past ETHA's listing); NOT DEP01
   (its witnesses belong to 4.7.1 and the census's per-asset first date). Roster rule: evidence/phase1-rebuild/4.8/
-  SETTLEMENTS.md S1 (listed on every session of the window; complete cases over rows; no coverage threshold). Proof:
+  SETTLEMENTS.md S1' (a member in a window's roster when it has an observation on every scheduled session of that
+  window, the practice of random-matrix studies of returns; no threshold; roster, N and R stated). Proof:
   those sensors publish on those days with the count and roster, and match the 64-member value on a day when all
   64 are present (2026-11-27). DECIDED.
 - [ ] 4.8.2 One missing tape removes that member's session, not the member for 190 sessions (FD rank 4;
@@ -869,6 +870,12 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   being D-404's replaced floor), witnesses corrected for 4.8.1 and 4.8.2, engine faults and the raw-cell case in,
   member-state arrays as observations, THIN_INPUT below 51, the census start of quote-reading intraday FIELD at
   2025-09-04, and the canary to keep FIELD's panels (5.7) with six more edge days (6.1).
+- 2026-11-29: FIELD's second reader returned the drafts. Its decisive finding: S1 gives zero complete rows when a
+  listed member has no data in the window, so one member blanks the matrix. S1 replaced by S1' (members observed
+  on every session of the window, the random-matrix literature's practice; no threshold) with S10-S15 (a failed
+  null or comparison never discards its measurement; 4.8.2 waits for a frozen intraday panel from the first canary
+  day; census first dates for quote-reading intraday FIELD; stricter checks; core census traversal). Drafts sent
+  back to their author for re-derivation.
 
 ## The first build and the decisions of 2026-11-26 to 11-28 (the record the plan rests on; where it and the plan differ, the plan governs)
 
