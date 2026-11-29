@@ -28,6 +28,10 @@
 //!   POST /input-captures/{session}/{kind}/absence  {reason}             a capture the worker could not keep -> {new}
 //!   GET  /input-captures/{session}                                      -> {session, captures: [...]}: every version and absence
 //!   GET  /input-captures/{session}/{kind}/{identity}                    -> the archive as it was sent (application/gzip)
+//!   GET  /macro/{session}/previous                                     -> {session, previous: {represented_date,
+//!                                                                          indpro_reference_year} | null}: the latest published
+//!                                                                          CDD-MACRO01 reading before the session that states
+//!                                                                          INDPRO's reference year (C-107, engine D-573)
 //!   POST /archives                   {category, session, bytes, sha256, md5}   a perishable archive (C-052) -> {state: off | kept |
 //!                                                                          frozen | upload, archive_id, key, url, headers, expires_seconds}
 //!   POST /archives/{id}/done         {failed: null | why}               the upload is done (or failed) -> {kept, why}
@@ -141,6 +145,7 @@ pub fn routes() -> Router<Arc<App>> {
         .route("/input-captures/{session}", get(captures_list))
         .route("/input-captures/{session}/{kind}/absence", post(capture_absent))
         .route("/input-captures/{session}/{kind}/{identity}", put(capture_put).get(capture_get))
+        .route("/macro/{session}/previous", get(macro_previous))
         .route("/archives", post(archive_request))
         .route("/archives/{id}/done", post(archive_done))
         .route("/archives/unpacked", post(archive_unpacked))
@@ -575,6 +580,14 @@ async fn capture_get(State(app): Shared, headers: HeaderMap, Path((session, kind
         Some(bytes) => Ok(([(header::CONTENT_TYPE, "application/gzip")], bytes).into_response()),
         None => Err(ApiError(StatusCode::NOT_FOUND, format!("no {kind} capture {identity} of {session}"))),
     }
+}
+
+/// C-107 (engine D-573, settlement C1): the previous published reading's INDPRO reference year, for the caller's
+/// job's profile. Read-only: what core holds, as it holds it.
+async fn macro_previous(State(app): Shared, headers: HeaderMap, Path(session): Path<String>) -> Reply {
+    let client = app.db().await?;
+    let held = caller(&client, &headers).await?;
+    ok(core_db::macro_context::previous(&**client, &held.profile_id, &session).await.map_err(refused)?)
 }
 
 #[derive(Deserialize)]

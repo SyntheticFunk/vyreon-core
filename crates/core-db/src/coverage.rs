@@ -18,6 +18,25 @@ fn db(e: tokio_postgres::Error) -> String {
 /// coordinate, a cell, an array) stating one does not make its reading incomplete; a reading withheld whole for
 /// one is left out of the count. One list, to grow as the engine names more.
 pub const NOT_APPLICABLE_REASONS: [&str; 1] = ["NOT_APPLICABLE"];
+/// C-107 (plan line 6.0 (f), fixed before the canary): a concept the filer did not report (the engine's
+/// NOT_REPORTED_BY_FILER, which the company owners state with the state NOT_APPLICABLE) is ABSENT, not NOT
+/// APPLICABLE: the input did not arrive. A piece stating it makes its reading incomplete, and it is never added to
+/// `NOT_APPLICABLE_REASONS` (a unit test fails if it is). What is not applicable to a filer is decided by a dated
+/// outside fact (its filing regime, `FILING_REGIMES`), never by the engine's own reading of the day's data (6.0 (d)).
+pub const FILER_ABSENCE_REASONS: [&str; 1] = ["NOT_REPORTED_BY_FILER"];
+/// The census class of a piece stating one of `FILER_ABSENCE_REASONS` (6.0's word).
+pub const FILER_ABSENCE_CLASS: &str = "ABSENT";
+/// C-107 (plan line 6.0 (f), (d); engine D-573, plan line 4.6.6): the filing regimes of the company filers, outside
+/// facts read from each issuer's own filings (the latest periodic report's form, 17 CFR 240.13a-11(b) and
+/// 240.13a-16): a 20-F filer reports annually and furnishes its results on Form 6-K, so its quarterly-only pieces
+/// (`*.sequential_difference` of CDD-FND01) and the 8-K release anchor are NOT APPLICABLE and the 6-K anchor applies;
+/// every other company filer of the profile reports on Forms 10-K, 10-Q and 8-K, the converse. Each row: the asset,
+/// the form, and the first day of the span the row holds for, as the kept captures show it: the company capture of
+/// 2024-07-09 (input capture 471, the first build's first day) shows BABA's latest periodic report a 20-F accepted
+/// 2024-05-23 and TSM's one accepted 2024-04-18, and that of 2026-11-27 (921) their 20-Fs of 2026-05-20 and
+/// 2026-04-16: one span over every first-build day. Days before 2024-07-09 are not established here; a change of
+/// regime is a new row, dated by the filing that shows it.
+pub const FILING_REGIMES: [(&str, &str, &str); 2] = [("BABA", "20-F", "2024-07-09"), ("TSM", "20-F", "2024-07-09")];
 /// C-105 (engine D-571, plan line 4.8.3, S6): the sensors that serve no role to readers (the engine's sensor
 /// table, `vyreon-sensors/src/lib.rs:248-249`: FIELD-SUB01 and FIELD-DIM01 are `Reader::Other`). They stay outside
 /// the coverage count and are reported in a private column (`Scorecard::private`), as the census reports them.

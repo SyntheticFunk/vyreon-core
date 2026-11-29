@@ -13,6 +13,7 @@ pub mod daily;
 pub mod deaths;
 pub mod evidence;
 pub mod instance;
+pub mod macro_context;
 pub mod migrate;
 pub mod notice;
 pub mod plain;
