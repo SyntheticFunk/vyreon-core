@@ -693,7 +693,7 @@ arithmetic), then 4.2 to 4.9 in any order, then 4.10
   are verified (owed, line 4.6.7).
   (g) The print boundary is the declared first capture, 2026-10-23 (`0004_universe.sql`); company and model
   first inputs marked MISSING in Table B are established from the canary's downloads.
-  OPEN WITH THE OWNER, one question: (h) conditional roles, below.
+  (h) Conditional roles (decided by the owner):
   (h) Conditional roles. Some roles exist only when another role's condition holds: a share of a set that can be
   empty (DLM-UNUSUAL-CONTRACTS shares when nothing is flagged; 14 SAI-ACT01 shares with no qualifying trades),
   the date of the latest event when none fell in the window (CDD-EVENTS01's split anchor), a continuation ratio
@@ -702,7 +702,9 @@ arithmetic), then 4.2 to 4.9 in any order, then 4.10
   rule: a conditional role is required for a complete reading only when its condition holds, and the times it
   did not hold are reported in their own column. Recommended, because the cause is established and the quantity
   is not computable by definition. Against it: the outside review warned that a label must not make the
-  scorecard pass; the column is the answer to that. Until the owner answers, they count against coverage.
+  scorecard pass; the column is the answer to that. DECIDED (owner, 2026-11-28 night: "i would agree that it
+  doesnt count"): a conditional role is outside the completeness count when its condition does not hold, and
+  those days are reported in their own column.
 - [ ] 6.4 Scorecard by 6.0 on the day's own readings of every sensor, every asset, from the declared first
   date. Gate: 90%, read on the REPRESENTATIVE days of 6.1; the edge days are reported separately (they answer
   "does it behave", not "how often"). History-layer readings cannot be measured from scattered canary days (a
