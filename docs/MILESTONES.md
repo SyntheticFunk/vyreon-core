@@ -47,7 +47,7 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
 (`~/claude-artifacts/evidence/phase1-rebuild/4.12.4/`); v3 closed its review; BUILT on engine `eng-s5` (D-570, dc2b8c6e..d912fac1) and core `core-s11`
 (C-104, 892f609..b5788b8), B1-B8 passing on frozen real slices; not merged; VERIFIED waits for the canary
 (V1-V3). In flight: line 4.8 (FIELD): assertions at v3, review closed (S27-S29); 4.8.1, 4.8.3-4.8.5 BUILT on engine `eng-s6` (D-571) and core `core-s12` (C-105);
-label bump and the suite's FIELD mirror built too; 4.8.2 waits for F1. In flight: 4.6 built, three follow-ups; next 4.2/4.5 (drafts and settlements are the witness notes). Implementation starts after that report, on a new engine branch from `eng-s4`.
+label bump and the suite's FIELD mirror built too; 4.8.2 waits for F1. In flight: 4.2/4.5 implementation (`eng-s9`, `core-s15`); then 4.1/4.3/4.10, 4.4, 4.0, 4.9, 4.11, 4.12, core. Implementation starts after that report, on a new engine branch from `eng-s4`.
 Witness map: `evidence/phase1-rebuild/WITNESSES.md`.
 
 **STOP POINT (owner, 2026-11-29: "We should try to get everything up to the canary done and then evaluate before the
@@ -989,6 +989,11 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   provider's dollar basis; TSLA reads 23,329,000,000 (no zero denominator). Follow-ups sent back: TSLA's change across
   its tag rename publishes (like with like, else BREAK_IN_SERIES); derived readers take the 6-K anchor for BABA/TSM;
   a stale macro label. Side effect recorded: WMT now reads total revenues (FY2025 680,985M against net sales 674,538M).
+- 2026-11-29: 4.6's follow-ups built (eng-s8 at 88dd55e6): TSLA's changes across its tag rename publish with
+  BREAK_IN_SERIES (revenue -0.09094320187835336, the oracle's value); derived readers take the earnings anchor by
+  filing regime (6-K for BABA/TSM); DLM-IV-CRUSH's role renamed `announcement_accepted_at` with an `announcement_form`
+  observation (the coordinator's call: nothing is served yet, so renaming costs nothing now). Workspace 1,927 passed,
+  0 failed. 4.6 complete. 4.2 and 4.5.1-4.5.2 implementation starts on `eng-s9` / `core-s15`.
 
 ## The first build and the decisions of 2026-11-26 to 11-28 (the record the plan rests on; where it and the plan differ, the plan governs)
 
