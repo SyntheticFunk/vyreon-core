@@ -480,6 +480,13 @@ arithmetic), then 4.2 to 4.9 in any order, then 4.10
   later one may be missing (C08). Plus 2.6 and 2.7 if confirmed (C03, C04, Q15).
 - [ ] 4.6.5 Zero denominators: per the outcome of 1.6, case by case (not a blanket NOT APPLICABLE).
   Needs 1.6. Also TSLA revenue reading 0: trace before the canary.
+- [ ] 4.6.6 The earnings-release anchor reads the issuer's release form by filing regime: Form 8-K item 2.02 for
+  domestic filers, Form 6-K for foreign private issuers (BABA, TSM). Standard: SEC forms. Today an 8-K-only anchor
+  leaves FPIs without one. Proof: TSM's latest release instant published from its 6-K on a canary day.
+  (added 2026-11-28 night by the coordinator, census question 7)
+- [ ] 4.6.7 Verify the 2026 insider-reporting rule's effective and exempt dates for foreign private issuers
+  (standards record lines 287-314); until verified their insider roles count against coverage. Needs a
+  contact header for SEC EDGAR (`SEC_USER_AGENT`, unset): the owner's to set. (added 2026-11-28 night)
 
 #### 4.7 History minimums (the derived layer and the four base histories)
 - [ ] 4.7.1 Replace `completeness_floor` (`h1-numerics/src/lib.rs:97-99`, about a dozen call sites) with
@@ -586,6 +593,16 @@ arithmetic), then 4.2 to 4.9 in any order, then 4.10
 - [ ] 4.12.5 The twenty rulings under which the reference suite accepts a difference (1.4): each resolved
   to one definition or stated in `docs/SENSORS.md`. Proof: the canary's checks show "ruled definition" only
   for stated definitions.
+  Draft resolutions: `~/claude-artifacts/evidence/phase1-rebuild/1.4/reference-rulings-1.4.md` (16 converge, 1
+  stated, 3 open). The three open, settled 2026-11-28 night by the coordinator: row 18 (FND01 `equity_to_assets`):
+  CONVERGE on total equity including noncontrolling interests, the reference's primary, because the denominator
+  is consolidated total assets and a ratio's two terms take one consolidation scope (IAS 1 / IFRS 10
+  presentation; the research formula `total_equity / total_assets`); parent-attributable equity stays for
+  CAPVAL's price to book, whose numerator is the parent's shares. Row 16 (VS-IVS01 point and bound counts):
+  CONVERGE on counting the fit's actual inputs (a count has one answer); whether a Black-76 ask bound belongs on
+  an American fit is a method question for the family review, stated in `docs/SENSORS.md` meanwhile. Row 10
+  (20-F unit bridge): not a decision but missing evidence; the engine's stricter tag bridge stands and the
+  difference is stated until a retained case separates the two (owed, read-only).
 - [ ] 4.12.4 The shape of a recorded observation. DECIDED (owner, 2026-11-28: "i agree with recorded
   observations following conventions, this is a big observability upgrade"). (a) The figures a check measured
   are roles marked as observations (as D-569 did: tape count, official, ratio): outside coverage and the
@@ -656,6 +673,36 @@ arithmetic), then 4.2 to 4.9 in any order, then 4.10
   from 2025-04-11, from core's option-listing table; cold review #19): outside the count. The two tables (applicability, first dates) are committed with the
   assertions. This supersedes the draft's "NOT APPLICABLE" for a zero denominator (2.8, 1.6): PATH-L03-L07's
   continuation ratio is UNDEFINED ON THE DAY and stays in the count until its definition is examined.
+  How the census is applied (2026-11-28 night, the coordinator, from the draft tables in
+  `~/claude-artifacts/evidence/phase1-rebuild/6.0/` and their eight questions; each by the rule named):
+  (a) ENGINE FAULT includes PARENT_ENGINE_FAULT, attributed to the failed parent (arithmetic: one cause).
+  (b) First dates are declared per sensor, per role where dependencies differ, and per asset where its data
+  starts later; each keeps the raw source date, the lookback and the first eligible session apart (fact).
+  (c) A complete reading is judged on the roles a reader is served, by the engine's declared visibility; private
+  roles are reported in their own column (intent: published to the database is not published to readers). A
+  reading with several causes counts once against coverage and appears in each cause's column.
+  (d) NOT APPLICABLE needs a dated outside fact: a missing second expiry or an unlisted grid cell is
+  NOT APPLICABLE only by the listing table; a listed contract with a missing input is ABSENT; an engine
+  NOT_APPLICABLE derived from the day's own data is reclassified (SAI-G01 native cells, VS-O01 gap cells).
+  (e) M0-FIELD-ANALYTICS is a partition by carry branch: an asset is counted on its own branch's cell only
+  (arithmetic: a member belongs to one part).
+  (f) A concept the filer did not report (CDD-FND01 NOT_REPORTED_BY_FILER) is ABSENT, not NOT APPLICABLE: the
+  input did not arrive. Filing regimes are outside facts: quarterly-only roles are NOT APPLICABLE for an issuer
+  that files annually (SEC Form 20-F), with effective spans in the table; an FPI's earnings release is a 6-K,
+  not an 8-K (line 4.6.6). Insider roles for foreign private issuers stay counted until the 2026 rule's dates
+  are verified (owed, line 4.6.7).
+  (g) The print boundary is the declared first capture, 2026-10-23 (`0004_universe.sql`); company and model
+  first inputs marked MISSING in Table B are established from the canary's downloads.
+  OPEN WITH THE OWNER, one question: (h) conditional roles, below.
+  (h) Conditional roles. Some roles exist only when another role's condition holds: a share of a set that can be
+  empty (DLM-UNUSUAL-CONTRACTS shares when nothing is flagged; 14 SAI-ACT01 shares with no qualifying trades),
+  the date of the latest event when none fell in the window (CDD-EVENTS01's split anchor), a continuation ratio
+  when the prior change is zero (PATH-L03-L07, 2,073 + 354 readings; by the spec "emit local null"). The
+  measurement in each case is the condition role (the count is 0; no event; no prior move), published. Draft
+  rule: a conditional role is required for a complete reading only when its condition holds, and the times it
+  did not hold are reported in their own column. Recommended, because the cause is established and the quantity
+  is not computable by definition. Against it: the outside review warned that a label must not make the
+  scorecard pass; the column is the answer to that. Until the owner answers, they count against coverage.
 - [ ] 6.4 Scorecard by 6.0 on the day's own readings of every sensor, every asset, from the declared first
   date. Gate: 90%, read on the REPRESENTATIVE days of 6.1; the edge days are reported separately (they answer
   "does it behave", not "how often"). History-layer readings cannot be measured from scattered canary days (a
@@ -757,6 +804,9 @@ arithmetic), then 4.2 to 4.9 in any order, then 4.10
   recapture, the zero-cost option; old caches keep their close, stated; the new reader is a break). Source:
   `~/claude-artifacts/evidence/phase1-rebuild/plan-cold-review/plan-cold-review.md`; four rows (9, 14, 29, 7)
   re-read against the code by the coordinator.
+- 2026-11-28 (night): the census tables' eight questions and the three open rulings settled by the coordinator
+  (6.0 (a)-(g), 4.12.5, new lines 4.6.6 and 4.6.7), by arithmetic, outside facts (SEC filing regimes, the listing
+  table) and the intent; one question left for the owner, 6.0 (h).
 
 ## The first build and the decisions of 2026-11-26 to 11-28 (the record the plan rests on; where it and the plan differ, the plan governs)
 
