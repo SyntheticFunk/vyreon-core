@@ -252,6 +252,12 @@ async fn a_tape_worker_a_day_worker_and_the_ordered_pass_do_a_day_over_http() {
     assert_eq!(listed["captures"].as_array().unwrap().iter().map(|c| c["identity"].as_str().unwrap()).collect::<Vec<_>>(), [test_support::MACRO_CAPTURE_IDENTITY]);
     let fetched = s.http.get(format!("{captures}/2025-12-03/macro/{}", test_support::MACRO_CAPTURE_IDENTITY)).bearer_auth(token).send().await.unwrap();
     assert_eq!(fetched.headers()["content-type"], "application/gzip");
+    // C-107 (engine D-573, C1): the previous reading's INDPRO reference year, for the lease's profile: the slice's
+    // published day holds no CDD-MACRO01 reading, so there is none; without a lease, nothing is answered
+    let previous = format!("{}/worker/v1/macro/2025-12-11/previous", s.url);
+    let none: Value = s.http.get(&previous).bearer_auth(token).send().await.unwrap().json().await.unwrap();
+    assert_eq!(none, json!({"session": "2025-12-11", "previous": null}));
+    assert_eq!(s.http.get(&previous).send().await.unwrap().status(), StatusCode::UNAUTHORIZED);
     assert_eq!(fetched.bytes().await.unwrap().as_ref(), test_support::MACRO_CAPTURE);
     // and for the owner, with an admin key (a read key is not enough: these are the provider's
     // raw responses)
