@@ -994,6 +994,12 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   filing regime (6-K for BABA/TSM); DLM-IV-CRUSH's role renamed `announcement_accepted_at` with an `announcement_form`
   observation (the coordinator's call: nothing is served yet, so renaming costs nothing now). Workspace 1,927 passed,
   0 failed. 4.6 complete. 4.2 and 4.5.1-4.5.2 implementation starts on `eng-s9` / `core-s15`.
+- 2026-11-29: witness notes for 4.1, 4.3, 4.10 written (22 lines; `evidence/phase1-rebuild/4.10/`). Settled W1-W9 in
+  `4.10/SETTLEMENTS.md`. Corrections of fact: 4.3.7's "forgotten adjustment" hypothesis is wrong; the funds' other
+  withholdings are two separate patterns (A: from 2026-04-10, the five funds, open interest and volume; B: 2024-11 to
+  2025-02, XLE/XLK and SPY), which 4.3.1-4.3.4 publish as lower bounds; 4.1.3's witness belongs to 4.10.3; 4.10.4's
+  failing days are the ex-date and ex+5; XLK's ex-date book measured (4.10.9); EWJ's proof moves to 2026-02-11 and
+  04-27. Open with the owner: W10 (a few provider requests outside the canary for NVDA and BABA test chains).
 
 ## The first build and the decisions of 2026-11-26 to 11-28 (the record the plan rests on; where it and the plan differ, the plan governs)
 
