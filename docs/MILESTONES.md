@@ -678,6 +678,17 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   cases in these terms. The reference suite applies the same policy, independently written. Proof: TIP's z undefined
   with the reason on its real history; a grep finds no ad-hoc epsilon or relative threshold left in the sensor paths;
   the census rows for "arithmetically undefined" all cite the shared functions. Added by the coordinator.
+  Integration (owner, 2026-11-29: "IEE 754 is an excellent standard to adopt"; "we r going to need to ensure each
+  sensor uses the same standard"): (1) one publication gate enforced by the type system: a value enters a body only
+  through a constructor that publishes a finite value and turns NaN, infinity or overflow into UNDEFINED ON THE DAY
+  naming the operation, so no sensor can publish a raw float; (2) resolution-aware zero from IEEE 754's
+  correctly-rounded operations: a denominator or spread is zero below k x machine epsilon x its operands' magnitude,
+  k set from the computation's length, never tuned on data; (3) the standard's sharp edges handled once: -0
+  canonicalised to +0 at publication, ordering by IEEE 754's total order (`total_cmp`), compensated summation,
+  shortest round-trip decimal output, no reordered or fused arithmetic changing results across machines; (4) every
+  sensor adopts it (ad-hoc epsilons and thresholds replaced; 4.12.7 verifies none remain); the reference suite applies
+  the same policy in numpy independently. Test boundary: the numerics module's own tests may use IEEE 754's defined
+  special values (AGENTS.md "Real data only", the one boundary); every sensor rule is proven on a real case.
 - [ ] 4.12.7 The guard census before the release (owner, 2026-11-29: the old decisions and gates "are not
   authoritative anymore, the point of this is to remove most or all of them and to get the numerical definitions for
   the sensors stable enough to run reliably without them (and ideally be able to publish every day that the provider

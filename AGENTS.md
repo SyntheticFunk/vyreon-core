@@ -111,7 +111,10 @@ Context is lost over time; the files are the memory. Sessions run for days on th
   it slip over time it will"). Find the real case: in the built database, in frozen slices, or fetched from
   Intrinio (the requests budget is there to be used). A case that never occurs in real data has no fixture: say so,
   and it is proven when a real day produces it. Large outputs (A/B runs, raw downloads) are deleted once the slice
-  a test reads is frozen.
+  a test reads is frozen. The ONE boundary (owner, 2026-11-29): the numerics module's own tests (`h1-numerics`'s
+  IEEE 754 policy) may use the special values the standard itself defines (NaN, +/-infinity, -0, subnormals, 0/0);
+  they are definitions of the arithmetic, not market data, and are never a sensor's input. Every rule a sensor
+  applies is proven on a real market case.
 - Secrets are never printed: the Intrinio key (`api.txt`), `VYREON_API_PG`, the Discord webhook. Read
   them with `$(tr -d '\n' < file)`; keep them out of logs, commits and command lines that echo.
 - Preview and ask before deleting anything significant; never edit or replace a script, checkout or
