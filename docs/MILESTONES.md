@@ -690,7 +690,10 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   the same policy in numpy independently. Tests: NO boundary (owner, 2026-11-29: "we should use cases such as wherever the
   robust z was 10^13 to test"): each IEEE 754 edge is tested on the real case where it occurred (TIP 2024-07-11's
   sub-resolution spread; PATH-L03-L07's zero-over-zero continuation ratios; the engine's recorded real -0.0; members
-  pinned at a bound for zero variance); an edge never seen in real data has no fixture, stated untested.
+  pinned at a bound for zero variance); an edge no real case shows (a true overflow, a subnormal, a NaN from a malformed input) is tested under
+  AGENTS.md's one IEEE 754 conformance boundary: only in `h1-numerics`' own tests, only the standard's special
+  values and the constants that produce them, never a sensor's input (owner, 2026-11-29: "for ensuring we match iee
+  like we r going to have to use fake data for tests that dont show up in real data").
 - [ ] 4.12.7 The guard census before the release (owner, 2026-11-29: the old decisions and gates "are not
   authoritative anymore, the point of this is to remove most or all of them and to get the numerical definitions for
   the sensors stable enough to run reliably without them (and ideally be able to publish every day that the provider

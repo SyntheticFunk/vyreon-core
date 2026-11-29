@@ -114,7 +114,11 @@ Context is lost over time; the files are the memory. Sessions run for days on th
   a test reads is frozen. This holds for the numerics module too (owner, 2026-11-29: "we should use cases such as
   wherever the robust z was 10^13 to test"): each IEEE 754 edge is tested on the real case where it occurred (TIP
   2024-07-11's sub-resolution spread; PATH-L03-L07's zero-over-zero continuation ratios; the engine's recorded real
-  -0.0); an edge never seen in real data has no fixture and is stated untested until a real day produces it.
+  -0.0). The ONE boundary, for IEEE 754 conformance only (owner, 2026-11-29: "for ensuring we match iee like we r going
+  to have to use fake data for tests that dont show up in real data"): (1) only in `h1-numerics`' own tests; (2) only
+  IEEE 754's special values (NaN, +/-infinity, -0, subnormals) and the plain constants needed to produce them (e.g.
+  1.0/0.0); (3) only for an edge no real case shows (where one exists, the real case is the test); (4) never as a
+  sensor's input, never shaped like market data, never in any other crate or the reference suite.
 - Secrets are never printed: the Intrinio key (`api.txt`), `VYREON_API_PG`, the Discord webhook. Read
   them with `$(tr -d '\n' < file)`; keep them out of logs, commits and command lines that echo.
 - Preview and ask before deleting anything significant; never edit or replace a script, checkout or
