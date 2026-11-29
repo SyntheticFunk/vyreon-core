@@ -1058,6 +1058,14 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
 - 2026-11-29 evening: the owner allowed building and pushing release images ("yes go ahead and build and deploy
   whatever u need to"). The coordinator keeps the cluster's deployed build unchanged until the canary: the nightly
   runs on whatever is deployed, so a deploy before the canary would run unverified code in production.
+- 2026-11-29 evening: 4.7.3 CORRECTED (owner: "a 10E13 z score doesnt sound normal lol. z scores are already normalized
+  for standard deviations"). TIP 2024-07-11 `DLM-TECHNICAL/stochastic_k` (scale 1.05e-14, z 5.1e13) is not a market
+  reading: its two priors are both 100 to within floating-point rounding, so the "scale" is rounding error. Rule, by
+  arithmetic and not a fitted threshold: a scale below the floating-point resolution of its values (a small multiple
+  of machine epsilon, 2.2e-16, times the values' magnitude) is ZERO, so the z is UNDEFINED ON THE DAY with that
+  reason; a genuinely small, resolvable scale still publishes. The coordinator's earlier note that it "publishes as
+  measured" was wrong. Owed: a fix on the next engine branch (4.7 is built on eng-s7), tested on TIP's real
+  2024-07-11 history; the reference suite mirrors it.
 
 ## The first build and the decisions of 2026-11-26 to 11-28 (the record the plan rests on; where it and the plan differ, the plan governs)
 
