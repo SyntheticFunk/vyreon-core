@@ -653,6 +653,15 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   an American fit is a method question for the family review, stated in `docs/SENSORS.md` meanwhile. Row 10
   (20-F unit bridge): not a decision but missing evidence; the engine's stricter tag bridge stands and the
   difference is stated until a retained case separates the two (owed, read-only).
+- [ ] 4.12.6 Real data only, enforced in code (owner, 2026-11-29: "drift like that seems harmless until youre 2 weeks
+  later and 3 agents later and the boundaries again get tested with no memory of the original rule"). Every test
+  fixture in the engine and core repositories (and the reference suite) carries a provenance record: either the
+  source capture id and sha256 that core holds, or the Intrinio endpoint, symbol, date and fetch time. A check in the
+  test suite fails on any fixture without provenance or whose bytes no longer match its recorded hash (so a real
+  body edited by hand fails). Done with the audit of tests built under the withdrawn alteration allowance: each such
+  fixture replaced by a real case or removed, its line stated "untested until a real day produces it". Proof: the
+  check passes on the release branch and fails on one deliberately edited copy of a fixture in a scratch directory
+  (never committed). Added by the coordinator (zero cost; the owner's rule made checkable).
 - [ ] 4.12.4 The shape of a recorded observation. BUILT 2026-11-28 night (engine `eng-s5` D-570, core `core-s11`
   C-104; evidence `~/claude-artifacts/evidence/phase1-rebuild/4.12.4/`); not verified on a real day. DECIDED (owner, 2026-11-28: "i agree with recorded
   observations following conventions, this is a big observability upgrade"). (a) The figures a check measured
