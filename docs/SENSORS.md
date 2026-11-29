@@ -586,7 +586,11 @@ Provider input: the company capture of T (category `company`: fundamentals as re
 standardized, daily metrics, public float, expected earnings, SEC filings, insider filings;
 `crates/h5-company/src/source.rs:694-716`, `:1061-1062`, `:1385-1466`) plus the companies' daily
 bars for splits and closes (`graph lib.rs:471-475`; D-188, D-259). Parents: none
-(`graph :112-116`). Company export schema `H5-COMPANY@5` (`crates/vyreon-cli/src/exports.rs:91`).
+(`graph :112-116`). Company export schema `H5-COMPANY@5` (`crates/vyreon-cli/src/exports.rs:91`). Engine D-573 (built,
+not verified on a real day): CDD-FND01 `H5-COMPANY@6`, CDD-FND02 `@4`, CDD-EVENTS01 `@4`, CDD-CAPVAL01 `@6`; company
+coordinates may be observations (`visibility` OBSERVATION: outside coverage, C-104); CDD-EVENTS01 states
+`sec_filing.earnings_release_6k_at` for a 20-F filer (the 8-K role NOT_APPLICABLE by regime, C-107 `FILING_REGIMES`);
+NOT_REPORTED_BY_FILER counts against coverage (ABSENT, C-107).
 Core keeps the capture because the provider restates it in place (`graph lib.rs:364-366`; D-306).
 
 1. **CDD-REF01-02** — "Effective company binding" (`:192`). Code
@@ -622,7 +626,11 @@ PROVIDER_COVERAGE_START (set C without the option reasons; INFERRED).
   (`ind_pgV15y`), INDPRO (`ind_NgY1Zg`), each with metadata, full history pages and a terminal probe
   (`crates/h3-macro/src/lib.rs:25-38`; `source_capture.rs:160-177`).
 - Parents: none (`graph :117`). Method `CDD-MACRO01-REVISED-HISTORY-LATEST24@3`
-  (`crates/h3-asset/src/h4_macro.rs:12`; D-508).
+  (`crates/h3-asset/src/h4_macro.rs:12`; D-508). Engine D-573 (built, not verified on a real day): `@4`, schema
+  `CDD-MACRO01-RESULT@2`: 26 fixed roles (the 20 below, CPI's and FEDFUNDS's `vintage_captured_at`, INDPRO's four
+  observations `reference_year`, `unit_label_agrees`, `previous_reference_year`, `previous_reading_date`) and a
+  `<S>.revised_from` observation per revised series; INDPRO's label no longer withholds; the previous reading is
+  served by core (C-107).
 - 20 roles: per series value, observation_date, native_unit, frequency, seasonal_adjustment (15),
   a history role per series (3), and INDPRO's vintage_basis and vintage_captured_at (2)
   (`macro01_production.rs:163`, `:190-222`, `:120-133`).

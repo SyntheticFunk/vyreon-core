@@ -4328,3 +4328,51 @@ Tests: `core-db/tests/history_census.rs` on the first build's real derived bodie
 2024-07-09 BEFORE_DATA_BEGINS; IBIT's prior mean BEFORE_DATA_BEGINS on each later day; AVGO's ABSENT on 2024-07-15; ABSENT
 exactly where M >= 1. Its output passes `hist_assert.py census` against `4.7.2/expect-derived-<T>.json` on all five days
 (`built-census-<T>.out` beside the assertion).
+
+## C-107 — Core serves the previous macro reading's reference year; the earliest kept capture is the revision's reference; NOT_REPORTED_BY_FILER is ABSENT; the 6-K anchor checked against EDGAR (engine D-573, plan lines 4.6.1, 4.6.2, 4.6.6 and census rule 6.0 (f); settlements C1, C4; owner, 2026-11-28)
+*State: built (code `4ec3119`, tests `b90d87d`, `d449f86`, on `core-s14` from `core-s13`). Not released; not verified on a
+real day.*
+
+Settlement C1: "The base worker marks INDPRO's break by comparing the capture's reference year (derived from the
+observations) with the reference year of the last published reading, which core serves to the worker; the earlier
+reading is recorded as an observation. Core alters no measurement." C4: "The revision record is computed in the base
+worker against the earliest capture core kept for the session." Census rule 6.0 (f): "A concept the filer did not
+report (CDD-FND01 NOT_REPORTED_BY_FILER) is ABSENT, not NOT APPLICABLE: the input did not arrive. Filing regimes are
+outside facts ... an FPI's earnings release is a 6-K, not an 8-K (line 4.6.6)."
+
+**1. The previous reading (C1).** `GET /worker/v1/macro/{session}/previous` (a lease's token; the lease's profile) answers
+`{session, previous: {represented_date, indpro_reference_year} | null}`: the latest published CDD-MACRO01 reading before the
+session, by represented date (the served order), whose `INDPRO.reference_year` observation is published
+(`core_db::macro_context::previous`; one body per day is read, newest first, the day's 64 bodies being one capture's).
+Bodies that state no year (every body before D-573, the first build's) are passed over; a superseded revision is never
+served. Read-only. The engine's worker writes the answer beside the session's macro capture and records it in the
+readings (D-573: `INDPRO.previous_reference_year`, `INDPRO.previous_reading_date`, and BREAK_IN_SERIES where the years
+differ). In a parallel rebuild the answer depends on which days were already published: the observation states what was
+compared, so a scheduling effect is visible (the draft's O-1.1 (a)).
+
+**2. The revision's reference (C4).** Served by C-043's routes as they stand: `GET /worker/v1/input-captures/{session}`
+lists every kept version with its `captured_at`, `GET .../{kind}/{identity}` returns one archive; the worker reads the
+earliest kept macro capture (by `captured_at`) where it is not the one the day reads and records the revision (D-573:
+`<S>.revised_from`). No new route.
+
+**3. 6.0 (f) (`core_db::coverage`).** `FILER_ABSENCE_REASONS` = [NOT_REPORTED_BY_FILER], class `FILER_ABSENCE_CLASS` =
+ABSENT (6.0's word, `history_census::ABSENT`); a unit test fails if it is ever added to `NOT_APPLICABLE_REASONS`, so a piece
+stating it always makes its reading incomplete (as it already did: 6.0 (f) was met in effect, now it is stated and kept).
+`FILING_REGIMES`: BABA and TSM report on Form 20-F (their latest periodic reports in the kept company captures of
+2024-07-09 and 2026-11-27; one span over the first build's days, as the census draft `4.6/census-6.0f.md` found), so their
+quarterly-only pieces and the 8-K anchor are NOT APPLICABLE by that outside fact and the 6-K anchor applies; every other
+company filer the converse. Applying the classes to the scorecard's per-piece output is plan line 6.4's (with 5.3,
+settlement C12).
+
+**4. The EDGAR check (`tools/external/edgar.py events`, README item 4).** `sec_filing.earnings_release_6k_at` and its
+history are judged against EDGAR's original 6-Ks, to the second (no item numbers: no completeness). Beside the product.
+On the engine's eng-s8 bodies of TSM (2026-11-27, 2026-02-12) and BABA (2026-11-27) against the cached submissions of
+2026-11-18: TSM's two anchors and 60 history cells MATCH; BABA's 6-Ks of 2026-11-19 and 11-23 are later than the cache
+(FAIL by the cache's date, not judged).
+
+Tests: `core-db/tests/macro_context.rs` (real bodies: the engine's eng-s8 CDD-MACRO01 from the kept captures 317 and 322
+and the first build's of 2024-09-04, stored as published sessions), `core-db` `macro_context::tests`,
+`coverage::tests::a_concept_the_filer_did_not_report_is_absent`, `tests/coverage.rs`
+`a_concept_the_filer_did_not_report_counts_against_coverage` (TSM's eng-s8 CDD-CAPVAL01 of 2026-11-27: incomplete for
+NOT_REPORTED_BY_FILER alone; its absent observation is no piece), `core-api/tests/worker_api.rs` (the route, for the
+lease's profile; refused without a lease).

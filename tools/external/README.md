@@ -259,6 +259,10 @@ filing date 2015-10-07, i.e. 21:43 New York before the 22:00 Section 16 cut-off.
    or 40-F accepted by T's close: MATCH, LAG (listed), LOOKAHEAD (failed).
 3. A withheld coordinate or history is NOT_COMPARABLE with its reason. A match that holds only
    when `acceptanceDateTime` is read as New York time is FAIL (`ZONE`).
+4. (C-107, engine D-573, plan line 4.6.6) `sec_filing.earnings_release_6k_at`, a foreign private issuer's anchor (the
+   latest original 6-K the provider flags as an earnings release), and every cell of its `.history`: equal, to the
+   second, to the acceptance of an original 6-K (form `6-K`) of the same filer. A 6-K has no item numbers, so none is
+   reported and no completeness is judged; a body without the role (built before D-573) states nothing here.
 
 Not compared: expected earnings (a provider forecast, stated as such), dividends and splits
 (Tiingo, not bought), insider filings (their selection rule differs from EDGAR's listing).
