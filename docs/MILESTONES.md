@@ -1022,6 +1022,15 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   "Whats most important is that we get the system publishing >95% coverage on all sensors on all assets... a day that
   counts towards coverage is one where no sensor readings are withheld"). Applies to the canary's day readings (6.4)
   and the history layer (8.4), per the census (6.0).
+- 2026-11-29 evening: product intent updated (engine worker d94ccf69, core copy): the 95% gate; FIELD waits for every
+  asset and computes on the members present. Tapes may be downloaded again from the provider for testing (owner:
+  "feel free to redownload tapes for testing. use and abuse our intrinio requests budget. I know some tapes are only
+  stored for a certain amount of time, the nightly may have those stored on DO spaces"). Consequence for 4.2.8:
+  settlement T5's "no recapture, old caches keep their reconstructed close, a break when the new reader starts" was
+  premised on recapture costing money; requests are not the constraint. For TESTING, real tapes are fetched freely.
+  Whether the full build recaptures every historical tape (about 30 GB a session, so a time and storage question, not
+  requests) is decided at the pre-canary evaluation with the canary's measured download time; the canary itself
+  re-reads its days' tapes under the new reader.
 
 ## The first build and the decisions of 2026-11-26 to 11-28 (the record the plan rests on; where it and the plan differ, the plan governs)
 

@@ -1,4 +1,4 @@
-Copied from vyreon-engine `docs/PRODUCT_INTENT.md` on the `worker` branch (2026-11-28; first copied at the `engine-v1` tag, 2026-11-10). The engine copy is canonical; references to `docs/DECISIONS.md` mean the engine's.
+Copied from vyreon-engine `docs/PRODUCT_INTENT.md` on the `worker` branch (2026-11-29, at d94ccf69; first copied at the `engine-v1` tag, 2026-11-10). The engine copy is canonical; references to `docs/DECISIONS.md` mean the engine's.
 
 This document is the ultimate guide (owner, 2026-10-18): the standing rules at the top of
 `docs/DECISIONS.md` and every dated decision yield to it.
@@ -23,8 +23,11 @@ should lean into it:
   cross-asset rankings meaningful.
 - **Continuous by construction (owner, 2026-10-30; the measure restated
   2026-11-28):** each sensor publishes a complete reading on at least 80% of
-  the days of EVERY asset it applies to (the floor: one day a week), 90%
-  wanted, counted from the date the sensor's data begins; reached through
+  the days of EVERY asset it applies to (the floor: one day a week), and 95%
+  is the gate for building phase 1 (owner, 2026-11-29: "I think we go for 95%.
+  We can always go back and say 'oh this sensor has a problem, disable it here'
+  but we cannot magic into existence a sensor that was not computed"; it was 90%
+  wanted), counted from the date the sensor's data begins; reached through
   numerical stability, never by filling. A miss is diagnosed (engine → rework
   the definition, provider → a stated absence, structural → not applicable and
   left out of the count). Sensors that read their own history (percentiles,
@@ -206,7 +209,11 @@ not permanent worker ownership. Ready acquisition, decoding, canonicalization,
 historical preparation, and scientific work use available resources dynamically.
 
 FIELD is the intentional global barrier where cross-asset science genuinely
-requires the complete governed population.
+requires the complete governed population: it waits for every asset to finish,
+and computes on the members present (owner, 2026-11-29: "FIELD has to be able to
+accommodate missing assets or a day that sensors for an asset got withheld"). A
+member with no reading is a missing sample, stated with the count and roster; it
+never blanks the cross-asset reading.
 
 ## Durable product data
 
