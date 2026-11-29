@@ -1006,6 +1006,9 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   support: the change publishes with both branches recorded. Also: REM rows 20-21 did fire (the FEDFUNDS gate removed
   DBA/UUP surfaces on three days; an assumed release time in 198 bodies); beta_63 still needs exactly 64 closes (4.9.6
   builds it on the returns present); constructed absences in a real slice are allowed as the one stated alteration.
+- 2026-11-29: W10 settled by the owner: "yes u are more than welcome to interrogate intrinio mcp for discovery,
+  probing, etc. the system itself should use intrinio API". Probes go through the MCP; the NVDA and BABA test chains
+  are frozen through the engine's own API tooling.
 
 ## The first build and the decisions of 2026-11-26 to 11-28 (the record the plan rests on; where it and the plan differ, the plan governs)
 
