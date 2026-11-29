@@ -854,7 +854,9 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   removed: dead code, duplicate pathways, leftovers of retired rules and decisions, the Python-era structure the
   product intent says not to preserve. Slot: after phase 1 is built (science is frozen during production; the built
   database is the oracle), unless the canary shows debt blocking, when it moves before the full build with the canary
-  days as the oracle; confirmed at the pre-canary evaluation. Proof: every reading identical on the oracle days, and
+  days as the oracle. SLOT CONFIRMED after phase 1 (owner, 2026-11-29: "after phase 1 is fine because we will have a
+  database as an oracle and can be rather extreme. Thats a good use of time while im in the field as its a project
+  that can just be mulled on"): with the whole built database as the oracle, the pass may be aggressive. Proof: every reading identical on the oracle days, and
   the line count and test count before and after. Before the canary, the guard census (4.12.7), the test census
   (4.12.6) and the numerics policy (4.12.8) already remove the debt that bears on correctness.
 - [ ] 9.2 Reporter on core's API; then the reader-facing work (citable free reports; the paid page).
