@@ -111,10 +111,10 @@ Context is lost over time; the files are the memory. Sessions run for days on th
   it slip over time it will"). Find the real case: in the built database, in frozen slices, or fetched from
   Intrinio (the requests budget is there to be used). A case that never occurs in real data has no fixture: say so,
   and it is proven when a real day produces it. Large outputs (A/B runs, raw downloads) are deleted once the slice
-  a test reads is frozen. The ONE boundary (owner, 2026-11-29): the numerics module's own tests (`h1-numerics`'s
-  IEEE 754 policy) may use the special values the standard itself defines (NaN, +/-infinity, -0, subnormals, 0/0);
-  they are definitions of the arithmetic, not market data, and are never a sensor's input. Every rule a sensor
-  applies is proven on a real market case.
+  a test reads is frozen. This holds for the numerics module too (owner, 2026-11-29: "we should use cases such as
+  wherever the robust z was 10^13 to test"): each IEEE 754 edge is tested on the real case where it occurred (TIP
+  2024-07-11's sub-resolution spread; PATH-L03-L07's zero-over-zero continuation ratios; the engine's recorded real
+  -0.0); an edge never seen in real data has no fixture and is stated untested until a real day produces it.
 - Secrets are never printed: the Intrinio key (`api.txt`), `VYREON_API_PG`, the Discord webhook. Read
   them with `$(tr -d '\n' < file)`; keep them out of logs, commits and command lines that echo.
 - Preview and ask before deleting anything significant; never edit or replace a script, checkout or

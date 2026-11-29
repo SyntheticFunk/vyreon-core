@@ -687,8 +687,10 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   canonicalised to +0 at publication, ordering by IEEE 754's total order (`total_cmp`), compensated summation,
   shortest round-trip decimal output, no reordered or fused arithmetic changing results across machines; (4) every
   sensor adopts it (ad-hoc epsilons and thresholds replaced; 4.12.7 verifies none remain); the reference suite applies
-  the same policy in numpy independently. Test boundary: the numerics module's own tests may use IEEE 754's defined
-  special values (AGENTS.md "Real data only", the one boundary); every sensor rule is proven on a real case.
+  the same policy in numpy independently. Tests: NO boundary (owner, 2026-11-29: "we should use cases such as wherever the
+  robust z was 10^13 to test"): each IEEE 754 edge is tested on the real case where it occurred (TIP 2024-07-11's
+  sub-resolution spread; PATH-L03-L07's zero-over-zero continuation ratios; the engine's recorded real -0.0; members
+  pinned at a bound for zero variance); an edge never seen in real data has no fixture, stated untested.
 - [ ] 4.12.7 The guard census before the release (owner, 2026-11-29: the old decisions and gates "are not
   authoritative anymore, the point of this is to remove most or all of them and to get the numerical definitions for
   the sensors stable enough to run reliably without them (and ideally be able to publish every day that the provider
