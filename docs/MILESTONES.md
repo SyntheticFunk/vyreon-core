@@ -46,7 +46,7 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
 **IN FLIGHT (2026-11-28 night):** line 4.12.4's assertion v2 is written after its second reader returned v1
 (`~/claude-artifacts/evidence/phase1-rebuild/4.12.4/`); v3 closed its review; BUILT on engine `eng-s5` (D-570, dc2b8c6e..d912fac1) and core `core-s11`
 (C-104, 892f609..b5788b8), B1-B8 passing on frozen real slices; not merged; VERIFIED waits for the canary
-(V1-V3). In flight: line 4.8 (FIELD): assertions v2 under S1'-S23; second reader round two running. Implementation starts after that report, on a new engine branch from `eng-s4`.
+(V1-V3). In flight: line 4.8 (FIELD): assertions v2 returned by round two; S24-S27 settled; the author's v3 closes the review. Implementation starts after that report, on a new engine branch from `eng-s4`.
 Witness map: `evidence/phase1-rebuild/WITNESSES.md`.
 
 **State in three lines.** The first build (engine 760a8760) was stopped by the owner at 93 days on 2026-11-28
@@ -881,6 +881,11 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   of the rows, not every member's gap; a not-listed cell is before data begins; the canary keeps commands, build
   ids and input digests and runs the old binaries on the same inputs; S1' governs faulted sessions in windowed
   matrices; a zero-median row is undefined, not substituted; 4.8.4's proof amended). Second reader, round two.
+- 2026-11-29: FIELD's round-two reader returned v2 with eight blocking problems, nearly all in the drafts' checker and
+  expected values (e.g. the outage controls still charged every member a miss, against S16; M0's value arrays marked
+  observations, against S21; a substituted zero-median scale, against S22). Settled S24-S27 (an all-sessions outage
+  gives undefined matrices; a constant member leaves the roster; full-day membership uses D-085's return; the review
+  closes at the author's v3, with the canary as the arbiter of expected values). Author revising.
 
 ## The first build and the decisions of 2026-11-26 to 11-28 (the record the plan rests on; where it and the plan differ, the plan governs)
 
