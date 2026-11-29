@@ -4292,3 +4292,39 @@ digest's line and the floor do not read them. NOT_APPLICABLE pieces (k3/k5, the 
 Line 5.3 carries the private column to the day-local and history layers (the assertion's note). Tests:
 `core-db/tests/coverage.rs` `field_observations_state_nothing_and_groups_are_read` on the first build's real FIELD bodies of
 2024-07-09 (`test_support::FIELD_BODIES_2024_07_09`, each with one stated field altered).
+
+## C-106 — A history reading with nothing eligible is BEFORE_DATA_BEGINS or ABSENT (engine D-572, plan line 4.7.2; settlements H1, H12, H22; owner, 2026-11-28)
+*State: built (code `676c376`, tests `2e6196e`, on `core-s13` from `core-s12`). Not released; not verified on a real day.*
+
+Plan line 4.7.2, as widened by the coordinator's settlement H1: "ONE rule for every window: its members are the sessions
+on which the series exists on its current basis. Sessions before the store's first published day, before the asset's
+listing (D-422), and before a break in the series ... are not yet observed, not ineligible." H12: "a statistic with
+nothing eligible because the series has no earlier observed session on its basis (H1) is BEFORE DATA BEGINS for that
+statistic; with earlier sessions that exist but are missing or withheld, it is ABSENT." H22: "A reading before an asset's
+own series begins (IBIT's options before 2024-11-19) is BEFORE DATA BEGINS by H12, not ABSENT." Core's part is the
+assertion's B5 (`~/claude-artifacts/evidence/phase1-rebuild/4.7.2/assertion.md`, v3).
+
+**1. The classes (`core_db::history_census`).** A derived history statistic (a level percentile against its own 126 or
+252 sessions, DLM-OPTIONS-VOLUME's prior 21-session mean, a robust z over 63 sessions) withheld for its history (its
+stated reason INSUFFICIENT_LEVEL_HISTORY, INSUFFICIENT_WINDOW_SUPPORT, INSUFFICIENT_HISTORY or D-273's
+HISTORY_OF_ANOTHER_METHOD_VERSION) with a count of 0 beside it is classed by its window's members M: the calendar sessions
+of the window on or after the latest of the store's first published session, the asset's first listed session (the
+earliest of its ticker spans) and, for the readings of options (DLM-PCR-OI, -PCR-VOLUME, -OPTIONS-VOLUME, -PCR-HISTORY,
+-IV-CONTEXT), its first option session (`core.option_listing`, C-057). M = 0: BEFORE_DATA_BEGINS; M >= 1: ABSENT. A reading
+withheld for today's own value (DEPENDENCY_WITHHELD) is not a history reading and is not classed. A D-170 contract-basis
+restart is not a break (H1 leaves it to plan lines 4.1 and 4.10): AVGO's prior mean on its 2024-07-15 ex-date is ABSENT.
+
+**2. The command.** `vyreon-core history-census <bodies> <store-first>`: one JSON line per classed reading (`owner`,
+`object`, `role`, `class`, `members`), the form `hist_assert.py census` reads, from a day's derived bodies (a replay's
+output directory, `vyreon-worker ordered-day`, or a JSONL of bodies). It reads `core.session`, `core.ticker_span` and
+`core.option_listing`; it writes nothing. The store's first session is given (the replay names its store).
+
+**3. Not done here.** The census report and the scorecard (C-096, C-103) still count the published days' withholdings by
+reason; folding these classes into them waits for plan line 6.4 (the per-reading export's format) and 5.3 (the
+history layer in the scorecard).
+
+Tests: `core-db/tests/history_census.rs` on the first build's real derived bodies of 2024-07-09..07-15
+(`test_support/fixtures/history-census`, frozen from `4.7/first-build/derived-<rev>.jsonl.gz`): every class of
+2024-07-09 BEFORE_DATA_BEGINS; IBIT's prior mean BEFORE_DATA_BEGINS on each later day; AVGO's ABSENT on 2024-07-15; ABSENT
+exactly where M >= 1. Its output passes `hist_assert.py census` against `4.7.2/expect-derived-<T>.json` on all five days
+(`built-census-<T>.out` beside the assertion).
