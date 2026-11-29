@@ -106,7 +106,11 @@ Context is lost over time; the files are the memory. Sessions run for days on th
 
 ## Rules
 - Real data only (engine D-102): tests and validation use real Intrinio data or frozen slices of it;
-  no synthetic data.
+  no synthetic data. For a case a test needs (owner, 2026-11-29): (1) first find the real case: in the built
+  database, in frozen slices, or fetched from Intrinio (the requests budget is there to be used); (2) only if it
+  never occurs in data we can reach, ONE stated alteration of a real body, with the failed search written in the
+  test; (3) never a constructed input or a generated series. Large outputs (A/B runs, raw downloads) are deleted
+  once the slice a test reads is frozen.
 - Secrets are never printed: the Intrinio key (`api.txt`), `VYREON_API_PG`, the Discord webhook. Read
   them with `$(tr -d '\n' < file)`; keep them out of logs, commits and command lines that echo.
 - Preview and ask before deleting anything significant; never edit or replace a script, checkout or
