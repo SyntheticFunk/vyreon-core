@@ -44,7 +44,7 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
 ## Resume here: THE PLAN OF RECORD, phase 1 rebuild (owner, 2026-11-28 evening: "make it the plan of record. yes go ahead")
 
 **IN FLIGHT (2026-11-28 night):** line 4.12.4's assertion v2 is written after its second reader returned v1
-(`~/claude-artifacts/evidence/phase1-rebuild/4.12.4/`); v2 is being re-read (`4.12.4/second-reader-v2/`). Implementation starts after that report, on a new engine branch from `eng-s4`.
+(`~/claude-artifacts/evidence/phase1-rebuild/4.12.4/`); v3 closes its review; implementation in progress on engine branch `eng-s5`. Implementation starts after that report, on a new engine branch from `eng-s4`.
 Witness map: `evidence/phase1-rebuild/WITNESSES.md`.
 
 **State in three lines.** The first build (engine 760a8760) was stopped by the owner at 93 days on 2026-11-28
@@ -841,6 +841,12 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   populations of different scope (474 of 762 historical discrepancies were ABOVE official), so it is a
   calibration reading, not a bound; LOWER_BOUND first appears where arithmetic establishes it (4.2.5). Stored
   bodies omit an empty `qualifiers`; served roles always carry the list. Core's census skips observation roles.
+- 2026-11-28 (night): 4.12.4's assertion v2 re-read (round two: 2 applied, 17 partly, six new problems); v3 applies
+  all six (no uniqueness rule, since it would withhold; a delivered official zero is published as 0 with the ratio
+  conditional, the adapter's zero filter removed; the check on all three publication paths; per-route payloads;
+  an exact comparison predicate; DLM coverage waits on 5.3). The coordinator closed the review at v3: the other
+  "partly" items concern producers this step does not change (each gains `qualifiers` in the line that first gives
+  it one, with its own assertion). Implementation starts on engine branch `eng-s5` from `eng-s4`.
 
 ## The first build and the decisions of 2026-11-26 to 11-28 (the record the plan rests on; where it and the plan differ, the plan governs)
 
