@@ -70,6 +70,7 @@
 //!                                                     the reference check, memory peak, download and compute time and the
 //!                                                     node-hour cost (VYREON_CORE_NODE_HOUR_USD); read-only unless --run,
 //!                                                     which queues the days as one-day blocks first
+//!   vyreon-core scorecard --from <projection.json>    C-110: the same from a projection read elsewhere (psql)
 //!   vyreon-core scorecard <profile> [<first> <last>] [<build>]   C-103, C-110: coverage by complete readings (a reading is
 //!                                                     one measurement of one object on one session), per measurement and
 //!                                                     layer over the published base, day-local and history revisions, each
@@ -379,6 +380,13 @@ async fn faults(profile: &str, first: &str, last: &str, engine_build: Option<&st
         let class = if l.engine { "ENGINE" } else { "STATED" };
         println!("{class}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}", l.measurement_id, l.grain, l.reason, l.count, l.assets, l.days, l.first, l.last, l.examples.join(","));
     }
+    // C-112 (plan line 5.2): the recorded observations beside the withheld tally (every build's revisions of the range)
+    let (uncounted, observed) = core_db::census::observed_tally(&client, profile, first, last).await?;
+    println!("# recorded observations (what a check measured, served EXPORT_OBSERVATION; outside coverage){}", if uncounted > 0 { format!(", {uncounted} revisions not counted yet") } else { String::new() });
+    println!("measurement\tgrain\tstate\treason\tcount\tassets\tdays");
+    for o in observed {
+        println!("{}\t{}\t{}\t{}\t{}\t{}\t{}", o.measurement_id, o.grain, o.state, if o.reason.is_empty() { "-" } else { &o.reason }, o.count, o.assets, o.days);
+    }
     Ok(())
 }
 
@@ -443,11 +451,24 @@ async fn canary(profile: &str, build: &str, good: &str, rest: &[&str]) -> Result
     Ok(())
 }
 
+/// C-110: the scorecard of a projection read elsewhere (`coverage::PROJECTION`'s answer, as psql prints it).
+fn scorecard_from(file: &str) -> Result<(), String> {
+    let text = std::fs::read_to_string(file).map_err(|e| format!("{file}: {e}"))?;
+    let p: core_db::coverage::Projection = serde_json::from_str(text.trim()).map_err(|e| format!("{file}: {e}"))?;
+    print_card(&core_db::coverage::classify(&p), None, None);
+    Ok(())
+}
+
 /// C-103: coverage by complete readings, per measurement, the worst first.
 async fn scorecard(profile: &str, range: Option<(&str, &str)>, engine_build: Option<&str>) -> Result<(), String> {
     let client = connect().await?;
     let card = core_db::coverage::scorecard(&client, profile, range, engine_build).await?;
-    println!("{}", core_db::coverage::header(&card, range, engine_build));
+    print_card(&card, range, engine_build);
+    Ok(())
+}
+
+fn print_card(card: &core_db::coverage::Scorecard, range: Option<(&str, &str)>, engine_build: Option<&str>) {
+    println!("{}", core_db::coverage::header(card, range, engine_build));
     println!("{}", core_db::coverage::COLUMNS);
     for s in &card.sensors {
         println!("{}", core_db::coverage::sensor_line(s));
@@ -458,7 +479,6 @@ async fn scorecard(profile: &str, range: Option<(&str, &str)>, engine_build: Opt
             println!("{}", core_db::coverage::sensor_line(s));
         }
     }
-    Ok(())
 }
 
 /// C-097: the published days' timings from their stored reports.
@@ -1564,6 +1584,7 @@ async fn main() -> ExitCode {
         ["faults", profile, first, last, engine_build] => faults(profile, first, last, Some(engine_build)).await,
         ["history-census", bodies, store_first] => history_census(bodies, store_first).await,
         ["canary", profile, engine_build, good, ref rest @ ..] => canary(profile, engine_build, good, rest).await,
+        ["scorecard", "--from", file] => scorecard_from(file),
         ["scorecard", profile] => scorecard(profile, None, None).await,
         ["scorecard", profile, engine_build] => scorecard(profile, None, Some(engine_build)).await,
         ["scorecard", profile, first, last] => scorecard(profile, Some((first, last)), None).await,

@@ -149,6 +149,80 @@ pub fn stated(m: &str) -> String {
 /// does not hold that table, so those are counted as the body states them.
 pub const PRIVATE_VISIBILITIES: [&str; 3] = ["PRIVATE", "PERSIST", "PERSIST_SUPPORT"];
 
+/// C-112 (plan line 5.2, reads 4.12.4): the pieces of visibility OBSERVATION read from the relation `m` (as `stated`
+/// reads it): one row per role, array reference or coordinate a check recorded, with its `grain`, its `state`
+/// (SUPPORTED when recorded) and its `reason` ('' when it states none). Where the schemas keep them: `measurement.value`'s
+/// roles, array references and coordinates; a top-level schema's roles and coordinates; a FIELD body's arrays.
+pub fn observed(m: &str) -> String {
+    let array = |e: &str| format!("CASE WHEN jsonb_typeof({e}) = 'array' THEN {e} ELSE '[]'::jsonb END");
+    let obs = "e->>'visibility' = 'OBSERVATION'";
+    format!(
+        "WITH x AS MATERIALIZED (SELECT v.*, v.b->'measurement'->'value' AS mv FROM {m} v)
+         SELECT x.*, 'role' AS grain, COALESCE(e->>'state', '') AS state, COALESCE(e->>'reason', '') AS reason FROM x,
+                jsonb_array_elements({value_roles} || CASE WHEN x.mv IS NULL THEN {top_roles} ELSE '[]'::jsonb END) e WHERE {obs}
+         UNION ALL
+         SELECT x.*, 'role', COALESCE(e->>'state', ''), COALESCE(e->>'reason', '') FROM x, jsonb_array_elements({array_refs}) e
+         WHERE {obs} AND NOT EXISTS (SELECT FROM jsonb_array_elements({value_roles}) r WHERE r->>'role_id' = e->>'role_id')
+         UNION ALL
+         SELECT x.*, 'coordinate', COALESCE(e->>'state', e->'support'->>'state', ''),
+                CASE WHEN COALESCE(e->>'state', e->'support'->>'state', '') = 'SUPPORTED' THEN '' ELSE COALESCE(e->>'reason', e->'support'->>'reason_code', '') END FROM x,
+                jsonb_array_elements({value_coordinates} || CASE WHEN x.mv IS NULL THEN {top_coordinates} ELSE '[]'::jsonb END) e WHERE {obs}
+         UNION ALL
+         SELECT x.*, 'array', COALESCE(e->>'state', ''), COALESCE(e->>'reason', '') FROM x, jsonb_array_elements({top_arrays}) e
+         WHERE x.mv IS NULL AND {obs}",
+        value_roles = array("x.mv->'roles'"),
+        top_roles = array("x.b->'roles'"),
+        array_refs = array("x.mv->'array_ref_coordinates'"),
+        value_coordinates = array("x.mv->'coordinates'"),
+        top_coordinates = array("x.b->'coordinates'"),
+        top_arrays = array("x.b->'arrays'"),
+    )
+}
+
+/// One line of the observation tally (C-112): a measurement's recorded observations in one state and reason.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Observed {
+    pub measurement_id: String,
+    pub grain: String,
+    pub state: String,
+    pub reason: String,
+    pub count: i64,
+    pub assets: i64,
+    pub days: i64,
+}
+
+/// C-112: the observation tally over `first..=last` of `profile`'s published revisions (every layer), the most
+/// frequent first, from the watch's counts (`core.observation_tally`); with the revisions read and those not counted.
+pub async fn observed_tally(client: &Client, profile: &str, first: &str, last: &str) -> Result<(i64, Vec<Observed>), String> {
+    let rows = client
+        .query(
+            &format!(
+                "WITH kept AS ({KEPT}),
+                      t AS (SELECT k.represented_date, w.* FROM kept k JOIN core.observation_tally w USING (revision_id)
+                            WHERE EXISTS (SELECT FROM core.withheld_counted c WHERE c.revision_id = k.revision_id))
+                 SELECT t.measurement_id, t.grain, t.state, t.reason, sum(t.n)::bigint, count(DISTINCT o), count(DISTINCT t.represented_date)
+                 FROM t, unnest(t.objects) o GROUP BY 1, 2, 3, 4 ORDER BY 5 DESC, 1, 2, 3, 4"
+            ),
+            &[&profile, &first, &last],
+        )
+        .await
+        .map_err(db)?;
+    let uncounted: i64 = client
+        .query_one(
+            &format!("WITH kept AS ({KEPT}) SELECT count(*) FROM kept k WHERE NOT EXISTS (SELECT FROM core.withheld_counted w WHERE w.revision_id = k.revision_id)"),
+            &[&profile, &first, &last],
+        )
+        .await
+        .map_err(db)?
+        .get(0);
+    Ok((
+        uncounted,
+        rows.iter()
+            .map(|r| Observed { measurement_id: r.get(0), grain: r.get(1), state: r.get(2), reason: r.get(3), count: r.get(4), assets: r.get(5), days: r.get(6) })
+            .collect(),
+    ))
+}
+
 /// C-104 (engine D-570, plan line 4.12.4): the qualifier codes that keep a SUPPORTED value out of coverage. The
 /// line: "No code besides BELOW_75_COMPLETE keeps a value out of coverage." Such a value is published; the count
 /// states it at the grain `qualifier`, which the scorecard reads as it reads every stated piece (incomplete).

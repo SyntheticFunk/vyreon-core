@@ -88,6 +88,20 @@ pub async fn count_uncounted(c: &mut impl GenericClient, profile: &str, now: &st
             )
             .await
             .map_err(db)?;
+            // C-112 (plan line 5.2): the recorded observations beside the withholdings, in the same batch
+            tx.execute(
+                &format!(
+                    "INSERT INTO core.observation_tally (revision_id, measurement_id, grain, state, reason, n, objects)
+                     WITH m AS (SELECT m.revision_id, m.measurement_id, m.object_id, m.represented_date, m.body AS b
+                                FROM vyreon.measurement m WHERE m.revision_id = ANY($1)),
+                          r AS ({})
+                     SELECT revision_id, measurement_id, grain, state, reason, count(*)::int, array_agg(DISTINCT object_id ORDER BY object_id) FROM r GROUP BY 1, 2, 3, 4, 5",
+                    crate::census::observed("m")
+                ),
+                &[&batch],
+            )
+            .await
+            .map_err(db)?;
             tx.execute("INSERT INTO core.withheld_counted (revision_id) SELECT unnest($1::bigint[])", &[&batch]).await.map_err(db)?;
         }
         tx.commit().await.map_err(db)?;
