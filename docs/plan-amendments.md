@@ -698,3 +698,8 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   record: engine follow-up. (b) AGENTS.md's "no slots by hand" rewritten as the owner meant it: the system runs without
   an agent. (c) Parquet: decided, not built: built when Reporter, its first bulk reader, starts (owner asked where it is
   needed; answer recorded in AGENTS.md's API line).
+- 2026-11-30 evening, correction to the entry above (coordinator): JPM's layout is chosen from the provider's own field,
+  not the SIC code: Intrinio's company record states `"template": "fin"` for JPM (read 2026-11-30 via the Intrinio MCP;
+  also `sic` 6021, "National Commercial Banks"); the fundamentals are Intrinio's standardized ones, so the template that
+  shaped them decides the layout (SIC kept as the cited cross-check). Engine follow-up: `Template::for_ticker` replaced
+  by the company record's `template` field (captured with the company inputs, point-in-time).
