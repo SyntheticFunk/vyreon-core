@@ -427,3 +427,16 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   preserved, checked by script); pointers and the AGENTS.md rule in bc9a44e. The 400-line budget was the coordinator's
   estimate and wrong (the plan lines alone are about 860): the file is now 1,292 lines, about 121 KB (from 2,341 and
   233 KB); it shrinks further as VERIFIED lines close to one sentence pointing at their evidence.
+- 2026-11-30 small hours: 4.12.7 fix units on `eng-s13` (from eng-s12, 18 commits to b0cbf9e3, D-578): BUILT U14 (date-only
+  acceptances publish at date resolution with bounds; 804 first-build rows), U2 (the quoted straddle publishes at any
+  width with its half-spread and band; the 25% cut and the surface substitute retired), U3 (IV-CRUSH's event is the
+  latest release in the CDD-EVENTS01 ledger; forecast confirmation an observation), U4 (FIELD-MHDEP01 pairs from two
+  common returns, BELOW_75_COMPLETE; quote-less days ABSENT), U5/U7 (THIN_INPUT, no cut), U8 (0DTE sums LOWER_BOUND,
+  share PARTIAL_SAMPLE), U9 (unusualness line from any pool, THIN_INPUT under 500), U13 (reasons and labels), and the
+  labels eng-s12 left. Not built: U6 (ETHA 2025-09-23 tapes deleted after the first build), U10-U12 (no real case),
+  U15/U17/U18 (orchestration through plan.rs, views.rs, the company stage and core; no witness: core holds no recorded
+  refusal for 2024-07-16). Second pass by the coordinator: push; U14's bounds are on the wrong clock (the provider's
+  "<date>T00:00:00Z" is EDGAR's Eastern date; EDGAR accepts until 22:00 ET and dates a filing after 17:30 ET to the next
+  business day, so [d 00:00 UTC, d+1 00:00 UTC) can be violated): sent back to bound by the previous business day
+  17:30 ET and d+1 00:00 ET, folding on the ET date. U3 kept: the provider delivers no 8-K item list (Item 2.02 cannot
+  be read), the forecast confirmation is recorded, P-37 covers the flag.
