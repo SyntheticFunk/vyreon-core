@@ -544,8 +544,9 @@ PCR-UPATH-I01 `official_bar.*`, `tape_minus_official.*`, `session_close_source`,
 `tape.skipped_message_share`, `tape.lowest_minute_share` (beside D-569's three); PCR-UQTR-I01 `bins_present`. A last bin
 whose close is the listing market's closing statement is not DEGENERATE for lying outside its prints' range. A failed
 restatement of T's cache leaves the readings published and states `day_volume.official` and its ratio ENGINE_FAULT. The
-book: a cache read by the new reader states its closing book as quoted (a locked close a zero width, a crossed one a
-negative width; no qualifier: the sign states it); a cache of the earlier reader (METHOD @14, every session read before the
+book: a cache read by the new reader (METHOD @16, D-574 as amended) states the replay's own NBBO (its NBBO-coded quote
+messages) at each close, a locked or crossed one as measured (a zero or negative width; no qualifier: the sign states it;
+on 2026-09-18 6 of 1,664 closes, on 2026-11-12 3); a cache of the earlier reader (METHOD @14, every session read before the
 change: no session is captured again) keeps its reconstructed close (the last valid book in an invalid one's place, the
 self-crossed and stale quotes removed) and its QUOTE_BOOK_LOCKED / QUOTE_BOOK_CROSSED reasons; the first session of an asset
 read by the new reader carries BREAK_IN_SERIES on D111's quote family and PCR-UQTR-I01's summaries and width plot.
