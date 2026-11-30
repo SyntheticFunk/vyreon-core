@@ -642,10 +642,6 @@ async fn settle_drain(client: &mut Client, lease: i64) -> Result<bool, String> {
                     None => return Ok(false),
                 }
             }
-            // a base published without its day-local revision is superseded, as a day set aside's is
-            // (release-3 audit, Gemini 3: C-063, migration 0039), so no reader sees half a day
-            let profile: String = tx.query_one("SELECT profile_id FROM core.job WHERE job_id = $1", &[&job]).await.map_err(db)?.get(0);
-            let dropped = dropped_base_clause(crate::publish::drop_base_without_day_local(&tx, job, &next, &profile).await?, &next);
             // the days it did: a finished job of their own, as a hand-over keeps them
             tx.execute(
                 "INSERT INTO core.job (kind, profile_id, engine_build, first_session, last_session, next_session, scope, state, attempts, max_attempts, finished_at, priority)
@@ -669,6 +665,10 @@ async fn settle_drain(client: &mut Client, lease: i64) -> Result<bool, String> {
                 .await
                 .map_err(db)?
                 .get(0);
+            // C-109 (plan line 5.8): a base published without its day-local revision stays published, the day
+            // recorded incomplete; the successor's block computes the day again
+            let profile: String = tx.query_one("SELECT profile_id FROM core.job WHERE job_id = $1", &[&job]).await.map_err(db)?.get(0);
+            let dropped = incomplete_base_clause(crate::publish::keep_base_incomplete(&tx, job, &next, &profile, "DRAINED", Some(new)).await?, &next);
             let why = if failure.is_empty() { outcome.to_lowercase() } else { crate::watch::one_line(&failure, 160) };
             notice::log(
                 &tx,
@@ -990,15 +990,21 @@ async fn requeue(db_client: &impl GenericClient, job: i64, why: &str) -> Result<
         .await
         .map_err(db)?
         .get(0);
-    // audit 2026-11-22 round 2 core-r2 1: a base its day-local revision never joined is superseded, so
-    // no later day's history reads the day this block leaves missing
-    let local = dropped_base_clause(crate::publish::drop_base_without_day_local(db_client, job, &day, &profile).await?, &day);
+    // C-109 (plan line 5.8; supersedes audit 2026-11-22 round 2 core-r2 1): a base its day-local revision never joined
+    // stays published, the day recorded incomplete, and the block is queued again once
+    let kept = crate::publish::keep_base_incomplete(db_client, job, &day, &profile, "FAILED", None).await?;
+    let requeued = kept.and_then(|k| k.1).is_some();
+    let local = incomplete_base_clause(kept, &day);
     // C-094 (owner, 2026-11-26: "the nightly should never get paused"; the run records every fault and goes on):
     // failed days no longer pause the queue, at any count. Each is set aside and alerted (JOB_FAILED); systematic
     // breakage is the stop rule's to say (C-090), and stopping the backfill is `backfill stop`, which never
     // touches the nightly.
     let after = if rest == 1 { "; the rest of its block is queued again" } else { "" };
     let standing = if failed >= FAILED_DAYS_NOTED { format!(" {failed} days stand failed.") } else { String::new() };
+    if requeued {
+        notice::log(db_client, &format!("Day {day} failed for the last time (job {job}): {why}{after}{local}. The build goes on.{standing}")).await?;
+        return Ok(true);
+    }
     notice::log(db_client, &format!("Day {day} failed for the last time and is set aside (job {job}): {why}{after}{local}. The build goes on.{standing}")).await?;
     Ok(false)
 }
@@ -1035,13 +1041,15 @@ async fn missing_day_local(db_client: &impl GenericClient, job: i64, day: &str) 
     }))
 }
 
-/// The clause a notice gives a base `drop_base_without_day_local` superseded; else empty.
-fn dropped_base_clause(base: Option<i64>, day: &str) -> String {
-    base.map_or_else(String::new, |b| {
-        format!(
-            "; its base revision {b} was published but no day-local derived revision on it: the base is superseded, so no later day's \
-             history reads {day} (a missing date everywhere; `vyreon-core queue retry-failed` computes the day again)"
-        )
+/// C-109: the clause a notice gives a base `keep_base_incomplete` left published without its day-local revision; else
+/// empty.
+fn incomplete_base_clause(kept: Option<(i64, Option<i64>)>, day: &str) -> String {
+    kept.map_or_else(String::new, |(b, again)| {
+        let next = match again {
+            Some(j) => format!("job {j} computes the day again"),
+            None => "nothing computes it again by itself (`vyreon-core queue retry-failed` does)".to_owned(),
+        };
+        format!("; its base revision {b} is published but no day-local derived revision on it: the base stays published and {day} stands incomplete; {next}")
     })
 }
 
@@ -1841,7 +1849,7 @@ pub async fn retry_failed(db_client: &impl GenericClient) -> Result<u64, String>
 /// x, 2: a repair a republish queued, then cancelled). Returns how many jobs were cancelled.
 pub async fn cancel(client: &mut Client, jobs: &[i64]) -> Result<u64, String> {
     let tx = client.transaction().await.map_err(db)?;
-    // a cancelled day block may take down its day's base (`cancel_in`): the publish lock first
+    // a cancelled day block may leave its day incomplete (`cancel_in`, C-109): the publish lock first, as before
     tx.execute(PUBLISH_LOCK, &[]).await.map_err(db)?;
     let cancelled = cancel_in(&tx, jobs).await?;
     tx.commit().await.map_err(db)?;
@@ -1891,12 +1899,12 @@ pub(crate) async fn cancel_in(tx: &impl GenericClient, jobs: &[i64]) -> Result<V
         let days: Vec<(String, String, bool)> = absent.iter().filter(|(_, p, _)| *p == profile).cloned().collect();
         crate::watch::not_derived(tx, &days, "Cancelling their ordered pass left").await?;
     }
-    // a day block cancelled on a day whose base it published without the day-local revision: the base
-    // is superseded, as when a block is set aside (audit 2026-11-22 round 2 core-r2 1)
+    // C-109 (plan line 5.8): a day block cancelled on a day whose base it published without the day-local revision
+    // leaves the base published and the day recorded incomplete; a cancellation queues nothing
     for r in rows.iter().filter(|r| r.get::<_, String>(1) == "DAY_BLOCK") {
         let (job, day, profile): (i64, Option<String>, String) = (r.get(0), r.get(2), r.get(3));
         if let Some(day) = day {
-            let local = dropped_base_clause(crate::publish::drop_base_without_day_local(tx, job, &day, &profile).await?, &day);
+            let local = incomplete_base_clause(crate::publish::keep_base_incomplete(tx, job, &day, &profile, "CANCELLED", None).await?, &day);
             if !local.is_empty() {
                 notice::log(tx, &format!("Day block job {job} cancelled on {day}{local}.")).await?;
             }
