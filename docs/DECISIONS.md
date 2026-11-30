@@ -4594,9 +4594,14 @@ newest tape session: "Tape bins, <day>: every scheduled bin on N of M assets; fe
 r, lowest A a; n assets missing more bins than on any session of their own record". TAPE_BINS_DEPARTED (alerts channel) for
 that session when an asset misses more bins (the fewer of its trade and quote bins) than on any of its latest
 `RECORD_SESSIONS` (20) sessions before it; only the newest session is judged, so a backfill of history alerts nothing. The
-capture ratio is said in the line and the alert ("below its record") but alerts nothing alone: a continuous ratio falls
-below the least of N earlier values by chance about once in N + 1 sessions per asset, a daily alert across 64 assets; a
-rule for it is the owner's (recommendation: judge it with the bins, as now). Witness: the engine's eng-s9 UACT bodies of
+capture ratio is judged by statistical process control (amended by the coordinator, 2026-11-30, as an established
+standard): TAPE_CAPTURE_LOW when the newest session's ratio is below the Shewhart chart's lower 3-sigma limit on a robust
+centre and scale of the asset's own last 20 sessions, median - 3 x 1.4826 x MAD (`departure::{SPC_SIGMAS, MAD_TO_SIGMA}`;
+Montgomery, Introduction to Statistical Quality Control, cited from memory, not re-read); a zero MAD (a record of one
+session, or all equal) gives no limit, the bins rule covering a hard drop. Under normality about 0.13% per asset-session,
+about 0.08 alerts a day over 64 assets (a "below the least of its record" rule would have fired about 3 a day). Not a
+fitted number: the convention. On the witness day 45 of the 63 assets with a record fall below their limit (AAPL 0.312
+against 0.555). Witness: the engine's eng-s9 UACT bodies of
 2024-07-09, 07-17 and 09-18 (frozen first-build caches, `evidence/phase1-rebuild/4.2/built-bodies`): on 2024-09-18 (the
 replay files start 13:53 ET) 8 of 26 bins on every asset, capture ratio median 0.303, lowest UNG 0.156; 63 of 64 assets
 depart (ETHA has no record).
