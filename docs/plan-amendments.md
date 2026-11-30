@@ -502,3 +502,16 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   image codes' 0 is not a measurement (ABSENT); a change with an ex-date endpoint compares like with like (as measured),
   so DLM-OI-CHANGE's CORPORATE_ACTION_EX_DATE withholding goes. Not a provider fault. `local_progress` confirmed flaky
   (a race; 4.12.6).
+- 2026-11-30 small hours: 4.12.5 BUILT on `eng-s17` (from eng-s15, 001b80ba..57298703, D-582): all 20 rulings resolved, 18
+  CONVERGE and 2 STATED (row 12 nearest strike within 2%; row 10 the 20-F tag bridge, evidence owed). Values that move:
+  the D-083 B band no longer clears provider IV and Greeks, it is counted (UNG 2026-01-16: 744 IVs publish against 531);
+  a converted adjusted-root row keeps a provider null as NULL; DLM-DRAWDOWN publishes from its arithmetic minimum with
+  `closes_1y` (ETHA 2024-09-18, 41 closes, every reading; equal to a numpy oracle); wall distances from S* (D-106 2.11,
+  decided, never built until now); Parabolic SAR as TA-Lib's TA_SAR; FND01 equity_to_assets on consolidated equity
+  incl. NCI (IAS 1, IFRS 10; ASC 810-10-45-16 for US GAAP, settled by the coordinator: one consolidation scope under
+  both), CAPVAL keeps the parent's. `rulings.outcome` fixed (an ENGINE_FIX decides even beside a DEFINITION). Second pass
+  by the coordinator: push; the drawdown oracle re-run on the frozen bars equals the test's values. Sent back: row 7
+  converged to the wrong side (a line the filer never reports was made NOT_APPLICABLE; census 6.0 (f) and (d): ABSENT,
+  NOT_REPORTED_BY_FILER); and the 13 DEFINITION rulings outside the twenty (the canary's proof would fail on any that
+  fires). Merge action: requote `etha-first-chain` once under the merged overlay rules (D-575, D-581, D-582), keeping
+  the pre-requote copy (six eng-s17 failures read the stale fixture; a scratch requote passes 682 of 682).
