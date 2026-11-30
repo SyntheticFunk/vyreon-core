@@ -122,17 +122,27 @@ async fn progress_says_blocks_started_and_finished_and_the_databases_progress() 
     let all: Vec<String> = client.query("SELECT message FROM core.notice WHERE channel = 'progress'", &[]).await.unwrap().iter().map(|r| r.get(0)).collect();
     assert!(all.iter().all(|p| !p.contains("nothing broken") && !p.contains("History") && !p.contains("New:") && !p.contains("day-7f2c")), "{all:?}");
 
-    // (owner, 2026-11-26) once the watch has counted the kept days' slots, the line says the share with a value
+    // C-110 (plan line 5.11): once the watch has counted the kept days' withholdings, the line says the scorecard's share
+    // of complete readings (the census of plan 6.0) and the sensors at the gate, in place of "x% of readings measured"
     let now0: String = client.query_one("SELECT now()::text", &[]).await.unwrap().get(0);
-    assert!(core_db::watch::tally_untallied(&mut client, PROFILE, &now0, None).await.unwrap());
-    let counted = progress::database_line(&client, PROFILE, None, &now0).await.unwrap();
+    assert!(core_db::runview::count_uncounted(&mut client, PROFILE, &now0, None).await.unwrap());
+    let counted = progress::database_line(&mut client, PROFILE, None, &now0).await.unwrap();
     eprintln!("COUNTED: {counted}");
-    assert!(counted.starts_with("Database: 3 of 3 days kept (current build) · ") && counted.contains("% of readings measured"), "{counted}");
+    let card = core_db::coverage::read(&client, PROFILE, None, None, Some(&now0)).await.unwrap();
+    let (n, c) = card.totals();
+    let share = format!(
+        " · complete readings {}% (census, plan 6.0), {} of {} sensors at the 95% gate",
+        core_db::coverage::pct(c, n),
+        card.at_gate(),
+        card.sensors.len()
+    );
+    assert_eq!(counted, format!("Database: 3 of 3 days kept (current build){share} · done"));
+    assert!(!counted.contains("readings measured"), "{counted}");
     // the phase's total, and the finish at the build's measured rate once it has kept 3 days over 2 hours
     let phase = ("2025-12-01".to_owned(), "2025-12-31".to_owned());
     let total: i64 = client.query_one("SELECT count(*) FROM core.session WHERE session BETWEEN '2025-12-01' AND '2025-12-31'", &[]).await.unwrap().get(0);
     let now: String = client.query_one("SELECT now()::text", &[]).await.unwrap().get(0);
-    assert_eq!(progress::database_line(&client, PROFILE, Some(&phase), &now).await.unwrap(), format!("Database: 3 of {total} days kept (current build) · 100% of readings measured"), "not measurable yet: no date");
+    assert_eq!(progress::database_line(&mut client, PROFILE, Some(&phase), &now).await.unwrap(), format!("Database: 3 of {total} days kept (current build){share}"), "not measurable yet: no date");
     client
         .execute(
             "UPDATE vyreon.day_revision SET published_at = now() - make_interval(hours => (4 - extract(day FROM represented_date)::int % 10))
@@ -147,8 +157,8 @@ async fn progress_says_blocks_started_and_finished_and_the_databases_progress() 
         .unwrap()
         .get(0);
     assert_eq!(
-        progress::database_line(&client, PROFILE, Some(&phase), &now).await.unwrap(),
-        format!("Database: 3 of {total} days kept (current build) · 100% of readings measured · finish ~{finish} at the measured rate")
+        progress::database_line(&mut client, PROFILE, Some(&phase), &now).await.unwrap(),
+        format!("Database: 3 of {total} days kept (current build){share} · finish ~{finish} at the measured rate")
     );
     scratch.drop().await;
 }

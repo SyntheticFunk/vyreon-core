@@ -93,9 +93,12 @@ fn lines(card: &Scorecard) -> Vec<String> {
 /// The owner's counting rule (2026-11-28): a reading is complete when nothing in it is withheld; coverage is per
 /// sensor for every object. Five sessions (Mon 2025-12-08 to Fri 12-12): M0-PRINT-SIZE on the 64 members is
 /// complete on the 8th and 9th, withheld whole on all 64 on the 10th, withheld on AAPL and AMD on the 11th and
-/// complete on the 12th, so 62 members stand at 4 of 5 (80%, at the floor, under 90%) and two at 3 of 5; TSM's
-/// CDD-EVENTS01 of the 12th states a withheld coordinate; the slice's four sensors withhold nothing. A sixth
-/// session published and not counted yet is left out and said, never read as complete.
+/// complete on the 12th; TSM's CDD-EVENTS01 of the 12th states a withheld coordinate and two event anchors with no
+/// event; the slice's four sensors withhold nothing. A sixth session published and not counted yet is left out and
+/// said, never read as complete. C-110 (plan 6.0, enforced by the scorecard): the print bodies stand on sessions
+/// before the declared first print capture (2026-10-23, 6.0 (g)), so the readings withheld whole are BEFORE DATA
+/// BEGINS, outside the count (66), and the event anchors are a conditional role (6.0 (h)): the statement reads the
+/// layers, the counted revisions, the range and the build as the census requires.
 #[tokio::test]
 #[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
 async fn coverage_is_counted_by_complete_readings_per_sensor_and_object() {
@@ -126,21 +129,22 @@ async fn coverage_is_counted_by_complete_readings_per_sensor_and_object() {
     let card = coverage::scorecard(&client, PROFILE, None, None).await.unwrap();
     assert_eq!(
         coverage::header(&card, None, None),
-        "every session: 5 published sessions read, 1 revision left out (not counted yet); 4 of 6 sensors at 80% or more complete readings on every object, 4 at 90% or more"
+        "every session: 5 published sessions read, 1 revision left out (not counted yet); 5 of 6 sensors (by layer) at 95% or more complete readings \
+         on every object, the gate (plan 6.4); 99.6% of 275 readings complete (census, plan 6.0)"
     );
     assert_eq!(
         lines(&card),
         [
-            "CDD-EVENTS01\t1\t1\t1\t0\t0.0\t1\t1\tTSM 0.0%\tEMPTY_DELIVERED_POPULATION",
-            "M0-PRINT-SIZE\t5\t64\t320\t254\t79.3\t2\t64\tAAPL 60.0%, AMD 60.0%, AMZN 80.0%\tNO_EXECUTION_SCOPE",
-            "M0-ANALYTICS\t5\t1\t5\t5\t100.0\t0\t0\t-\t-",
-            "M0-GAMMA-CHANGE\t5\t1\t5\t5\t100.0\t0\t0\t-\t-",
-            "VS-IVS01\t5\t1\t5\t5\t100.0\t0\t0\t-\t-",
-            "VS-Q01\t5\t1\t5\t5\t100.0\t0\t0\t-\t-",
+            "CDD-EVENTS01\tbase\t1\t1\t1\t0\t0.0\t1\t0\t0\t0\t0\t1\t0\t1\tTSM 0.0%\tEMPTY_DELIVERED_POPULATION",
+            "M0-ANALYTICS\tbase\t5\t1\t5\t5\t100.0\t0\t0\t0\t0\t0\t0\t0\t0\t-\t-",
+            "M0-GAMMA-CHANGE\tbase\t5\t1\t5\t5\t100.0\t0\t0\t0\t0\t0\t0\t0\t0\t-\t-",
+            "M0-PRINT-SIZE\tbase\t5\t64\t254\t254\t100.0\t0\t0\t0\t0\t66\t0\t0\t0\t-\t-",
+            "VS-IVS01\tbase\t5\t1\t5\t5\t100.0\t0\t0\t0\t0\t0\t0\t0\t0\t-\t-",
+            "VS-Q01\tbase\t5\t1\t5\t5\t100.0\t0\t0\t0\t0\t0\t0\t0\t0\t-\t-",
         ]
     );
     // the counts hold what the bodies state: TSM's two NOT_APPLICABLE coordinates are counted, and are not what
-    // makes its reading incomplete (`coverage::NOT_APPLICABLE_REASONS`)
+    // makes its reading incomplete (a conditional role, `coverage::CONDITIONAL_ROLES`)
     let stated: Vec<(String, i32)> = client
         .query("SELECT reason, n FROM core.withheld_tally WHERE measurement_id = 'CDD-EVENTS01' ORDER BY 1", &[])
         .await
@@ -153,15 +157,15 @@ async fn coverage_is_counted_by_complete_readings_per_sensor_and_object() {
     // a range: the two sessions before the sensor was withheld
     let early = coverage::scorecard(&client, PROFILE, Some(("2025-12-08", "2025-12-09")), None).await.unwrap();
     assert_eq!((early.sessions, early.uncounted), (2, 0));
-    assert_eq!(lines(&early)[0], "M0-ANALYTICS\t2\t1\t2\t2\t100.0\t0\t0\t-\t-");
-    assert!(lines(&early).contains(&"M0-PRINT-SIZE\t2\t64\t128\t128\t100.0\t0\t0\t-\t-".to_owned()));
+    assert_eq!(lines(&early)[0], "M0-ANALYTICS\tbase\t2\t1\t2\t2\t100.0\t0\t0\t0\t0\t0\t0\t0\t0\t-\t-");
+    assert!(lines(&early).contains(&"M0-PRINT-SIZE\tbase\t2\t64\t128\t128\t100.0\t0\t0\t0\t0\t0\t0\t0\t0\t-\t-".to_owned()));
     // a build: the rows it computed (here every row), and none of a build that computed nothing
     assert_eq!(coverage::scorecard(&client, PROFILE, None, Some(&base_build)).await.unwrap(), card);
     assert!(coverage::scorecard(&client, PROFILE, None, Some("0000000+none")).await.unwrap().sensors.is_empty());
 
     // the digest's line, alone and in the digest
-    let line = "Coverage, complete readings: 4 of 6 sensors at 80% or more on every asset; worst: CDD-EVENTS01 (0%, 1 of 1 assets under), \
-                M0-PRINT-SIZE (79%, 2 of 64 assets under) (1 published day not counted yet)";
+    let line = "Coverage (census, plan 6.0): 5 of 6 sensors at the 95% gate on every asset (plan 6.4); worst: CDD-EVENTS01 (0%, 1 of 1 assets under) \
+                (1 published revision not counted yet)";
     assert_eq!(coverage::digest_line(&card).unwrap(), line);
     let now = watch::now(&client).await.unwrap();
     assert_eq!(coverage::digest_block(&mut client, PROFILE, &now).await.unwrap(), line);
@@ -473,7 +477,7 @@ async fn a_concept_the_filer_did_not_report_counts_against_coverage() {
     assert_eq!(stated.iter().map(|(r, _)| r.as_str()).collect::<Vec<_>>(), ["NOT_REPORTED_BY_FILER"], "{stated:?}");
     let card = coverage::scorecard(&client, PROFILE, None, None).await.unwrap();
     let capval = lines(&card).into_iter().find(|l| l.starts_with("CDD-CAPVAL01\t")).unwrap();
-    assert_eq!(capval, "CDD-CAPVAL01\t1\t1\t1\t0\t0.0\t1\t1\tTSM 0.0%\tNOT_REPORTED_BY_FILER");
+    assert_eq!(capval, "CDD-CAPVAL01\tbase\t1\t1\t1\t0\t0.0\t1\t0\t0\t0\t0\t0\t0\t1\tTSM 0.0%\tNOT_REPORTED_BY_FILER");
     drop(client);
     scratch.drop().await;
 }

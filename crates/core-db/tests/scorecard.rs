@@ -1,0 +1,45 @@
+//! C-110 (plan lines 5.3 and 6.0): the scorecard classes every reading of every layer by the census, on the first
+//! build's real counts. Witness: build 760a8760's base, day-local and history revisions of 2024-07-09 (the store's
+//! first session: 268, 269, 270), 2024-07-10 (275, 277, 279) and 2026-11-27 (454, 455, 459), their readings' keys and
+//! every counted piece, read once from the cluster's database (read-only, 2026-11-29) by the scorecard's own statement
+//! (`coverage::PROJECTION`) and frozen unaltered (`test_support/fixtures/scorecard-projection-760a8760-2024-07-09-10-
+//! 2026-11-27.json.gz`; its uncompressed SHA-256 89e5ccfb…, `evidence/phase1-rebuild/5.3/first-build/`). The expected
+//! lines are the independent oracle's (`evidence/phase1-rebuild/5.3/oracle.py`, written from the plan's text).
+use core_db::coverage::{self, Projection};
+use std::io::Read;
+
+fn witness() -> Projection {
+    let f = test_support::fixtures().join("scorecard-projection-760a8760-2024-07-09-10-2026-11-27.json.gz");
+    let mut text = String::new();
+    flate2::read::GzDecoder::new(std::fs::File::open(f).unwrap()).read_to_string(&mut text).unwrap();
+    assert_eq!(core_contract::sha256_hex(text.as_bytes()), "89e5ccfbf2333de7a8f4505e7a20e8a6baaf672b50184b2f0aaec8bf02c511f8");
+    serde_json::from_str(&text).unwrap()
+}
+
+#[test]
+fn every_reading_of_every_layer_is_classed_by_the_census() {
+    let card = coverage::classify(&witness());
+    let lines: Vec<String> = card.sensors.iter().chain(&card.private).map(coverage::sensor_line).collect();
+    if let Some(dir) = std::env::var_os("VYREON_BUILT_OUT") {
+        std::fs::write(std::path::Path::new(&dir).join("scorecard-witness.tsv"), lines.iter().map(|l| format!("{l}\n")).collect::<String>()).unwrap();
+    }
+    let line = |m: &str, layer: &str| lines.iter().find(|l| l.starts_with(&format!("{m}\t{layer}\t"))).cloned().unwrap_or_default();
+    // the history layer is read: on the store's first session a level percentile has no window member (BEFORE DATA
+    // BEGINS, 64 objects); on 2024-07-10 and 2026-11-27 its window holds sessions of the store and nothing eligible
+    // under the first build's minimums (ABSENT, C-106)
+    assert_eq!(line("DLM-PCR-OI", "history"), "DLM-PCR-OI\thistory\t3\t64\t190\t64\t33.6\t126\t0\t0\t0\t64\t0\t0\t64\tETHA 0.0%, AAPL 33.3%, AMD 33.3%\tINSUFFICIENT_LEVEL_HISTORY");
+    // the option prints before the declared first capture (2026-10-23, 6.0 (g)) are BEFORE DATA BEGINS, withheld whole:
+    // outside the count; 2026-11-27's 64 readings are counted
+    assert_eq!(line("SAI-EXQ01", "base"), "SAI-EXQ01\tbase\t3\t64\t64\t63\t98.4\t1\t0\t0\t0\t126\t0\t0\t1\tVGK 0.0%\tEMPTY_DELIVERED_POPULATION");
+    // conditional roles (6.0 (h)) are in their own column, the reading complete: no flagged contract, a zero prior change
+    assert_eq!(line("DLM-UNUSUAL-CONTRACTS", "day-local"), "DLM-UNUSUAL-CONTRACTS\tday-local\t3\t64\t190\t190\t100.0\t0\t0\t0\t0\t2\t26\t0\t0\t-\t-");
+    assert_eq!(line("PATH-L03-L07", "base"), "PATH-L03-L07\tbase\t3\t64\t190\t190\t100.0\t0\t0\t0\t0\t0\t51\t0\t0\t-\t-");
+    // NOT APPLICABLE by an outside fact (FIELD-DEP01's diagonals) leaves the reading to its other pieces
+    assert_eq!(line("FIELD-DEP01", "base"), "FIELD-DEP01\tbase\t3\t1\t3\t1\t33.3\t2\t0\t0\t3\t0\t0\t0\t1\tFIELD.CORE64 33.3%\tINCOMPATIBLE_COMMON_SUPPORT");
+    assert_eq!(card.private.iter().map(|s| s.measurement_id.as_str()).collect::<Vec<_>>(), ["FIELD-DIM01", "FIELD-SUB01"]);
+    assert_eq!(
+        coverage::header(&card, None, Some("760a8760+93486ee1fd46")).split("; ").next().unwrap(),
+        "every session: 3 published sessions read (build 760a8760+93486ee1fd46)"
+    );
+    assert!(coverage::digest_line(&card).unwrap().starts_with("Coverage (census, plan 6.0): "));
+}
