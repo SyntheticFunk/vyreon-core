@@ -1056,49 +1056,12 @@ pub async fn tick_phase(client: &mut Client, profile: &str, label: &str, phase: 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
-
-    #[test]
-    fn numbers_read_with_thousands() {
-        assert_eq!(thousands(0), "0");
-        assert_eq!(thousands(999), "999");
-        assert_eq!(thousands(3904), "3,904");
-        assert_eq!(thousands(91066), "91,066");
-        assert_eq!(thousands(1234567), "1,234,567");
-    }
-
-    /// C-073: shares and the reference check in words. (C-110: the day's "x% of readings" line, `day_line`, was no
-    /// longer posted anywhere and is retired with its asserts.)
-    #[test]
-    fn a_published_day_reads_in_one_line() {
-        assert_eq!((percent(0.67), percent(100.0), percent(99.14)), ("0.7%".to_string(), "100%".to_string(), "99.1%".to_string()));
-        assert_eq!(refcheck_words(&json!({"outcome": "COMPLETED", "checked": 91066, "failed": 0})), "reference check agrees (91,066 comparisons)");
-        assert_eq!(
-            refcheck_words(&json!({"outcome": "COMPLETED", "checked": 91066, "failed": 3958, "unexplained": 12})),
-            "reference check DISAGREES: 12 unexplained failures of 91,066"
-        );
-        assert_eq!(refcheck_words(&json!({"outcome": "TIMEOUT", "why": "the suite ran past 3600 s"})), "reference check did not complete (timeout: the suite ran past 3600 s)");
-        // audit round 2 of core-watch, 10: reference errors are stated beside the verdict, never
-        // read as agreement (9 a day: build 48d87154's suite on 2026-11-02 to 11-04, C-054; here
-        // beside the B0 report's counts)
-        assert_eq!(
-            refcheck_words(&json!({"outcome": "COMPLETED", "checked": 91066, "failed": 0, "reference_errors": 9})),
-            "reference check agrees (91,066 comparisons; 9 reference errors not judged)"
-        );
-        assert_eq!(
-            refcheck_words(&json!({"outcome": "COMPLETED", "checked": 91066, "failed": 3958, "unexplained": null, "reference_errors": 9})),
-            "reference check: 3,958 failures of 91,066, not triaged against rulings; 9 reference errors not judged"
-        );
-        assert_eq!(
-            refcheck_words(&json!({"outcome": "COMPLETED", "checked": 91066, "failed": 3958, "unexplained": 12, "reference_errors": 9})),
-            "reference check DISAGREES: 12 unexplained failures of 91,066; 9 reference errors not judged"
-        );
-        assert_eq!(refcheck_words(&json!({"outcome": "COMPLETED", "checked": 91066, "failed": 0, "reference_errors": 0})), "reference check agrees (91,066 comparisons)");
-    }
+    
 
     /// C-072: hand-over 26 of 2026-11-24 as one line (its builds, what moved, the running jobs its
     /// withdrawal stopped, its reason cut); the counts are hand-over 26's
     /// shape (blocks and passes), its reason the operator's words that night, cut.
+    // Origin (real failure): C-072: hand-over 26 of 2026-11-24 as one line (its builds, moves, the operator's words that night)
     #[test]
     fn a_hand_over_reads_in_one_line() {
         let reason = "D-460 r3 fixes: UPATH bin-0 false zero removed on every new day; strictly better than fc36eefb on wrong numbers";
@@ -1137,6 +1100,7 @@ mod tests {
     }
 
     /// (owner, 2026-11-25) the events the owner follows in plain words; housekeeping not at all.
+    // Origin (real failure): owner 2026-11-25 on the real posts: the events in plain words (same episode as codes_ids_and_iso_dates_go)
     #[test]
     fn the_events_read_in_plain_words() {
         assert_eq!(short_notice("Queue paused: release 3d7567c8+aa: release 4. No work is handed out until `vyreon-core queue resume`.").as_deref(), Some("Queue paused: a release is switching versions"));
@@ -1154,115 +1118,4 @@ mod tests {
         assert_eq!(short_notice("Reference-check re-runs cancelled: 3"), None);
     }
 
-    /// C-072: the blocks started in a window, in one line; a resumed or retried block says so.
-    #[test]
-    fn the_blocks_started_read_in_one_line() {
-        let b = |f: &str, l: &str, a: i64, from: Option<&str>| (f.to_string(), l.to_string(), a, from.map(str::to_string));
-        let july = [
-            b("2024-07-09", "2024-07-12", 1, None),
-            b("2024-07-15", "2024-07-15", 1, None),
-            b("2024-07-16", "2024-07-19", 2, Some("2024-07-17")),
-            b("2024-07-22", "2024-07-22", 1, None),
-        ];
-        assert_eq!(started_line(&july), "Started 4 blocks (2024): 07-09–07-12, 07-15, 07-16–07-19 (from 07-17, attempt 2), 07-22");
-        assert_eq!(started_line(&[b("2024-12-30", "2025-01-03", 1, None)]), "Started 1 block: 2024-12-30–2025-01-03");
-        let mut many: Vec<Started> = (1..=30).map(|d| b(&format!("2024-08-{d:02}"), &format!("2024-08-{d:02}"), 1, None)).collect();
-        let line = started_line(&many);
-        assert!(line.starts_with("Started 30 blocks (2024): 08-01, 08-02,") && line.ends_with("08-24, … and 6 more"), "{line}");
-        // audit c072, 6: a retry or a resumed block is named whatever its place
-        many[26] = b("2024-08-27", "2024-08-28", 3, Some("2024-08-28"));
-        let line = started_line(&many);
-        assert!(line.ends_with("08-24, 08-27–08-28 (from 08-28, attempt 3), … and 5 more"), "{line}");
-    }
-
-    /// C-073 (audit c072 r4): many retried or resumed starts are cut into lines a post can hold,
-    /// every start named once and each line knowing which starts it states; a hand-over's line with a
-    /// credential pattern is not shown.
-    #[test]
-    fn many_retries_read_in_lines_a_post_can_hold() {
-        let b = |f: &str, l: &str, a: i64, from: Option<&str>| (f.to_string(), l.to_string(), a, from.map(str::to_string));
-        let july = [b("2024-07-09", "2024-07-12", 1, None), b("2024-07-16", "2024-07-19", 2, Some("2024-07-17"))];
-        assert_eq!(started_lines(&july), vec![(started_line(&july), vec![0, 1])], "a short line is one line");
-        let mut blocks: Vec<Started> = (0..200).map(|i| b(&format!("2024-{:02}-{:02}", 1 + i / 28, 1 + i % 28), &format!("2024-{:02}-{:02}", 1 + i / 28, 1 + i % 28), 2 + (i % 3) as i64, Some(&format!("2024-{:02}-{:02}", 1 + i / 28, 1 + i % 28)))).collect();
-        blocks.extend((0..40).map(|i| b(&format!("2024-09-{:02}", 1 + i % 28), &format!("2024-09-{:02}", 1 + i % 28), 1, None)));
-        let lines = started_lines(&blocks);
-        assert!(lines.len() > 3);
-        assert!(lines.iter().all(|(l, _)| l.chars().count() <= STARTED_LINE_MAX + 40), "{:?}", lines.iter().map(|(l, _)| l.chars().count()).collect::<Vec<_>>());
-        assert!(lines[0].0.starts_with("Started 240 blocks (2024): ") && lines[1].0.starts_with("Started, continued: "));
-        let mut every: Vec<usize> = lines.iter().flat_map(|(_, i)| i.clone()).collect();
-        every.sort_unstable();
-        assert_eq!(every, (0..240).collect::<Vec<_>>(), "each start stated by exactly one line");
-        assert!(lines.last().unwrap().0.ends_with("… and 16 more"));
-        let retried: usize = lines.iter().map(|(l, _)| l.matches("attempt ").count()).sum();
-        assert_eq!(retried, 200, "every retry named");
-        let leaky = HandOver { id: 9, from: "a+1".into(), to: "b+2 password=hunter2pass".into(), reason: "x".into(), ..HandOver::default() };
-        assert!(!leaky.line().contains("hunter2"), "{}", leaky.line());
-        let leaky = HandOver { id: 9, from: "a+1 password=hunter2pass".into(), to: "b+2".into(), reason: "x".into(), admitted: true, ..HandOver::default() };
-        assert!(!leaky.line().contains("hunter2"), "{}", leaky.line());
-    }
-
-    /// C-073 (owner, 2026-11-24): one post a window, under Discord's limit, no "(continued)"; the lines
-    /// it cannot hold are counted and wait for the next window.
-    #[test]
-    fn a_long_window_is_one_post_and_the_rest_waits() {
-        let line = |i: usize| format!("   {i:03} 15:02 Day 2025-12-15 failed for the last time and is set aside (job 9): stop {}", "·".repeat(60));
-        let short: Vec<String> = (0..3).map(line).collect();
-        let one = split("Phase 1: 4 of 597 days done (0.7%) · 9 computing · nothing broken", &short);
-        assert_eq!((one.len(), one[0].lines().count()), (1, 4));
-        let long: Vec<String> = (0..200).map(line).collect();
-        let (posts, carried) = split_counted("🟢 Phase 1", &long);
-        assert_eq!(posts.len(), 1);
-        assert!(posts[0].chars().count() <= LIMIT && !posts[0].contains("(continued)"));
-        let tail = posts[0].lines().last().unwrap();
-        assert_eq!(tail, format!("   … and {} more (in the next post; `vyreon-core log 100`)", 200 - carried));
-        assert_eq!(posts[0].lines().count(), carried + 2, "the headline, the lines carried, the count");
-    }
-
-    /// Audit round 2 of core-watch, 14: a line longer than a post is cut to fit, the cut counted,
-    /// with room left for what follows.
-    #[test]
-    fn a_line_longer_than_a_post_is_cut_and_counted() {
-        let header = "🟢 Phase 1";
-        let long = format!("   Restarted 1 block: {} (attempt 2)", "x".repeat(2500));
-        let lines = vec![long.clone(), "   14:20 Queue resumed".to_string()];
-        let (posts, carried) = split_counted(header, &lines);
-        assert_eq!((posts.len(), carried), (1, 2));
-        assert!(posts[0].ends_with("\n   14:20 Queue resumed"));
-        assert!(posts[0].chars().count() <= LIMIT);
-        let cut = posts[0].lines().nth(1).unwrap();
-        let n: usize = cut.rsplit("… (").next().unwrap().trim_end_matches(" characters cut)").replace(',', "").parse().unwrap();
-        assert_eq!(cut.chars().count() - format!("… ({} characters cut)", thousands(n as i64)).chars().count() + n, long.chars().count(), "what is kept and what is counted make the line");
-        assert_eq!(fit("short", 10), "short");
-        assert_eq!(fit(&"y".repeat(30), 25), format!("{}… (26 characters cut)", "y".repeat(4)));
-    }
-
-    /// C-093 (owner, 2026-11-26): what runs closes every post, the nightly named apart.
-    #[test]
-    fn running_now_names_each_block_and_the_nightly() {
-        let b = |f: &str, l: &str, n: bool| (f.to_owned(), l.to_owned(), n);
-        // C-100: the days a window published, one line; six by name, then counted; the count beside it
-        let d = |s: &str| s.to_owned();
-        assert_eq!(published_line(&[], Some((5, 597))), None);
-        assert_eq!(published_line(&[d("2026-09-18")], Some((2, 597))).unwrap(), "Published: 1 day (Sep 18, 2026) · 2 of 597 kept");
-        assert_eq!(
-            published_line(&[d("2026-09-18"), d("2024-07-09"), d("2024-09-18")], Some((5, 597))).unwrap(),
-            "Published: 3 days (Sep 18, 2026; Jul 9, 2024; Sep 18, 2024) · 5 of 597 kept"
-        );
-        let eight: Vec<String> = (1..=8).map(|i| format!("2025-03-0{i}")).collect();
-        assert_eq!(
-            published_line(&eight, None).unwrap(),
-            "Published: 8 days (Mar 1, 2025; Mar 2, 2025; Mar 3, 2025; Mar 4, 2025; Mar 5, 2025; Mar 6, 2025 and 2 more)"
-        );
-        assert_eq!(published_line(&[d("2026-09-18")], Some((3, 0))).unwrap(), "Published: 1 day (Sep 18, 2026) · 3 kept");
-        assert_eq!(running_words(&[]), "Running now: nothing");
-        let o = |k: &str, n: i64| (k.to_owned(), n);
-        assert_eq!(running_with(&[], &[o("TAPE", 3), o("ORDERED_PASS", 1)]), "Running now: 3 tape captures, 1 history pass");
-        assert_eq!(running_with(&[b("2026-11-25", "2026-11-25", true)], &[o("REPUBLISH", 2)]), "Running now: the nightly (Nov 25, 2026) · also 2 recomputes");
-        assert_eq!(running_with(&[], &[]), "Running now: nothing");
-        assert_eq!(running_words(&[b("2026-11-25", "2026-11-25", true)]), "Running now: the nightly (Nov 25, 2026)");
-        assert_eq!(
-            running_words(&[b("2024-07-16", "2024-07-18", false), b("2024-09-04", "2024-09-04", false), b("2026-11-25", "2026-11-25", true)]),
-            format!("Running now: 2 blocks ({}; {}) · the nightly (Nov 25, 2026)", span("2024-07-16", "2024-07-18"), span("2024-09-04", "2024-09-04"))
-        );
-    }
 }

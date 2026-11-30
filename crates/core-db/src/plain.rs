@@ -318,6 +318,7 @@ mod tests {
 
     /// C-091: the alerts carry no command, file, setting or secret name (the posts of 2026-11-26 named the
     /// secret and the README).
+    // Origin (real failure): C-091: the alert posts of 2026-11-26 named the secret and the README
     #[test]
     fn an_alert_names_no_command_file_or_secret() {
         assert_eq!(
@@ -334,6 +335,7 @@ mod tests {
     /// read "release: (owner): the date gate…", "release:: the evening audit's…" and "Daily runs stopped: was
     /// withdrawn": a removed code takes its own punctuation with it, and a removed build's name leaves "the
     /// build" where the sentence needs its subject or object.
+    // Origin (real failure): C-100: the posts of 2026-11-26/27 verbatim (core.problem.summary) left broken sentences after a removed code
     #[test]
     fn a_removed_code_or_build_leaves_a_readable_sentence() {
         assert_eq!(
@@ -368,6 +370,7 @@ mod tests {
         assert_eq!(plain("8 builds ran 12 jobs: 3 failed"), "8 builds ran 12 jobs: 3 failed");
     }
 
+    // Origin (real failure): owner 2026-11-25 on the channels' real posts: job/lease ids, decision codes and ISO dates in every post (commit d202eca)
     #[test]
     fn codes_ids_and_iso_dates_go() {
         assert_eq!(day("2024-07-18").as_deref(), Some("Jul 18"));

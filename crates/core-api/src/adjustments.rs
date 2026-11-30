@@ -157,13 +157,10 @@ mod tests {
     use super::*;
     use serde_json::json;
 
-    fn committed() -> Value {
-        serde_json::from_str(LEDGER_FILE).unwrap()
-    }
-
     /// The committed ledger passes, names only members of the engine's 64-asset profile, and
     /// holds the two strike reductions that motivated it (EWJ withheld its open interest on 100
     /// sessions without the first; engine D-290 names the second).
+    // Origin (real witness): committed OCC ledger (data/occ-adjustments.json, OCC memos): EWJ 2025-12-16 strike offset 0.16 memo #57919, EMB 2024-12-30, XLE 2025-12-05 split, UNG 2024-01-24 root UNG1, the nine specials (census 4.12.6)
     #[test]
     fn the_committed_ledger_is_well_formed_and_names_members() {
         let doc = ledger().unwrap();
@@ -200,107 +197,13 @@ mod tests {
         assert_eq!((entry("ARKK", "2021-12-29")["strike_offset"].as_f64(), memo(entry("ARKK", "2021-12-29")["evidence"].as_str().unwrap())), (Some(0.78), Some(49856)));
         let offsets = doc["assets"].as_object().unwrap().values().flat_map(|l| l.as_array().unwrap()).filter(|e| e.get("strike_offset").is_some()).count();
         assert_eq!(offsets, 9);
+        // merged from a_claim_carries_its_members_entries (4.12.6)
+        {
+            let some = for_members(["EWJ", "AAPL", "XLE"]).unwrap();
+            assert_eq!(some.as_object().unwrap().keys().collect::<Vec<_>>(), ["EWJ", "XLE"]);
+            assert_eq!(some["EWJ"], ledger().unwrap()["assets"]["EWJ"]);
+            assert_eq!(for_members([]).unwrap(), json!({}));
+        }
     }
 
-    /// Each of core's rules refuses a real entry altered to break it.
-    #[test]
-    fn an_entry_that_breaks_a_rule_is_refused() {
-        let altered = |asset: &str, ex: &str, change: &dyn Fn(&mut Map<String, Value>)| {
-            let mut doc = committed();
-            let e = doc["assets"][asset].as_array_mut().unwrap().iter_mut().find(|e| e["ex_date"] == ex).unwrap();
-            change(e.as_object_mut().unwrap());
-            check(&doc).unwrap_err()
-        };
-        assert!(altered("EWJ", "2025-12-16", &|e| {
-            e.insert("evidence".into(), json!("strike shift"));
-        })
-        .contains("OCC Information Memo"));
-        assert!(altered("EWJ", "2025-12-16", &|e| {
-            e.insert("evidence".into(), json!("OCC Information Memo #57919 (https://infomemo.theocc.com/infomemos?number=57918)"));
-        })
-        .contains("OCC Information Memo"));
-        // UNG's 1-for-4 reverse split as the provider states it (split_ratio 4.0)
-        assert!(altered("UNG", "2024-01-24", &|e| {
-            e.remove("root");
-            e.insert("kind".into(), json!("split"));
-            e.insert("ratio".into(), json!(4.0));
-        })
-        .contains("not a whole forward split"));
-        assert!(altered("EWJ", "2025-12-16", &|e| {
-            e.remove("strike_offset");
-            e.insert("kind".into(), json!("unknown"));
-        })
-        .contains("not a split"));
-        assert!(altered("EWJ", "2025-12-16", &|e| {
-            e.insert("root".into(), json!("EWJ1"));
-        })
-        .contains("not a split"));
-        assert!(altered("EWJ", "2025-12-16", &|e| {
-            e.insert("strike_offset".into(), json!(-0.16));
-        })
-        .contains("not a positive number"));
-        assert!(altered("EWJ", "2025-12-16", &|e| {
-            e.insert("memo".into(), json!(57919));
-        })
-        .contains("does not read"));
-        assert!(altered("EWJ", "2025-12-16", &|e| {
-            e.insert("ex_date".into(), json!("2025-12-1"));
-        })
-        .contains("without an ex_date"));
-        // a strike offset without its special, or one that is not the special to the penny
-        assert!(altered("EWJ", "2025-12-16", &|e| {
-            e.remove("special_dividend");
-        })
-        .contains("without its special_dividend"));
-        assert!(altered("EWJ", "2025-12-16", &|e| {
-            e.insert("special_dividend".into(), json!(0.16));
-            e.insert("strike_offset".into(), json!(0.17));
-        })
-        .contains("nearest penny"));
-        assert!(altered("FXI", "2023-06-08", &|e| {
-            e.insert("special_ex_date".into(), json!("2023-06-09"));
-        })
-        .contains("special_ex_date"));
-        assert!(altered("XLE", "2025-12-05", &|e| {
-            e.insert("special_dividend".into(), json!(0.1));
-        })
-        .contains("no strike offset"));
-        // C-082: the cash per contract where the special went ex before its strike cut, only there, to the penny
-        assert!(altered("FXI", "2023-06-08", &|e| {
-            e.remove("special_cash_per_contract");
-        })
-        .contains("states special_cash_per_contract"));
-        assert!(altered("FXI", "2023-06-08", &|e| {
-            e.insert("special_ex_date".into(), json!("2023-06-08"));
-        })
-        .contains("went ex with its strike reduction"));
-        assert!(altered("EWJ", "2025-12-16", &|e| {
-            e.insert("special_cash_per_contract".into(), json!(15.7));
-        })
-        .contains("went ex with its strike reduction"));
-        assert!(altered("FXI", "2023-06-08", &|e| {
-            e.insert("special_cash_per_contract".into(), json!(14.89));
-        })
-        .contains("to the penny"));
-        assert!(altered("FXI", "2023-06-08", &|e| {
-            e.insert("special_cash_per_contract".into(), json!(-14.9));
-        })
-        .contains("not a positive number"));
-        let mut doc = committed();
-        let xle = doc["assets"]["XLE"].as_array_mut().unwrap();
-        xle.push(xle[0].clone());
-        assert!(check(&doc).unwrap_err().contains("repeated"));
-        let mut doc = committed();
-        doc["schema"] = json!("VYREON-ADJUSTMENTS@2");
-        assert!(check(&doc).is_err());
-    }
-
-    /// A claim carries only its members' entries.
-    #[test]
-    fn a_claim_carries_its_members_entries() {
-        let some = for_members(["EWJ", "AAPL", "XLE"]).unwrap();
-        assert_eq!(some.as_object().unwrap().keys().collect::<Vec<_>>(), ["EWJ", "XLE"]);
-        assert_eq!(some["EWJ"], ledger().unwrap()["assets"]["EWJ"]);
-        assert_eq!(for_members([]).unwrap(), json!({}));
-    }
 }

@@ -16,6 +16,7 @@ fn witness() -> Projection {
     serde_json::from_str(&text).unwrap()
 }
 
+// Origin (real witness): C-110 on the first build's real counts (760a8760; the three layers of 2024-07-09, 2024-07-10, 2026-11-27, frozen from the scorecard's statement): every reading classed by the census
 #[test]
 fn every_reading_of_every_layer_is_classed_by_the_census() {
     let card = coverage::classify(&witness());

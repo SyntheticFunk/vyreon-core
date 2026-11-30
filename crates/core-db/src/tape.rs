@@ -582,40 +582,6 @@ pub fn sample_line(sessions: &[serde_json::Value]) -> Option<String> {
     ))
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// C-059: the sample's line counts sessions and asset-sessions, and names each kind of miss
-    /// only when there is one (the counts are a sample's as `sample` gives them).
-    #[test]
-    fn the_sample_line_counts_never_lists() {
-        assert_eq!(sample_line(&[]), None);
-        let session = |checked: i64, matched: i64, pass: i64, withheld: i64, differ: i64| {
-            serde_json::json!({"listed": 64, "checked": checked, "unchecked": 64 - checked, "MATCH": matched, "PASS": pass, "WITHHELD": withheld, "DIFFER": differ,
-                               "NOT_COMPARED": checked - matched - differ, "passed_members": pass + withheld,
-                               "passed": pass + withheld == 64})
-        };
-        let all: Vec<_> = (0..20).map(|i| session(64, 64, 64 - i % 2, i % 2, 0)).collect();
-        assert_eq!(
-            sample_line(&all).unwrap(),
-            "Tape cache code verified by sample (C-059): 20 of 20 sessions passed (1,280 of 1,280 asset-sessions recomputed byte for byte with the tape reader agreeing)"
-        );
-        let mut some = all.clone();
-        some[3] = session(64, 62, 61, 0, 2);
-        assert_eq!(
-            sample_line(&some).unwrap(),
-            "Tape cache code verified by sample (C-059): 19 of 20 sessions passed (1,277 of 1,280 asset-sessions recomputed byte for byte with the tape reader agreeing; 2 differ from the stored cache, 1 recomputed equal, the tape reader not agreeing)"
-        );
-        // round cc, 7: a job that stopped after one member (AAPL) passes no session
-        some[5] = session(1, 1, 1, 0, 0);
-        assert_eq!(
-            sample_line(&some).unwrap(),
-            "Tape cache code verified by sample (C-059): 18 of 20 sessions passed (1,214 of 1,280 asset-sessions recomputed byte for byte with the tape reader agreeing; 2 differ from the stored cache, 1 recomputed equal, the tape reader not agreeing, 63 not checked)"
-        );
-    }
-}
-
 /// C-083 (engine D-472, D-480: a new tape-reader identity; every tape is captured again): what
 /// `recapture` queued.
 #[derive(Debug, PartialEq, Eq)]

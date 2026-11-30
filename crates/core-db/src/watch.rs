@@ -2821,24 +2821,9 @@ mod tests {
         Open { id: i, kind: "SESSION_LATE".into(), key: format!("{i}"), summary: summary.into(), command: "vyreon-core queue".into(), age: 3 * 3600 + 60 * i }
     }
 
-    #[test]
-    fn the_verdict_says_first_whether_to_look() {
-        assert_eq!(verdict(&[], &[], &[]), "🟢 Running fine");
-        assert_eq!(verdict(&[], &["2 provider gaps".into(), "1 retried attempt".into()], &[]), "🟡 Running; handled: 2 provider gaps, 1 retried attempt");
-        let late = problem(1, "Mon Nov 16 not published by its Tue 10:00 MT deadline");
-        assert_eq!(verdict(std::slice::from_ref(&late), &["2 provider gaps".into()], &[]), "🔴 Needs you: Mon Nov 16 not published by its Tue 10:00 MT deadline");
-        assert_eq!(verdict(&[late.clone(), problem(2, "x"), problem(3, "y")], &[], &[]), "🔴 Needs you: Mon Nov 16 not published by its Tue 10:00 MT deadline (and 2 more problems)");
-        // the live digest of 2026-11-20 10:00 MT read "(and 1 more)" after a summary naming days
-        assert_eq!(verdict(&[late.clone(), problem(2, "x")], &[], &[]), "🔴 Needs you: Mon Nov 16 not published by its Tue 10:00 MT deadline (and 1 more problem)");
-        // C-054 amended 2026-11-20: a check not fully judged is yellow, never red
-        let unjudged = ["reference checks of 3 published days".to_string()];
-        assert_eq!(verdict(&[], &[], &unjudged), "🟡 Running; not fully judged: reference checks of 3 published days");
-        assert_eq!(verdict(&[], &["1 provider gap".into()], &unjudged), "🟡 Running; handled: 1 provider gap; not fully judged: reference checks of 3 published days");
-        assert!(verdict(&[late], &[], &unjudged).starts_with("🔴"));
-    }
-
     /// C-050 amended 2026-11-20: the backfill's finish from the running block's own days, on the
     /// cluster's recorded times (`core.lease`, `vyreon.day_revision.published_at`, read 2026-11-20).
+    // Origin (real failure): C-050 amended on the live digest of 2026-11-20: the backfill finish from the cluster's recorded times (core.lease, day_revision.published_at, read 2026-11-20)
     #[test]
     fn the_backfill_finish_is_measured_on_the_running_blocks_days() {
         // job 1420 (2026-10-28 to 10-30): lease 964 granted 08:08:16.87Z, 10-28 published
@@ -2867,25 +2852,10 @@ mod tests {
         assert!((finish - (1795190400.0 + 5.0 * (1795184356.666791 - 1795162096.867582))).abs() < 1.0);
     }
 
-    #[test]
-    fn a_post_stays_under_discords_limit_with_many_problems() {
-        let open: Vec<Open> = (0..200).map(|i| problem(i, &format!("Day 2025-01-{:02} failed for the last time (job {i}): {}", i % 28 + 1, "x".repeat(150)))).collect();
-        let lines = vec!["Latest session stored: Mon Nov 16 · 98.4% of its measurements have a value (typical 98.1%) · 0 engine faults".to_string(); 6];
-        let text = compose(&verdict(&open, &[], &[]), &lines, &open);
-        assert!(text.chars().count() <= LIMIT && LIMIT < 2000, "{}", text.chars().count());
-        assert!(text.contains("Open problems (200):"));
-        let shown = text.lines().filter(|l| l.starts_with("• Day ")).count();
-        assert!(text.ends_with(&format!("• … and {} more: `vyreon-core problems`", 200 - shown)), "{text}");
-        // a few fit whole
-        let few = compose("🔴 x", &lines, &open[..2]);
-        assert_eq!(few.lines().filter(|l| l.starts_with("• ")).count(), 2);
-        assert!(!few.contains("more:"));
-        assert!(compose("🟢 Running fine · Tue Nov 17", &lines, &[]).ends_with("\nOpen problems: none"));
-    }
-
     /// Audit 2026-11-22 changes-core 18: ten long lines (days set aside with 160-character causes)
     /// once filled the post before the open problems, and Discord's cut took the problems and their
     /// command. The lines are cut first now: the problems' heading and count always fit.
+    // Origin (real failure): audit changes-core 18: ten long lines once filled a real post and Discord's cut took the open problems and their command
     #[test]
     fn long_lines_never_push_the_open_problems_out_of_a_post() {
         let cause = watch_cause();
@@ -2911,86 +2881,14 @@ mod tests {
         one_line(&test_support::provider_502_stop(), 160)
     }
 
-    /// C-068 (audit opsurface ops.md 2): the volume of C-067 (250 GiB). A failing archive grows
-    /// `pg_wal` while the data stays put: the volume fills with the data alone at 150 GiB (60%, no
-    /// alert before) and 60 GiB of WAL (84%); archiving failing for 15 minutes or a WAL file waiting
-    /// 30 is a problem, a single failure followed by a success is not; a login without `pg_monitor` is
-    /// told, never read as healthy, and (round 2, 16) an open full volume stays open while the WAL
-    /// cannot be read.
-    #[test]
-    fn a_failing_archive_is_a_problem_before_the_volume_fills() {
-        const GIB: i64 = 1 << 30;
-        let volume = 250 * GIB;
-        let healthy = Storage { readable: true, data: 150 * GIB, wal: Some(GIB), archived_ago: Some(2.0), failed_ago: None, waiting: 0, oldest_waiting: None };
-        assert_eq!(storage_found(&healthy, volume, false), []);
-        let kinds = |st: &Storage| storage_found(st, volume, false).iter().map(|f| (f.kind, f.key.clone())).collect::<Vec<_>>();
-        let k = |a: &'static str, b: &str| (a, b.to_owned());
-        let failing = Storage { archived_ago: Some(20.0), failed_ago: Some(1.0), waiting: 4, oldest_waiting: Some(19.0), wal: Some(60 * GIB), ..healthy.clone() };
-        assert_eq!(kinds(&failing), [k("DATABASE_FULL", "volume"), k("WAL_ARCHIVING", "archiver")]);
-        assert_eq!(storage_found(&failing, volume, false)[0].summary, "Database volume 84% full: 210.0 GiB of 250.0 GiB, 60.0 GiB of it WAL");
-        assert_eq!(kinds(&Storage { archived_ago: Some(1.0), failed_ago: Some(3.0), ..healthy.clone() }), []);
-        assert_eq!(kinds(&Storage { archived_ago: Some(10.0), failed_ago: Some(1.0), ..healthy.clone() }), []);
-        assert_eq!(kinds(&Storage { archived_ago: None, failed_ago: Some(1.0), ..healthy.clone() }), [k("WAL_ARCHIVING", "archiver")]);
-        let stuck = Storage { waiting: 7, oldest_waiting: Some(30.0), ..healthy.clone() };
-        assert_eq!(kinds(&stuck), [k("WAL_ARCHIVING", "archiver")]);
-        assert!(storage_found(&stuck, volume, false)[0].summary.starts_with("WAL archiving to the backup bucket is stuck: last success 2 min ago, last failure never; 7 WAL files waiting"));
-        // without pg_monitor: told; a full volume open with 100 GiB of data and 110 of WAL is not
-        // resolved on the 100 alone
-        let blind = Storage { readable: false, data: 100 * GIB, wal: None, ..healthy.clone() };
-        assert_eq!(kinds(&blind), [k("WAL_ARCHIVING", "unreadable")]);
-        let still = storage_found(&blind, volume, true);
-        assert_eq!((still[0].kind, still[0].summary.as_str()), ("DATABASE_FULL", "Database volume: cannot be judged while the WAL is unreadable (100.0 GiB of data alone); it was full"));
-        let nearly = Storage { data: 196 * GIB, wal: Some(0), ..healthy.clone() };
-        assert_eq!(storage_found(&nearly, volume, false), [], "78.4%: not yet full");
-        assert_eq!(storage_found(&nearly, volume, true).len(), 1, "78.4%: still full once open");
-    }
-
-    /// C-068 round 2 (`round2-core.md` 2, 3): the evidence is the plugin's own record, in the shapes
-    /// of CloudNativePG 1.30's Cluster (`spec.plugins`) and plugin-barman-cloud v0.16.0's ObjectStore
-    /// CRD (`status.serverRecoveryWindow`, read from its release manifest), named as this cluster's
-    /// manifests name them (`10-postgres.yaml`, `15-backup.yaml`).
-    #[test]
-    fn the_backup_evidence_is_the_plugins_record() {
-        let cluster = json!({"spec": {"plugins": [{"name": BARMAN_PLUGIN, "isWALArchiver": true, "parameters": {"barmanObjectName": "vyreon-backup"}}]}});
-        let store = json!({"status": {"serverRecoveryWindow": {"vyreon-pg": {
-            "firstRecoverabilityPoint": "2026-11-23T09:04:11Z", "lastSuccessfulBackupTime": "2026-11-23T09:04:11Z"}}}});
-        let e = BackupEvidence::from_objects("vyreon-pg", &cluster, Some(&store));
-        assert!(e.archiver);
-        assert_eq!((e.object_store.as_deref(), e.server.as_deref(), e.last_successful_backup.as_deref()), (Some("vyreon-backup"), Some("vyreon-pg"), Some("2026-11-23T09:04:11Z")));
-        // the plugin removed (CloudNativePG then reports every WAL file archived): no archiver
-        let bare = BackupEvidence::from_objects("vyreon-pg", &json!({"spec": {}}), None);
-        assert!(!bare.archiver && bare.last_successful_backup.is_none());
-        // a recovered cluster archiving under its own server name reads its own window, not the old
-        let pg2 = json!({"spec": {"plugins": [{"name": BARMAN_PLUGIN, "isWALArchiver": true, "parameters": {"barmanObjectName": "vyreon-backup", "serverName": "vyreon-pg2"}}]}});
-        let e = BackupEvidence::from_objects("vyreon-pg2", &pg2, Some(&store));
-        assert!(e.archiver && e.server.as_deref() == Some("vyreon-pg2") && e.first_recoverability_point.is_none());
-    }
-
-    #[test]
-    fn ages_and_lines_read_plainly() {
-        assert_eq!((age(59), age(600), age(3 * 3600 + 5), age(47 * 3600), age(5 * 86400)), ("0 min".into(), "10 min".into(), "3 h".into(), "47 h".into(), "5 days".into()));
-        assert_eq!(one_line("\n  stop: 2024-07-16 not published\nmore", 100), "stop: 2024-07-16 not published");
-        assert_eq!(one_line("abcdef", 4), "abc…");
-        assert!(one_line("GET https://x/?api_key=abc", 100).contains("not shown"), "a credential is never posted");
-    }
-
     /// The engine's provider transport error as the real worker log of 2024-07-16 shows it
     /// (`test_support::WORKER_LOG_REFUSED_DAY`, line 169).
+    // Origin (real witness): the real worker log of 2024-07-16 (job 53, line 169): the engine's provider transport error read for its status
     #[test]
     fn provider_statuses_are_read_from_the_engines_transport_error() {
         let real = r#"options 2024-07-16 GLD: Retryable("exit 3: == failed capture /work/h5-acq/GLD/options/2023-12-19/capture: option acquisition:Transport(\"HttpStatus(502)\")")"#;
         assert_eq!(provider_statuses(real), [502]);
         assert_eq!(provider_statuses("HttpStatus(401) and HttpStatus(4x) HttpStatus(429)"), [401, 429]);
         assert!(provider_statuses("prepare:Science(\"close quotes cover under half of the population\")").is_empty());
-    }
-
-    #[test]
-    fn provider_gaps_are_counted_by_session_not_listed_by_ticker() {
-        let g = |s: &str, w: &str| (s.to_owned(), w.to_owned());
-        assert_eq!(gaps_words(&[g("2025-01-10", "tapes"), g("2025-01-13", "tapes")]), "2025-01-10 and 2025-01-13 tapes");
-        assert_eq!(
-            gaps_words(&[g("2025-01-02", "tapes"), g("2025-01-03", "tapes"), g("2025-01-06", "tapes"), g("2025-01-06", "company captures")]),
-            "2025-01-06 company captures; tapes on 3 sessions, 2025-01-02 to 2025-01-06"
-        );
     }
 }

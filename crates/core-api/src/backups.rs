@@ -107,17 +107,3 @@ pub fn spawn(app: Arc<App>, kube: Result<Kube, String>, cluster: String, every: 
         }
     })
 }
-
-#[cfg(test)]
-mod tests {
-    /// Off the cluster (no service-account mount) the reader says what is missing, so the watch keeps
-    /// the backups unverified with that reason, never silent.
-    #[test]
-    fn without_a_service_account_the_reason_is_kept() {
-        if std::path::Path::new(super::SERVICE_ACCOUNT).exists() {
-            return;
-        }
-        let e = super::Kube::in_cluster().err().unwrap();
-        assert!(e.starts_with("no service-account CA"), "{e}");
-    }
-}

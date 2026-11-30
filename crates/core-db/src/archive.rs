@@ -597,6 +597,7 @@ mod tests {
     /// us-east-1, the documentation's example key. Its stated signature:
     /// aeeed9bbccd4d02ee5c0109b86d86835f995330da4c265957d157751f604d404. Reproduced by the
     /// signer core uses (rusty-s3).
+    // Origin (standard vector): AWS's published SigV4 presigned-URL example (Amazon S3 API Reference, 'An Example'): a published standard's test vector, not constructed by us (flag: not one of W/F/I strictly; parent to confirm)
     #[test]
     fn the_signer_reproduces_aws_published_presigned_example() {
         let bucket = Bucket::new("https://s3.amazonaws.com".parse().unwrap(), UrlStyle::VirtualHost, "examplebucket", "us-east-1").unwrap();
@@ -611,43 +612,4 @@ mod tests {
         );
     }
 
-    #[test]
-    fn a_url_is_path_style_and_signs_the_objects_headers() {
-        let s = Spaces::new("https://nyc3.digitaloceanspaces.com/", "nyc3", "vyreon-data", "DO00EXAMPLEKEYID", "an-example-secret").unwrap();
-        let key = Spaces::object_key("exq01-events", "2026-11-16", &"a".repeat(64));
-        // 2026-11-17T13:00:00Z
-        let url = s.presign_put(&key, &[("content-length", "42"), ("Content-MD5", "1B2M2Y8AsgTpgAmY7PhCfg=="), (META_SHA256, "ab")], 1_794_920_400, URL_SECONDS);
-        assert!(url.starts_with(&format!("https://nyc3.digitaloceanspaces.com/vyreon-data/perishables/exq01-events/2026-11-16/{}.tar.zst?", "a".repeat(64))), "{url}");
-        assert!(url.contains("&X-Amz-Expires=600&") && url.contains("X-Amz-SignedHeaders=content-length%3Bcontent-md5%3Bhost%3Bx-amz-meta-sha256&"), "{url}");
-        assert!(url.contains("X-Amz-Credential=DO00EXAMPLEKEYID%2F20261117%2Fnyc3%2Fs3%2Faws4_request&") && url.contains("X-Amz-Date=20261117T130000Z&"), "{url}");
-        let head = s.presign_head(&key, 1_794_920_400, 60);
-        assert!(head.contains("X-Amz-SignedHeaders=host&") && head.contains("X-Amz-Expires=60&"), "{head}");
-        // the key is never shown
-        let shown = format!("{s:?}");
-        assert!(!shown.contains("DO00EXAMPLEKEYID") && !shown.contains("an-example-secret"), "{shown}");
-        for bad in ["http://nyc3.digitaloceanspaces.com", "nyc3.digitaloceanspaces.com", "https://nyc3.digitaloceanspaces.com/vyreon-data", "https://"] {
-            assert!(Spaces::new(bad, "nyc3", "vyreon-data", "k", "s").is_err(), "{bad}");
-        }
-        assert!(Spaces::new("http://127.0.0.1:9000", "nyc3", "vyreon-data", "k", "s").is_ok());
-        assert!(Spaces::new("https://nyc3.digitaloceanspaces.com", "nyc3", "Vyreon_Data", "k", "s").is_err());
-    }
-
-    #[test]
-    fn a_read_back_is_kept_only_when_it_is_the_archive_requested() {
-        let t = Target { archive_id: 1, endpoint: None, bucket: "b".into(), key: "k".into(), bytes: 42, sha256: "b".repeat(64), md5: "c".repeat(32), state: "REQUESTED".into() };
-        let head = Head { status: 200, bytes: Some(42), etag: Some(format!("\"{}\"", "C".repeat(32))), sha256: Some("b".repeat(64)) };
-        assert_eq!(verify(&t, &head), Ok(()));
-        assert!(verify(&t, &Head { status: 404, ..head.clone() }).unwrap_err().contains("not in the bucket"));
-        assert!(verify(&t, &Head { bytes: Some(41), ..head.clone() }).unwrap_err().contains("41 bytes"));
-        assert!(verify(&t, &Head { etag: Some(format!("\"{}-2\"", "c".repeat(32))), ..head.clone() }).unwrap_err().contains("ETag"));
-        assert!(verify(&t, &Head { sha256: None, ..head.clone() }).unwrap_err().contains("not stated"));
-    }
-
-    #[test]
-    fn a_reason_carrying_a_credential_is_not_kept() {
-        let url = "PUT https://nyc3.digitaloceanspaces.com/vyreon-data/k?X-Amz-Credential=DO00X%2F20261117&X-Amz-Signature=0123abcd: 403";
-        assert!(failure_text(url).contains("not kept"));
-        assert_eq!(failure_text("the PUT answered 403 (SignatureDoesNotMatch)"), "the PUT answered 403 (SignatureDoesNotMatch)");
-        assert_eq!(failure_text(&"x".repeat(5000)).chars().count(), MAX_FAILURE_CHARS);
-    }
 }

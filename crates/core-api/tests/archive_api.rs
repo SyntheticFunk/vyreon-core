@@ -219,6 +219,7 @@ async fn upload(http: &reqwest::Client, grant: &Value, body: &[u8]) -> StatusCod
     put.send().await.unwrap().status()
 }
 
+// Origin (real witness): real ACT01 interval pulls of 2025-12-19 (perishable-act01-auto-2025-12-19.tar.zst) and the real slice AAPL 2025-12-10: archived through a URL core signs and read back before kept (C-052)
 #[tokio::test]
 #[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
 async fn a_worker_archives_a_published_days_perishables_through_a_url_core_signs() {

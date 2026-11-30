@@ -7,6 +7,7 @@ fn days() -> Vec<String> {
     std::fs::read_to_string(test_support::fixtures().join("first-build-760a8760-base-sessions.txt")).unwrap().lines().map(str::to_owned).collect()
 }
 
+// Origin (real witness): the first build 760a8760's 94 real base sessions (cluster read-only 2026-11-30): the reference-check sample of 60 across its 18 months drawn with the recorded seed 20261130 (C-119)
 #[test]
 fn sixty_days_are_drawn_across_every_month_with_a_recorded_seed() {
     let days = days();

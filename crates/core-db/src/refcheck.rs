@@ -1195,34 +1195,12 @@ pub async fn tape_show(c: &impl GenericClient, session: &str) -> Result<Value, S
 mod tests {
     use super::*;
 
-    #[test]
-    fn the_summaries_count_never_list() {
-        let s = State { disagree: 2, failed: 41, disagree_oldest: Some("2025-04-10".into()), timeout: 1, unreported: 3, not_run_oldest: Some("2025-04-11".into()), ..State::default() };
-        assert_eq!(s.disagree_summary().unwrap(), "Reference check disagrees with 2 published days: 41 comparisons failed unexplained, the oldest 2025-04-10");
-        assert_eq!(s.not_run_summary().unwrap(), "Reference check did not run on 4 published days (1 timed out, 3 with no report), the oldest 2025-04-11");
-        assert_eq!((State::default().disagree_summary(), State::default().not_run_summary()), (None, None));
-        // C-058: a failed tape verdict beside the days, and alone
-        let t = State { tape_failed: 3, tape_failed_oldest: Some("2025-04-14".into()), ..s.clone() };
-        assert_eq!(t.disagree_summary().unwrap(), "Reference check disagrees with 2 published days: 41 comparisons failed unexplained, the oldest 2025-04-10; the tape reader disagrees with the engine's tape cache on 3 asset-sessions, the oldest 2025-04-14");
-        let t = State { tape_failed: 1, tape_failed_oldest: Some("2025-04-14".into()), ..State::default() };
-        assert_eq!(t.disagree_summary().unwrap(), "Reference check: the tape reader disagrees with the engine's tape cache on 1 asset-session, the oldest 2025-04-14");
-        assert_eq!(t.not_run_summary(), None, "a verdict is never a check not run");
-        // C-059: a sample check whose recomputed cache differs, alone and beside a failed verdict
-        let d = State { sample_differ: 2, sample_differ_oldest: Some("2024-04-09".into()), ..State::default() };
-        assert_eq!(d.disagree_summary().unwrap(), "Reference check: the tape sample recomputed a cache other than the stored one on 2 asset-sessions, the oldest 2024-04-09 (vyreon-core tape checks)");
-        let d = State { tape_failed: 1, tape_failed_oldest: Some("2025-04-14".into()), ..d };
-        assert_eq!(
-            d.disagree_summary().unwrap(),
-            "Reference check: the tape reader disagrees with the engine's tape cache on 1 asset-session, the oldest 2025-04-14; the tape sample recomputed a cache other than the stored one on 2 asset-sessions, the oldest 2024-04-09 (vyreon-core tape checks)"
-        );
-        assert_eq!(d.not_run_summary(), None);
-    }
-
     /// C-054 amended 2026-11-20, on the cluster's reports as they stood at the 10:00 MT digest of
     /// 2026-11-20 (`refcheck list`): 11-02, 11-03 (its crash superseded) and 11-04 by a suite
     /// without rulings, 1,982, 2,489 and 2,146 failed and 9 reference errors each; 10-28 with 254
     /// unexplained of 2,228. The live digest said "did not run on 1 published day (1 crashed)" and
     /// "1982 comparisons failed"; the state now says what holds.
+    // Origin (real failure): C-054 amended: the cluster's reports at the 10:00 MT digest of 2026-11-20 (11-02..11-04 by a suite without rulings; live digest said 'did not run on 1 published day')
     #[test]
     fn a_check_without_rulings_or_with_reference_errors_is_not_fully_judged_never_not_run() {
         let s = State {

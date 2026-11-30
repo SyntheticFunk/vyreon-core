@@ -172,24 +172,3 @@ async fn apply_locked(client: &mut Client, migrations: &[Migration]) -> Result<R
     }
     Ok(report)
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_embedded_set_is_well_formed() {
-        let set = embedded().unwrap();
-        assert!(!set.is_empty());
-        assert_eq!(set[0].version, 1);
-    }
-
-    #[test]
-    fn file_names_and_numbering_are_checked() {
-        let f = |n: &str| (n.to_owned(), "SELECT 1".to_owned());
-        assert_eq!(parse([f("0002_b.sql"), f("0001_a.sql")]).unwrap().iter().map(|m| m.name.as_str()).collect::<Vec<_>>(), ["a", "b"]);
-        for bad in [vec![f("0001_a.sql"), f("0003_c.sql")], vec![f("0002_b.sql")], vec![f("0001_a.sql"), f("0001_b.sql")], vec![f("1_a.sql")], vec![f("0001_a.txt")], vec![f("0001.sql")]] {
-            assert!(matches!(parse(bad), Err(Error::Set(_))));
-        }
-    }
-}

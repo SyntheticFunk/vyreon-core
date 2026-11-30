@@ -54,6 +54,7 @@ async fn store(client: &Client, build: &str, day: &str, rows: &[(String, String,
     }
 }
 
+// Origin (real witness): the engine's eng-s9 PCR-UACT-I01 bodies of every asset on 2024-07-09, 2024-07-17 and 2024-09-18 on their own sessions (replay files start 13:53 ET on 2024-09-18: 8 of 26 bins) (C-117)
 #[tokio::test]
 #[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
 async fn a_late_starting_tape_day_is_said_and_its_assets_depart_from_their_record() {
@@ -102,6 +103,7 @@ async fn a_late_starting_tape_day_is_said_and_its_assets_depart_from_their_recor
     scratch.drop().await;
 }
 
+// Origin (real witness): the engine's real FAILED body AAPL CDD-FND01 2022-06-13 (CONTROL_FAILED, real capture of 2026-11-17) on its own session: an engine fault, never an absence (C-114)
 #[tokio::test]
 #[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
 async fn a_failed_control_is_an_engine_fault() {

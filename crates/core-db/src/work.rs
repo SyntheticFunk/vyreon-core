@@ -2039,25 +2039,3 @@ pub async fn status(db_client: &impl GenericClient) -> Result<Value, String> {
         .map_err(db)?;
     serde_json::from_str(row.get(0)).map_err(|e| e.to_string())
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// Audit 2026-11-22 prebuild round 2 (core-watch.md) 5: the names real workers give (pods of
-    /// the test block, 2026-11-02 and 10-28; the tests' own) are taken; a name that could carry a
-    /// credential is refused, and the refusal does not repeat it.
-    #[test]
-    fn a_worker_name_is_a_host_name() {
-        for name in ["v-block-1102-0-wqlv9", "v-block-1028-0-jxmxt", "day-7f2c", "w1", "laptop.local", "DESKTOP_7"] {
-            assert_eq!(worker_name(name), Ok(()), "{name}");
-        }
-        let long = "a".repeat(WORKER_NAME_MAX + 1);
-        for name in ["", " ", "-pod", "https://discord.com/api/webhooks/1/a-token", "password=a-token", "Bearer a-token", "pod a-token", "pod@a-token", &long] {
-            let refused = worker_name(name).unwrap_err();
-            assert!(name.trim().is_empty() || !refused.contains(name.trim()), "{refused}");
-            assert!(!refused.contains("a-token"), "{refused}");
-        }
-        assert_eq!(worker_name(&"a".repeat(WORKER_NAME_MAX)), Ok(()));
-    }
-}

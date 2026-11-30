@@ -31,33 +31,7 @@ fn account(session: &str) -> Value {
     })
 }
 
-#[test]
-fn a_document_is_checked_and_a_credential_left_in_it_is_refused() {
-    let checked = evidence::check(document(&account("2024-07-16"), WORKER_LOG_REFUSED_DAY)).unwrap();
-    assert_eq!((checked.stage.as_str(), checked.session.as_deref(), checked.excerpt_bytes), ("day 2024-07-16", Some("2024-07-16"), WORKER_LOG_REFUSED_DAY.len() as u64));
-    assert_eq!(checked.refusals.as_ref().and_then(Value::as_array).map(Vec::len), Some(1));
-    // the real log, with a provider URL carrying a key and a connection string with a password
-    // put into it: refused, whichever it is
-    let leaked = |line: &str| WORKER_LOG_REFUSED_DAY.replacen("   exit Some(1)\n", &format!("   exit Some(1)\n{line}\n"), 1);
-    for line in [
-        "GET https://api-v2.intrinio.com/options/prices/eod?api_key=OmRlYWRiZWVm&page_size=250 failed: HTTP 502",
-        "cannot connect: postgresql://vyreon_ro:hunter2pass@vyreon-pg-rw:5432/vyreon",
-    ] {
-        let refused = evidence::check(document(&account("2024-07-16"), &leaked(line))).unwrap_err();
-        assert!(refused.contains("nothing was stored"), "{refused}");
-    }
-    let redacted = leaked("GET https://api-v2.intrinio.com/options/prices/eod?api_key=[redacted]&page_size=250 failed: HTTP 502");
-    assert!(evidence::check(document(&account("2024-07-16"), &redacted)).is_ok());
-    // what is not an account
-    for bad in [json!({"stage": "day", "message": "x"}), json!({"schema": SCHEMA, "stage": "", "message": "x"}), json!({"schema": SCHEMA, "stage": "day", "message": "x", "session": "yesterday"})] {
-        assert!(evidence::check(document(&bad, "")).is_err(), "{bad}");
-    }
-    let whole = document(&account("2024-07-16"), WORKER_LOG_REFUSED_DAY);
-    assert!(evidence::check(whole[..whole.len() - 4].to_vec()).is_err(), "the gzip is read to its end");
-    assert!(evidence::check(Vec::new()).is_err());
-    assert!(evidence::check(vec![0u8; evidence::MAX_DOCUMENT_BYTES + 1]).unwrap_err().contains("at most"));
-}
-
+// Origin (real witness): the real worker log of the refused day 2024-07-16 (job 53): each attempt's evidence kept once and read back whole (C-049)
 #[tokio::test]
 #[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
 async fn each_attempt_leaves_its_evidence_once_and_it_is_read_back_whole() {

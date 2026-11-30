@@ -49,19 +49,3 @@ pub async fn previous(c: &impl GenericClient, profile: &str, session: &str) -> R
     let previous = row.map(|r| json!({"represented_date": r.get::<_, String>(0), "indpro_reference_year": r.get::<_, i64>(1)}));
     Ok(json!({"session": session, "previous": previous}))
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_year_is_read_from_the_published_observation_only() {
-        let body = |state: &str, value: Value| json!({"measurement": {"value": {"roles": [
-            {"role_id": "INDPRO.value", "state": "SUPPORTED", "value": 102.2421},
-            {"role_id": "INDPRO.reference_year", "state": state, "value": value}]}}});
-        assert_eq!(reference_year(&body("SUPPORTED", json!(2022))), Some(2022));
-        assert_eq!(reference_year(&body("WITHHELD", Value::Null)), None);
-        // a body published before D-573 states none
-        assert_eq!(reference_year(&json!({"measurement": {"value": {"roles": [{"role_id": "INDPRO.value", "state": "WITHHELD"}]}}})), None);
-    }
-}

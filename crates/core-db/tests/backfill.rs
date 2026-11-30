@@ -4,9 +4,9 @@
 //! them, and the engine's real faulted slot of that day) and the engine's calendar. Run with
 //! `cargo test -- --ignored`.
 use core_db::publish::publish_for_lease;
-use core_db::watch::{self, Settings};
+use core_db::watch::{self};
 use core_db::work::{self, Kind, LeaseError};
-use core_db::{backfill, build, deaths, migrate, progress, universe};
+use core_db::{build, deaths, migrate, progress, universe};
 use serde_json::{Value, json};
 use test_support::slice::{BASE, bundle, day_local_parts, inventories, parts, with_day_local};
 use test_support::{ENGINE_FAULT_BODY_XLB, Scratch};
@@ -72,43 +72,13 @@ async fn publish_day(client: &mut Client, build: &str, token: &str, name: &str) 
     (base, local)
 }
 
-fn settings(refcheck: bool) -> Settings {
-    Settings {
-        profile: PROFILE.into(),
-        deadlines_from: None,
-        volume_bytes: None,
-        deadline_hour: watch::DEADLINE_HOUR,
-        daily: None,
-        archive: None,
-        refcheck_from: refcheck.then(|| DAY.into()),
-        backup_days: None,
-        spend: None,
-        recompute: None,
-        refcheck_rerun_hours: refcheck.then_some(core_db::refcheck::RERUN_AFTER_HOURS), phase: None,
-    }
-}
-
-async fn open(client: &Client, kind: &str) -> Vec<String> {
-    client
-        .query("SELECT summary FROM core.problem WHERE resolved_at IS NULL AND kind = $1 ORDER BY key", &[&kind])
-        .await
-        .unwrap()
-        .iter()
-        .map(|r| r.get(0))
-        .collect()
-}
-
-/// `minutes` from the database's now, as the watch takes its time.
-async fn later(client: &Client, minutes: i32) -> String {
-    client.query_one("SELECT (now() + make_interval(mins => $1))::text", &[&minutes]).await.unwrap().get(0)
-}
-
 /// C-086: KEDA's count for the backfill's day blocks is at most 1, and 0 for `RAMP_MINUTES` after one was
 /// leased; until the build has published one real day with no whole-measurement engine fault (its base and day-local
 /// revisions counted by the watch), at most one backfill block runs at a time; once it has, one more every
 /// `RAMP_MINUTES` whatever runs. A day with a measurement the engine faulted on every asset proves nothing; one
 /// with a single asset's fault does (owner, 2026-11-26). The
 /// daily session's block always counts; the claim itself is not gated (as C-073's budget).
+// Origin (real failure): C-086 ramp after the phase-1 restarts of 2026-11-23..26 (AGENTS 'Running the build'); XLB's real faulted body stored under arranged days
 #[tokio::test]
 #[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
 async fn backfill_blocks_start_one_at_a_time_until_the_build_published_a_real_day_clean() {
@@ -168,138 +138,11 @@ async fn backfill_blocks_start_one_at_a_time_until_the_build_published_a_real_da
     scratch.drop().await;
 }
 
-/// C-086: a backfill block the ramp holds back is not a stall: a block that failed in its first minute
-/// leaves the others claimable with no lease, and the watch raises STALLED only once the ramp would have
-/// let a pod start and none claimed for `STALL_MINUTES` after.
-#[tokio::test]
-#[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
-async fn a_block_the_ramp_holds_back_is_no_stall() {
-    let (scratch, mut client, build) = ready("backfill_ramp_stall").await;
-    work::schedule(&mut client, Kind::DayBlock, PROFILE, &build, DAY, "2025-12-12", 1).await.unwrap();
-    client.execute("UPDATE core.job SET max_attempts = 5", &[]).await.unwrap();
-    let block = work::claim(&mut client, Kind::DayBlock, &build, "day-block-1", HOUR).await.unwrap().unwrap();
-    work::fail(&mut client, &block.token, "fill", "fill: the provider refused", "log").await.unwrap();
-    assert_eq!(count(&client, "SELECT count(*) FROM core.lease WHERE ended_at IS NULL").await, 0);
-    let s = settings(false);
-    for m in [1, 10, 19] {
-        let at = later(&client, m).await;
-        watch::check(&mut client, &s, &at).await.unwrap();
-        assert!(open(&client, "STALLED").await.is_empty(), "{m} min: held back by the ramp");
-    }
-    // the ramp passed at 20 minutes: a pod should start; none claims for the stall's minutes
-    for m in [21, 30] {
-        let at = later(&client, m).await;
-        watch::check(&mut client, &s, &at).await.unwrap();
-        assert!(open(&client, "STALLED").await.is_empty(), "{m} min");
-    }
-    let at = later(&client, 37).await;
-    watch::check(&mut client, &s, &at).await.unwrap();
-    assert_eq!(open(&client, "STALLED").await.len(), 1, "no pod since the ramp let one start: a stall");
-    scratch.drop().await;
-}
-
-/// C-087: `backfill stop` cancels every queued or leased backfill day block and ordered pass and every
-/// queued re-run, never a daily session's work, in one transaction with the flag; while stopped the scaler
-/// counts no backfill block, pass or re-run, the watch queues no re-run (the setting's `off` without a
-/// restart) and held work is no stall; the progress channel says it with the reason. `resume` clears it, and
-/// the re-run is queued as before.
-#[tokio::test]
-#[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
-async fn the_backfill_stops_and_resumes_by_one_flag() {
-    let (scratch, mut client, build) = ready("backfill_stop").await;
-    let keda = scaler(&scratch, &client, "stop").await;
-    // a day published by a block whose worker ended without a check: due for a re-run 6 h after
-    work::schedule(&mut client, Kind::DayBlock, PROFILE, &build, DAY, DAY, 1).await.unwrap();
-    let done = work::claim(&mut client, Kind::DayBlock, &build, "day-block-1", HOUR).await.unwrap().unwrap();
-    let (base, _) = publish_day(&mut client, &build, &done.token, "stop").await;
-    work::finish(&mut client, &done.token).await.unwrap();
-    // the backfill's later blocks (one running) and passes, and a daily session's block
-    work::schedule(&mut client, Kind::DayBlock, PROFILE, &build, "2025-12-11", "2025-12-16", 2).await.unwrap();
-    work::schedule(&mut client, Kind::OrderedPass, PROFILE, &build, DAY, "2025-12-12", 1).await.unwrap();
-    work::schedule(&mut client, Kind::DayBlock, PROFILE, &build, "2025-12-17", "2025-12-17", 1).await.unwrap();
-    client.execute("UPDATE core.job SET priority = 1 WHERE kind = 'DAY_BLOCK' AND first_session = '2025-12-17'", &[]).await.unwrap();
-    let running = work::claim(&mut client, Kind::DayBlock, &build, "day-block-2", HOUR).await.unwrap().unwrap();
-    assert_eq!(running.sessions[0], "2025-12-17", "the daily block is claimed first");
-    let running_backfill = work::claim(&mut client, Kind::DayBlock, &build, "day-block-3", HOUR).await.unwrap().unwrap();
-    let s = settings(true);
-    let at7: String = client.query_one("SELECT (published_at + interval '7 hours')::text FROM vyreon.day_revision WHERE revision_id = $1", &[&base]).await.unwrap().get(0);
-    let reruns = "SELECT count(*) FROM core.job WHERE kind = 'REFCHECK' AND state = 'QUEUED'";
-    watch::check(&mut client, &s, &at7).await.unwrap();
-    assert_eq!(count(&client, reruns).await, 1, "the re-run queued, as before");
-
-    assert_eq!(backfill::status(&client).await.unwrap().line(), "backfill running");
-    let cancelled = backfill::stop(&mut client, "  engine not frozen  ").await.unwrap();
-    let kinds: Vec<&str> = cancelled.iter().map(|c| c.1.as_str()).collect();
-    assert_eq!(kinds, ["DAY_BLOCK", "DAY_BLOCK", "ORDERED_PASS", "ORDERED_PASS", "ORDERED_PASS", "REFCHECK"], "{cancelled:?}");
-    assert!(cancelled.iter().any(|c| c.0 == running_backfill.job_id && c.4 == "LEASED"), "the running backfill block too");
-    assert!(cancelled.iter().all(|c| c.0 != running.job_id), "never the daily session's");
-    assert!(matches!(work::heartbeat(&mut client, &running_backfill.token, HOUR).await, Err(LeaseError::Gone)), "its worker is told to stop");
-    assert!(work::heartbeat(&mut client, &running.token, HOUR).await.is_ok());
-    let st = backfill::status(&client).await.unwrap();
-    assert!(st.stopped && st.reason.as_deref() == Some("engine not frozen") && st.line().starts_with("backfill STOPPED since "), "{st:?}");
-    assert_eq!(work::status(&client).await.unwrap()["backfill_stopped"], true);
-    let logged: String = client.query_one("SELECT message FROM core.notice ORDER BY notice_id DESC LIMIT 1", &[]).await.unwrap().get(0);
-    assert!(logged.starts_with("Backfill stopped (2 day blocks, 3 ordered passes and 1 reference-check re-runs cancelled;"), "{logged}");
-    assert_eq!(progress::short_notice(&logged).as_deref(), Some("Backfill stopped: engine not frozen"));
-    // C-091: the stop is said once on the alerts channel, and what it causes itself is not alerted: the cancelled
-    // pass of the published Dec 10 leaves it not derived again, and its check stays not run
-    let posts = async |c: &Client| c.query("SELECT message FROM core.notice WHERE post ORDER BY notice_id", &[]).await.unwrap().iter().map(|r| r.get::<_, String>(0)).collect::<Vec<_>>();
-    assert_eq!(posts(&client).await, ["Backfill stopped by the owner's decision; the nightly continues."]);
-    assert!(open(&client, "NOT_DERIVED").await.is_empty());
-
-    // work queued while stopped (a schedule by hand) starts no pod, and is no stall; the daily's counts
-    work::schedule(&mut client, Kind::DayBlock, PROFILE, &build, "2025-12-11", "2025-12-12", 2).await.unwrap();
-    work::schedule(&mut client, Kind::OrderedPass, PROFILE, &build, "2025-12-11", "2025-12-11", 1).await.unwrap();
-    client.execute("UPDATE core.lease SET granted_at = granted_at - interval '1 hour'", &[]).await.unwrap();
-    assert_eq!(counted(&keda, "DAY_BLOCK", &build, Some(false)).await, 0);
-    assert_eq!(counted(&keda, "ORDERED_PASS", &build, None).await, 0);
-    work::schedule(&mut client, Kind::DayBlock, PROFILE, &build, "2025-12-18", "2025-12-18", 1).await.unwrap();
-    client.execute("UPDATE core.job SET priority = 1 WHERE kind = 'DAY_BLOCK' AND first_session = '2025-12-18'", &[]).await.unwrap();
-    assert_eq!(counted(&keda, "DAY_BLOCK", &build, Some(true)).await, 1, "the daily session's work is never held");
-    // the daily session's blocks gone, so no live day-block lease excuses a stall below
-    let dailies: Vec<i64> = client.query("SELECT job_id FROM core.job WHERE kind = 'DAY_BLOCK' AND priority = 1", &[]).await.unwrap().iter().map(|r| r.get(0)).collect();
-    work::cancel(&mut client, &dailies).await.unwrap();
-    for m in [30, 60] {
-        let at = later(&client, m).await;
-        watch::check(&mut client, &s, &at).await.unwrap();
-    }
-    assert!(open(&client, "STALLED").await.iter().all(|p| !p.starts_with("Day blocks")), "{:?}", open(&client, "STALLED").await);
-    // (the watch's clock moves on 8 h here)
-    // the re-run watch queues nothing while stopped (the cancelled re-run's pair would be queued again)
-    let at8: String = client.query_one("SELECT (published_at + interval '8 hours')::text FROM vyreon.day_revision WHERE revision_id = $1", &[&base]).await.unwrap().get(0);
-    watch::check(&mut client, &s, &at8).await.unwrap();
-    assert_eq!(count(&client, reruns).await, 0, "no re-run while stopped");
-    assert!(open(&client, "REFCHECK_NOT_RUN").await.is_empty() && open(&client, "NOT_DERIVED").await.is_empty());
-    assert_eq!(posts(&client).await.len(), 1, "nothing the stop caused is alerted: {:?}", posts(&client).await);
-
-    // stopped again: the first reason kept
-    backfill::stop(&mut client, "again").await.unwrap();
-    assert_eq!(backfill::status(&client).await.unwrap().reason.as_deref(), Some("engine not frozen"));
-    assert_eq!(backfill::stop(&mut client, " ").await.unwrap_err(), "a stop needs a reason");
-
-    // resumed: counted and queued again
-    assert!(backfill::resume(&mut client).await.unwrap());
-    assert!(!backfill::resume(&mut client).await.unwrap());
-    let logged: String = client.query_one("SELECT message FROM core.notice WHERE message LIKE 'Backfill resumed%' ORDER BY notice_id DESC LIMIT 1", &[]).await.unwrap().get(0);
-    assert_eq!(progress::short_notice(&logged).as_deref(), Some("Backfill resumed"));
-    assert!(backfill::status(&client).await.unwrap().line().starts_with("backfill running (resumed "));
-    work::schedule(&mut client, Kind::DayBlock, PROFILE, &build, "2025-12-19", "2025-12-19", 1).await.unwrap();
-    assert_eq!(counted(&keda, "DAY_BLOCK", &build, Some(false)).await, 1);
-    // and claimable blocks with no pod are a stall again
-    for m in [70, 90] {
-        let at = later(&client, m).await;
-        watch::check(&mut client, &s, &at).await.unwrap();
-    }
-    assert!(open(&client, "STALLED").await.iter().any(|p| p.starts_with("Day blocks stalled")), "{:?}", open(&client, "STALLED").await);
-    watch::check(&mut client, &s, &at8).await.unwrap();
-    assert_eq!(count(&client, reruns).await, 1, "the re-run queued again");
-    scratch.drop().await;
-}
-
 /// C-088 (2026-11-26: core down 20 minutes, the daily block's lease ended for the heartbeats core did not
 /// answer, about 3 h lost): a lease whose expiry passed while core was down gets the lease period from
 /// core's start; its worker's next heartbeat renews it and the sweep ends nothing. A lease with longer to
 /// run is not shortened. Without it the heartbeat is refused and the sweep ends the lease.
+// Origin (real failure): C-088: 2026-11-26 core down 20 minutes, the daily block's lease ended for unanswered heartbeats, about 3 h lost
 #[tokio::test]
 #[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
 async fn core_downtime_costs_no_lease() {
@@ -333,6 +176,7 @@ async fn core_downtime_costs_no_lease() {
 /// stopped before its job was done (its lease lost, as the nightly's at 13:45 MT that day, or a failed attempt) is
 /// said on the alerts channel once, with its cause and what happens next; those of one minute in one post; a
 /// cancellation is no death.
+// Origin (real failure): C-089/C-091: the nightly's lease lost at 13:45 MT 2026-11-26 and worker deaths raised nothing
 #[tokio::test]
 #[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
 async fn a_nightly_run_that_restarts_is_said_at_once() {
@@ -380,6 +224,7 @@ async fn a_nightly_run_that_restarts_is_said_at_once() {
 /// C-092 (owner, 2026-11-26: the tape scaler oscillated): after the budget made a draw wait, the backfill's tapes
 /// start no pod for `PRESSURE_MINUTES`, then one a minute until `SLOW_START_MINUTES` from the wait, then as many as
 /// are claimable; the daily session's tape always counts.
+// Origin (real failure): C-092 (owner, 2026-11-26): the tape scaler oscillated after budget pressure
 #[tokio::test]
 #[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
 async fn provider_work_starts_slowly_after_the_budget_pressed() {

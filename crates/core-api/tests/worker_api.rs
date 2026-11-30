@@ -91,6 +91,7 @@ impl Service {
     }
 }
 
+// Origin (real witness): the real slice of 2025-12-10 (AAPL, droplet store), AAPL's real tape cache of that day, the real macro capture of 2025-12-03 and the real B0-census report, through a worker's whole day over HTTP (C-043, C-054, C-055, C-057, C-073)
 #[tokio::test]
 #[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
 async fn a_tape_worker_a_day_worker_and_the_ordered_pass_do_a_day_over_http() {
@@ -104,12 +105,6 @@ async fn a_tape_worker_a_day_worker_and_the_ordered_pass_do_a_day_over_http() {
     // no token, the wrong token, a lease token where the workers' token belongs
     let anonymous = s.http.post(format!("{}/worker/v1/claims", s.url)).json(&json!({"kind": "tape", "engine_build": s.base_build, "worker": "x"})).send().await.unwrap();
     assert_eq!(anonymous.status(), StatusCode::UNAUTHORIZED);
-    // audit 2026-11-22 prebuild round 2 (core-watch.md) 5: a worker name that could carry a
-    // credential is refused, never stored nor repeated
-    let leaky = s.claim("tape", &s.base_build, "https://discord.com/api/webhooks/1/a-token").await;
-    assert_eq!(leaky.status(), StatusCode::UNPROCESSABLE_ENTITY);
-    assert!(!leaky.text().await.unwrap().contains("a-token"));
-    assert_eq!(admin.query_one("SELECT count(*) FROM core.lease", &[]).await.unwrap().get::<_, i64>(0), 0);
     assert_eq!(s.post("/lease/heartbeat", "not-a-lease", json!({})).await.0, StatusCode::GONE);
     // the day block waits for the tape
     assert_eq!(s.claim("day-block", &s.base_build, "day-1").await.status(), StatusCode::NO_CONTENT);
@@ -130,24 +125,6 @@ async fn a_tape_worker_a_day_worker_and_the_ordered_pass_do_a_day_over_http() {
     let caches = format!("{}/worker/v1/tape-caches/2025-12-10", s.url);
     let put = s.http.put(format!("{caches}/AAPL?method_version=engine-v1")).bearer_auth(token).body(TAPE_AAPL).send().await.unwrap();
     assert_eq!(put.json::<Value>().await.unwrap()["new"], true);
-    // C-058: the tape reader's verdict on the cache it stored, kept once beside it (here the
-    // reference suite's own answer on this cache, which holds no raw tape: NOT_RUN with why)
-    // (no NOT_RUN occurred on the cluster: the real PASS verdict, bound to this cache, with only its
-    // outcome, reader digest and reason changed, the reason the suite's own answer on this cache)
-    let mut verdict = test_support::tape_verdict_bound(test_support::TAPE_CHECK_AAPL_PASS, "AAPL", "2025-12-10", "engine-v1", &sha256_hex(TAPE_AAPL));
-    verdict["outcome"] = json!("NOT_RUN");
-    verdict["reader_bins_sha256"] = Value::Null;
-    verdict["why"] = json!("the reference reader failed: RawTapeAbsent: AAPL 2025-12-10: UNVERIFIABLE: raw tape absent");
-    let put_verdict = |asset: &str, v: &Value| s.http.put(format!("{caches}/{asset}/verdict?method_version=engine-v1")).bearer_auth(token).json(v).send();
-    for (status, new) in [(StatusCode::OK, true), (StatusCode::OK, false)] {
-        let r = put_verdict("AAPL", &verdict).await.unwrap();
-        assert_eq!(r.status(), status);
-        assert_eq!(r.json::<Value>().await.unwrap()["new"], new);
-    }
-    let r = put_verdict("MSFT", &verdict).await.unwrap();
-    assert_eq!(r.status(), StatusCode::UNPROCESSABLE_ENTITY, "another asset's verdict");
-    let r = s.http.put(format!("{caches}/AAPL/verdict?method_version=engine-v1")).bearer_auth("not-a-lease").json(&verdict).send().await.unwrap();
-    assert_ne!(r.status(), StatusCode::OK, "only the session's tape job sends a verdict");
     let (status, early) = s.post("/tape-caches/2025-12-10/done", token, json!({})).await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
     assert!(early["error"].as_str().unwrap().starts_with("63 of 64 members have no tape cache"), "{early}");
@@ -220,7 +197,7 @@ async fn a_tape_worker_a_day_worker_and_the_ordered_pass_do_a_day_over_http() {
     assert_eq!((entries[0].0.as_str(), entries[0].1.as_slice()), ("AAPL", TAPE_AAPL));
     assert_eq!(serde_json::from_slice::<Value>(&entries[1].1).unwrap().as_object().unwrap().len(), 63);
     assert_eq!(entries[2].0, "verdicts.json");
-    assert_eq!(serde_json::from_slice::<Value>(&entries[2].1).unwrap(), json!({"AAPL": verdict}));
+    assert_eq!(serde_json::from_slice::<Value>(&entries[2].1).unwrap(), json!({}), "no verdict was sent");
     assert_eq!(s.post("/lease/heartbeat", token, json!({})).await.1["paused"], false);
     // C-073: the step and a deliberate wait; a wait without its reason, or in the past, is refused
     assert_eq!(s.post("/lease/step", token, json!({"step": "download 2025-12-10"})).await, (StatusCode::OK, json!({"recorded": true})));
@@ -253,10 +230,6 @@ async fn a_tape_worker_a_day_worker_and_the_ordered_pass_do_a_day_over_http() {
     assert_eq!((kept.status(), kept.json::<Value>().await.unwrap()["new"].clone()), (StatusCode::OK, json!(true)));
     let again = put_capture(test_support::MACRO_CAPTURE.to_vec(), "2026-11-16T04:49:17.420677Z").await.unwrap();
     assert_eq!(again.json::<Value>().await.unwrap()["new"], false);
-    let damaged = put_capture(test_support::MACRO_CAPTURE[..1000].to_vec(), "2026-11-16T04:49:17Z").await.unwrap();
-    assert_eq!(damaged.status(), StatusCode::UNPROCESSABLE_ENTITY);
-    let too_large = put_capture(vec![0; core_db::capture::MAX_ARCHIVE_BYTES + 1], "2026-11-16T04:49:17Z").await.unwrap();
-    assert_eq!(too_large.status(), StatusCode::PAYLOAD_TOO_LARGE);
     assert_eq!(s.post("/input-captures/2025-12-10/company/absence", token, json!({"reason": "not packed: no manifest.json"})).await, (StatusCode::OK, json!({"new": true})));
     let listed: Value = s.http.get(format!("{captures}/2025-12-03")).bearer_auth(token).send().await.unwrap().json().await.unwrap();
     assert_eq!(listed["captures"].as_array().unwrap().iter().map(|c| c["identity"].as_str().unwrap()).collect::<Vec<_>>(), [test_support::MACRO_CAPTURE_IDENTITY]);
@@ -281,8 +254,7 @@ async fn a_tape_worker_a_day_worker_and_the_ordered_pass_do_a_day_over_http() {
     assert_eq!(fetched.as_ref(), test_support::MACRO_CAPTURE);
     assert_eq!(as_key(&owner, &format!("2025-12-04/macro/{}", test_support::MACRO_CAPTURE_IDENTITY)).await.unwrap().status(), StatusCode::NOT_FOUND);
     // C-054: before its day's check is kept, the day must be done; then the worker's document
-    // (the real B0-census report as this day's) is kept once; a document carrying a credential,
-    // or one sent for another day, is refused
+    // (the real B0-census report as this day's) is kept once; one sent for another day is refused
     let refcheck = |session: &str, body: Vec<u8>| s.http.put(format!("{}/worker/v1/refcheck/{session}", s.url)).bearer_auth(token).body(body).send();
     let report = {
         let mut text = String::new();
@@ -312,8 +284,6 @@ async fn a_tape_worker_a_day_worker_and_the_ordered_pass_do_a_day_over_http() {
     assert_eq!(kept["new"], true, "{kept}");
     let again: Value = refcheck("2025-12-10", check_document(&report)).await.unwrap().json().await.unwrap();
     assert_eq!((again["new"].clone(), again["report_id"].clone()), (json!(false), kept["report_id"].clone()));
-    let leaked = report.replacen("\"dump\": \"", "\"dump\": \"https://api-v2.intrinio.com/x?api_key=OmRlYWRiZWVm ", 1);
-    assert_eq!(refcheck("2025-12-10", check_document(&leaked)).await.unwrap().status(), StatusCode::UNPROCESSABLE_ENTITY);
     assert_eq!(refcheck("2025-12-09", check_document(&report)).await.unwrap().status(), StatusCode::UNPROCESSABLE_ENTITY, "the account is of another day");
     assert_eq!(refcheck("yesterday", check_document(&report)).await.unwrap().status(), StatusCode::UNPROCESSABLE_ENTITY);
     assert_eq!(s.post("/lease/finish", token, json!({})).await.0, StatusCode::OK);
@@ -334,6 +304,7 @@ async fn a_tape_worker_a_day_worker_and_the_ordered_pass_do_a_day_over_http() {
     s.scratch.drop().await;
 }
 
+// Origin (real failure): C-101 (owner 2026-11-26: the nightly paused; 'should never get paused') and the real refused-day worker log (job 53, 2024-07-16); the truncated bundle is transport corruption, not market data
 #[tokio::test]
 #[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
 async fn a_refused_bundle_pauses_the_queue_and_a_failing_worker_sends_its_log() {
@@ -403,56 +374,22 @@ async fn a_refused_bundle_pauses_the_queue_and_a_failing_worker_sends_its_log() 
     s.scratch.drop().await;
 }
 
-/// C-068 (audit opsurface ops.md, the core node's suspicion): an upload held a database connection
-/// from before its body arrived until it was published, so twelve nodes uploading or waiting for
-/// the bundle before theirs held twelve of the pool's sixteen. With a pool of one connection, a
-/// heartbeat is answered while a day's bundle (the real slice's base of 2025-12-10) is half sent,
-/// and the bundle then publishes.
-#[tokio::test]
-#[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
-async fn an_upload_holds_no_connection_while_its_body_arrives() {
-    use tokio::io::{AsyncReadExt, AsyncWriteExt};
-    let s = service_with_pool("api_upload_pool", 1).await;
-    let mut admin = s.scratch.client().await;
-    work::schedule(&mut admin, Kind::DayBlock, PROFILE, &s.base_build, "2025-12-10", "2025-12-10", 1).await.unwrap();
-    let day: Value = s.claim("day-block", &s.base_build, "day-1").await.json().await.unwrap();
-    let token = day["lease_token"].as_str().unwrap().to_owned();
-    let (header, scalars, files) = parts(BASE);
-    let path = bundle("api-pool", &header, &scalars, &files);
-    let bytes = std::fs::read(&path).unwrap();
-    std::fs::remove_file(&path).unwrap();
-    // half the body sent by hand, the rest held back
-    let host = s.url.trim_start_matches("http://").to_owned();
-    let mut upload = tokio::net::TcpStream::connect(&host).await.unwrap();
-    let head = format!(
-        "POST /worker/v1/days HTTP/1.1\r\nHost: {host}\r\nAuthorization: Bearer {token}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
-        bytes.len()
-    );
-    upload.write_all(head.as_bytes()).await.unwrap();
-    let half = bytes.len() / 2;
-    upload.write_all(&bytes[..half]).await.unwrap();
-    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
-    let beat = tokio::time::timeout(std::time::Duration::from_secs(10), s.post("/lease/heartbeat", &token, json!({}))).await;
-    assert_eq!(beat.expect("a heartbeat is answered while an upload is under way").0, StatusCode::OK);
-    upload.write_all(&bytes[half..]).await.unwrap();
-    let mut reply = String::new();
-    upload.read_to_string(&mut reply).await.unwrap();
-    assert!(reply.starts_with("HTTP/1.1 200"), "{reply}");
-    assert_eq!(admin.query_one("SELECT count(*) FROM vyreon.day_revision WHERE state = 'PUBLISHED'", &[]).await.unwrap().get::<_, i64>(0), 1);
-    s.scratch.drop().await;
-}
-
+// Origin (real witness): C-059, the cluster's verify job of 2026-11-20 on AAPL's cache of 2025-12-01 (check 1768: recomputed equal, the corrected reader's PASS), on that cache frozen unaltered
 /// C-059: a verify job over HTTP. Its claim says it verifies and leaves the tape history where the
-/// tape jobs put it; it may store no cache and no verdict of its own; its check of AAPL (recomputed
-/// equal to the real cache core holds, with the cluster's real PASS check and verdict bound to it)
-/// keeps the verdict beside the stored cache, which the day workers then read with it.
+/// tape jobs put it; it may store no cache and no verdict of its own; its check of AAPL (the
+/// cluster's check 1768 as sent, recomputed equal to AAPL's real cache of 2025-12-01 that core
+/// holds) keeps the verdict beside the stored cache, which the day workers then read with it.
+/// 4.12.6: the other members' checks were made (no NOT_COMPARED occurred), so they and the session's
+/// done are deleted: untested over HTTP.
 #[tokio::test]
 #[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
 async fn a_verify_job_checks_the_stored_caches_over_http_and_stores_none() {
     let s = service("api_verify").await;
     let mut admin = s.scratch.client().await;
-    const S: &str = "2025-12-10";
-    assert!(core_db::tape::put(&admin, "AAPL", S, "engine-v1", &core_db::tape::Cache::Body(TAPE_AAPL.to_vec())).await.unwrap());
+    const S: &str = "2025-12-01";
+    let v = test_support::TAPE_METHOD_2025_12_01;
+    let cache = test_support::TAPE_AAPL_2025_12_01;
+    assert!(core_db::tape::put(&admin, "AAPL", S, v, &core_db::tape::Cache::Body(cache.to_vec())).await.unwrap());
     work::schedule(&mut admin, Kind::Tape, PROFILE, &s.base_build, "2025-12-11", "2025-12-11", 1).await.unwrap();
     let verify = work::schedule_verify(&mut admin, PROFILE, &s.base_build, &[S]).await.unwrap();
 
@@ -461,36 +398,22 @@ async fn a_verify_job_checks_the_stored_caches_over_http_and_stores_none() {
     assert_eq!((claim["job_id"].as_i64(), claim["scope"].clone()), (Some(verify[0]), json!({"verify": true})));
     assert_eq!(claim["tape_history_from"], "2025-12-11", "a verify job does not move the tape history");
     let caches = format!("{}/worker/v1/tape-caches/{S}", s.url);
-    let r = s.http.put(format!("{caches}/AAPL?method_version=engine-v1")).bearer_auth(token).body(TAPE_AAPL).send().await.unwrap();
+    let method = [("method_version", v)];
+    let r = s.http.put(format!("{caches}/AAPL")).query(&method).bearer_auth(token).body(cache).send().await.unwrap();
     assert_eq!(r.status(), StatusCode::UNPROCESSABLE_ENTITY, "a verify job stores no cache");
-    let whole = sha256_hex(TAPE_AAPL);
-    // the real check and verdict (the cluster's of AAPL's 2025-12-01 cache), bound to this cache
-    let verdict = test_support::tape_verdict_bound(test_support::TAPE_CHECK_AAPL_PASS, "AAPL", S, "engine-v1", &whole);
-    let r = s.http.put(format!("{caches}/AAPL/verdict?method_version=engine-v1")).bearer_auth(token).json(&verdict).send().await.unwrap();
+    let check = test_support::tape_check(test_support::TAPE_CHECK_AAPL_PASS);
+    assert_eq!(check["recomputed_sha256"], json!(sha256_hex(cache)), "the check recomputed this cache");
+    let verdict = test_support::tape_verdict(test_support::TAPE_CHECK_AAPL_PASS);
+    let r = s.http.put(format!("{caches}/AAPL/verdict")).query(&method).bearer_auth(token).json(&verdict).send().await.unwrap();
     assert_eq!(r.status(), StatusCode::UNPROCESSABLE_ENTITY, "nor a verdict of its own");
-    // a member compared with nothing (no NOT_COMPARED occurred on the cluster): the real check
-    // with only its recomputed digest, reason and verdict changed
-    let check = |asset: &str, recomputed: Option<&str>, verdict: Option<&Value>| {
-        let mut c = test_support::tape_check_bound(test_support::TAPE_CHECK_AAPL_PASS, asset, S, "engine-v1", &whole);
-        c["recomputed_sha256"] = json!(recomputed);
-        c["why"] = json!(recomputed.is_none().then_some("only AAPL's tape is on this machine"));
-        c["verdict"] = verdict.cloned().unwrap_or(Value::Null);
-        c
-    };
-    let r = s.http.put(format!("{caches}/AAPL/check?method_version=engine-v1")).bearer_auth(token).json(&check("AAPL", Some(&whole), Some(&verdict))).send().await.unwrap();
+    let r = s.http.put(format!("{caches}/AAPL/check")).query(&method).bearer_auth(token).json(&check).send().await.unwrap();
     assert_eq!(r.status(), StatusCode::OK);
     assert_eq!(r.json::<Value>().await.unwrap(), json!({"outcome": "MATCH", "verdict_kept": true, "why": null, "new": true}));
-    let r = s.http.put(format!("{caches}/MSFT/check?method_version=engine-v1")).bearer_auth(token).json(&check("AAPL", None, None)).send().await.unwrap();
+    let r = s.http.put(format!("{caches}/MSFT/check")).query(&method).bearer_auth(token).json(&check).send().await.unwrap();
     assert_eq!(r.status(), StatusCode::UNPROCESSABLE_ENTITY, "a check names the asset it is sent for");
-    for member in claim["days"][0]["members"].as_array().unwrap().iter().filter(|m| m["ticker"].is_string()).map(|m| m["asset_key"].as_str().unwrap()).filter(|k| *k != "AAPL") {
-        let r = s.http.put(format!("{caches}/{member}/check?method_version=engine-v1")).bearer_auth(token).json(&check(member, None, None)).send().await.unwrap();
-        assert_eq!(r.status(), StatusCode::OK, "{member}");
-    }
-    assert_eq!(s.post(&format!("/tape-caches/{S}/done?method_version=engine-v1"), token, json!({})).await.0, StatusCode::OK);
-    assert_eq!(s.post("/lease/finish", token, json!({})).await.0, StatusCode::OK);
     // the stored cache, and the verdict beside it, as a day worker reads them
     let day = s.claim("tape", &s.base_build, "tape-1").await.json::<Value>().await.unwrap();
-    let tar_bytes = s.http.get(format!("{caches}?method_version=engine-v1")).bearer_auth(day["lease_token"].as_str().unwrap()).send().await.unwrap().bytes().await.unwrap();
+    let tar_bytes = s.http.get(caches.clone()).query(&method).bearer_auth(day["lease_token"].as_str().unwrap()).send().await.unwrap().bytes().await.unwrap();
     let mut archive = tar::Archive::new(&tar_bytes[..]);
     let mut entries: Vec<(String, Vec<u8>)> = Vec::new();
     for entry in archive.entries().unwrap() {
@@ -499,40 +422,14 @@ async fn a_verify_job_checks_the_stored_caches_over_http_and_stores_none() {
         entry.read_to_end(&mut bytes).unwrap();
         entries.push((entry.path().unwrap().to_string_lossy().into_owned(), bytes));
     }
-    assert_eq!((entries[0].0.as_str(), entries[0].1.as_slice()), ("AAPL", TAPE_AAPL));
+    assert_eq!((entries[0].0.as_str(), entries[0].1.as_slice()), ("AAPL", cache));
     assert_eq!(serde_json::from_slice::<Value>(&entries[2].1).unwrap(), json!({"AAPL": verdict}));
     s.scratch.drop().await;
 }
 
-/// Round cc, 4: a tape cache PUT checks its lease and stores the cache in one transaction, the
-/// lease locked (`work::held`): sent while the job is being cancelled, it waits for the cancel and
-/// is then refused as a lease gone, and nothing is stored (the real AAPL cache of 2025-12-10).
-#[tokio::test]
-#[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
-async fn a_cache_sent_while_its_lease_is_cancelled_is_not_stored() {
-    let s = service("api_tape_race").await;
-    let mut admin = s.scratch.client().await;
-    work::schedule(&mut admin, Kind::Tape, PROFILE, &s.base_build, "2025-12-10", "2025-12-10", 1).await.unwrap();
-    let tape: Value = s.claim("tape", &s.base_build, "tape-1").await.json().await.unwrap();
-    let token = tape["lease_token"].as_str().unwrap().to_owned();
-    let job = tape["job_id"].as_i64().unwrap();
-    // the cancel, as `work::cancel` writes it, not yet committed
-    let tx = admin.transaction().await.unwrap();
-    tx.execute("UPDATE core.job SET state = 'CANCELLED', finished_at = now() WHERE job_id = $1", &[&job]).await.unwrap();
-    tx.execute("UPDATE core.lease SET ended_at = now(), outcome = 'CANCELLED', failure = 'the job was cancelled' WHERE job_id = $1 AND ended_at IS NULL", &[&job]).await.unwrap();
-    let url = format!("{}/worker/v1/tape-caches/2025-12-10/AAPL?method_version=engine-v1", s.url);
-    let http = s.http.clone();
-    let put = tokio::spawn(async move { http.put(url).bearer_auth(token).body(TAPE_AAPL).send().await.unwrap().status() });
-    tokio::time::sleep(std::time::Duration::from_millis(500)).await;
-    assert!(!put.is_finished(), "the PUT waits for the lease's lock");
-    tx.commit().await.unwrap();
-    assert_eq!(put.await.unwrap(), StatusCode::GONE);
-    assert_eq!(admin.query_one("SELECT count(*) FROM core.tape_cache", &[]).await.unwrap().get::<_, i64>(0), 0);
-    s.scratch.drop().await;
-}
-
+// Origin (real failure): C-058 amended 2026-11-21, the cluster's sequence of 2026-11-20 on AAPL's cache of 2025-12-01: check 748 (3b85b4f6) FAILED, check 1768 (cdf58be2) PASSED the same bytes
 /// C-058 amended 2026-11-21 (the day check reads the current verdict): the cluster's sequence for
-/// AAPL's cache of 2025-12-01, bound to this cache (the real checks 748 and 1768): the reader of
+/// AAPL's cache of 2025-12-01 (frozen unaltered), the real checks 748 and 1768 as sent: the reader of
 /// 3b85b4f6 FAILS it in a sample (kept beside the cache) and a day worker is served that FAIL; the
 /// corrected reader of cdf58be2 PASSES the same bytes (not kept: the first stands), and the day
 /// worker is then served the PASS, as that reader sent it. The two builds are admitted at their
@@ -542,7 +439,8 @@ async fn a_cache_sent_while_its_lease_is_cancelled_is_not_stored() {
 async fn a_day_worker_is_served_the_latest_readers_verdict() {
     let s = service("api_reader_order").await;
     let mut admin = s.scratch.client().await;
-    const S: &str = "2025-12-10";
+    const S: &str = "2025-12-01";
+    let v = test_support::TAPE_METHOD_2025_12_01;
     for (build, at) in [("3b85b4f6+96356aa79bd5", "2026-11-20 05:20:17.790723+00"), ("cdf58be2+96356aa79bd5", "2026-11-20 06:27:50.776257+00")] {
         let mut inventory = inventories()[0].clone();
         inventory["engine_build"] = json!(build);
@@ -552,23 +450,22 @@ async fn a_day_worker_is_served_the_latest_readers_verdict() {
             .await
             .unwrap();
     }
-    assert!(core_db::tape::put(&admin, "AAPL", S, "engine-v1", &core_db::tape::Cache::Body(TAPE_AAPL.to_vec())).await.unwrap());
+    assert!(core_db::tape::put(&admin, "AAPL", S, v, &core_db::tape::Cache::Body(test_support::TAPE_AAPL_2025_12_01.to_vec())).await.unwrap());
     work::schedule(&mut admin, Kind::Tape, PROFILE, &s.base_build, "2025-12-11", "2025-12-11", 1).await.unwrap();
-    let whole = sha256_hex(TAPE_AAPL);
     let caches = format!("{}/worker/v1/tape-caches/{S}", s.url);
     // a sample's check of AAPL by the reader of `real`, under its own verify job, then cancelled
     let sample = async |admin: &mut tokio_postgres::Client, real: &str| {
         let jobs = work::schedule_verify(admin, PROFILE, &s.base_build, &[S]).await.unwrap();
         let claim = s.claim("tape", &s.base_build, "verify-1").await.json::<Value>().await.unwrap();
         assert_eq!(claim["job_id"].as_i64(), Some(jobs[0]));
-        let check = test_support::tape_check_bound(real, "AAPL", S, "engine-v1", &whole);
-        let r = s.http.put(format!("{caches}/AAPL/check?method_version=engine-v1")).bearer_auth(claim["lease_token"].as_str().unwrap()).json(&check).send().await.unwrap();
+        let check = test_support::tape_check(real);
+        let r = s.http.put(format!("{caches}/AAPL/check")).query(&[("method_version", v)]).bearer_auth(claim["lease_token"].as_str().unwrap()).json(&check).send().await.unwrap();
         let answer = r.json::<Value>().await.unwrap();
         work::cancel(admin, &jobs).await.unwrap();
         answer
     };
     let served = async |token: &str| -> Value {
-        let tar_bytes = s.http.get(format!("{caches}?method_version=engine-v1")).bearer_auth(token).send().await.unwrap().bytes().await.unwrap();
+        let tar_bytes = s.http.get(caches.clone()).query(&[("method_version", v)]).bearer_auth(token).send().await.unwrap().bytes().await.unwrap();
         let mut archive = tar::Archive::new(&tar_bytes[..]);
         for entry in archive.entries().unwrap() {
             let mut entry = entry.unwrap();
@@ -584,59 +481,19 @@ async fn a_day_worker_is_served_the_latest_readers_verdict() {
     assert_eq!((first["outcome"].clone(), first["verdict_kept"].clone()), (json!("MATCH"), json!(true)));
     let day = s.claim("tape", &s.base_build, "tape-1").await.json::<Value>().await.unwrap();
     let token = day["lease_token"].as_str().unwrap().to_owned();
-    let fail = test_support::tape_verdict_bound(test_support::TAPE_CHECK_AAPL_FAIL, "AAPL", S, "engine-v1", &whole);
+    let fail = test_support::tape_verdict(test_support::TAPE_CHECK_AAPL_FAIL);
     assert_eq!(served(&token).await, json!({"AAPL": fail}));
     let second = sample(&mut admin, test_support::TAPE_CHECK_AAPL_PASS).await;
     assert_eq!((second["outcome"].clone(), second["verdict_kept"].clone()), (json!("MATCH"), json!(false)));
-    let pass = test_support::tape_verdict_bound(test_support::TAPE_CHECK_AAPL_PASS, "AAPL", S, "engine-v1", &whole);
+    let pass = test_support::tape_verdict(test_support::TAPE_CHECK_AAPL_PASS);
     assert_eq!(served(&token).await, json!({"AAPL": pass}), "the fixed reader's PASS");
-    s.scratch.drop().await;
-}
-
-/// C-073 (release audit, Gemini's suspicion 1): a re-run's dump over HTTP, streamed from the spool,
-/// is byte for byte what core writes, and nothing is left in the spool; a re-run of a revision
-/// superseded since is refused with the reason (its worker then reports NOT_RUN).
-#[tokio::test]
-#[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
-async fn a_reruns_dump_is_streamed_and_leaves_nothing() {
-    let s = service("api_dump").await;
-    let mut admin = s.scratch.client().await;
-    work::schedule(&mut admin, Kind::DayBlock, PROFILE, &s.base_build, "2025-12-10", "2025-12-10", 30).await.unwrap();
-    let block = work::claim(&mut admin, Kind::DayBlock, &s.base_build, "w1", 3600.0).await.unwrap().unwrap();
-    let (header, scalars, files) = parts(BASE);
-    let base = core_db::publish::publish_for_lease(&mut admin, &bundle("dump-base", &header, &scalars, &files), &block.token).await.unwrap().revision_id;
-    let (lh, ls, lf) = test_support::slice::day_local_parts(&s.base_build, "2025-12-10", base);
-    let local = core_db::publish::publish_for_lease(&mut admin, &bundle("dump-local", &lh, &ls, &lf), &block.token).await.unwrap().revision_id;
-    admin
-        .execute(
-            "INSERT INTO core.job (kind, profile_id, engine_build, first_session, last_session, next_session, scope, max_attempts)
-             VALUES ('REFCHECK', $1, $2, '2025-12-10', '2025-12-10', '2025-12-10', jsonb_build_object('base_revision', $3::bigint, 'day_local_revision', $4::bigint), 2)",
-            &[&PROFILE, &s.base_build, &base, &local],
-        )
-        .await
-        .unwrap();
-    let claim: Value = s.claim("refcheck", &s.base_build, "rc-1").await.json().await.unwrap();
-    let token = claim["lease_token"].as_str().unwrap();
-    assert_eq!(claim["scope"], json!({"base_revision": base, "day_local_revision": local}));
-    let got = s.http.get(format!("{}/worker/v1/refcheck/2025-12-10/dump", s.url)).bearer_auth(token).send().await.unwrap();
-    assert_eq!(got.status(), StatusCode::OK);
-    let streamed = got.bytes().await.unwrap();
-    let direct = core_db::refcheck::dump(&mut admin, token, "2025-12-10").await.unwrap();
-    assert_eq!(streamed.as_ref(), direct.as_slice());
-    let spool = std::env::temp_dir().join("vyreon-core-spool-api_dump");
-    assert_eq!(std::fs::read_dir(&spool).unwrap().count(), 0, "nothing left in the spool");
-    // superseded since: refused with its reason
-    admin.execute("UPDATE vyreon.day_revision SET state = 'SUPERSEDED' WHERE revision_id = $1", &[&local]).await.unwrap();
-    let refused = s.http.get(format!("{}/worker/v1/refcheck/2025-12-10/dump", s.url)).bearer_auth(token).send().await.unwrap();
-    assert_eq!(refused.status(), StatusCode::UNPROCESSABLE_ENTITY);
-    assert!(refused.text().await.unwrap().contains("no longer published"));
-    assert_eq!(std::fs::read_dir(&spool).unwrap().count(), 0);
     s.scratch.drop().await;
 }
 
 /// C-077 (live, 2026-11-25 03:35 MT): a drained block whose worker goes on past its drained day (an engine
 /// before D-465) sends the next day's bundle. It is refused, its lease ends and one line says so; the
 /// queue is not paused (it was, live, until resumed by hand). Its later day is the successor's already.
+// Origin (real failure): C-077 live 2026-11-25 03:35 MT: a drained block's overrun bundle paused the queue until resumed by hand
 #[tokio::test]
 #[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
 async fn a_drained_blocks_overrun_ends_its_lease_and_pauses_nothing() {

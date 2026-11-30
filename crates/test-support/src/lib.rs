@@ -66,29 +66,21 @@ pub const TAPE_AAPL: &[u8] = include_bytes!("../fixtures/tape-cache-AAPL-2025-12
 pub const TAPE_CHECK_AAPL_FAIL: &str = include_str!("../fixtures/tape-check-AAPL-2025-12-01-fail.json");
 pub const TAPE_CHECK_AAPL_PASS: &str = include_str!("../fixtures/tape-check-AAPL-2025-12-01-pass.json");
 
-/// A real tape check (`TAPE_CHECK_AAPL_FAIL` or `_PASS`) bound to the cache a test holds: its
-/// asset, session, method version and digests (the recomputed cache's, and its verdict's
-/// `cache_sha256`) set to the test's; every other field as the cluster stored it. Only these
-/// fields change: a test's cache is AAPL's of 2025-12-10 (`TAPE_AAPL`), for which no real check
-/// exists.
-pub fn tape_check_bound(real: &str, asset: &str, session: &str, method: &str, cache_sha256: &str) -> serde_json::Value {
-    let mut c: serde_json::Value = serde_json::from_str(real).expect("a frozen tape check");
-    c["asset"] = asset.into();
-    c["session"] = session.into();
-    c["method_version"] = method.into();
-    c["recomputed_sha256"] = cache_sha256.into();
-    let v = &mut c["verdict"];
-    v["asset"] = asset.into();
-    v["session"] = session.into();
-    v["method_version"] = method.into();
-    v["cache_sha256"] = cache_sha256.into();
-    c
+/// The cache those two checks judged (4.12.6): AAPL's tape cache of 2025-12-01 under method
+/// `TAPE_METHOD_2025_12_01`, as core's cluster stores it (`core.tape_cache`, stored 2026-11-17 09:07:58Z), read
+/// read-only on 2026-11-30 and frozen unaltered: 21,611 bytes, SHA-256 26c12a78c689...4ba1, the checks'
+/// `recomputed_sha256` and their verdicts' `cache_sha256`.
+pub const TAPE_AAPL_2025_12_01: &[u8] = include_bytes!("../fixtures/tape-cache-AAPL-2025-12-01-method6.tar.gz");
+pub const TAPE_METHOD_2025_12_01: &str = "VYREON-REPLAY-CONSOLIDATED@6+h3-replay-reader/sha256:8cbc8c46593ae9eec4c693a4d4bb4a64";
+
+/// A frozen tape check as sent, and the verdict inside it (what a tape worker sends beside the cache it stored,
+/// C-058's document).
+pub fn tape_check(real: &str) -> serde_json::Value {
+    serde_json::from_str(real).expect("a frozen tape check")
 }
 
-/// The verdict inside a real tape check bound as `tape_check_bound` binds it: what a tape worker
-/// sends beside the cache it stored (C-058's document is this object).
-pub fn tape_verdict_bound(real: &str, asset: &str, session: &str, method: &str, cache_sha256: &str) -> serde_json::Value {
-    tape_check_bound(real, asset, session, method, cache_sha256)["verdict"].take()
+pub fn tape_verdict(real: &str) -> serde_json::Value {
+    tape_check(real)["verdict"].take()
 }
 
 /// The real macro capture of 2025-12-03 (the engine's frozen `h3-macro/tests/fixtures/
@@ -193,24 +185,6 @@ pub fn provider_input_hold(day: &str) -> String {
 
 pub fn engine_fault_hold(day: &str) -> String {
     format!("stop: {day} not published: held: 400 of 3904 final slots are withheld for an engine fault (more than 0.1): XLB--SAI-EXQ01 ...")
-}
-
-/// The engine's two other holds for its own faults, as its worker reports them (the same `stop: <date>
-/// not published: ` before them; engine worker branch of 2026-11-21): the executor's exit 1 (R7.1,
-/// vyreon-cli `day.rs`, `Stop::Held("intent <name>: the executor held the day (too many faulted
-/// slots; <its log>)")`), and the day-local derive's (D-103, vyreon-cli `derive/local.rs`, an error
-/// `"<date> held: N of M objects' day-local derived records faulted (more than X); <inherited>:
-/// <objects>"`, not a `Stop::Held`). As above, no real message of either is kept where core can read
-/// it: the counts, the log's path and the objects are chosen for the test; core reads the shape.
-pub fn executor_fault_hold(day: &str) -> String {
-    format!("stop: {day} not published: held: intent a: the executor held the day (too many faulted slots; /work/runs/worker-{day}/logs/intent-a.err)")
-}
-
-pub fn day_local_fault_hold(day: &str) -> String {
-    format!(
-        "stop: {day} not published: {day} held: 9 of 64 objects' day-local derived records faulted (more than 0.1); \
-         0 slots withheld by inheritance from an engine fault, 12 from a provider absence (not counted by the hold): [\"XLB\", \"XLE\"]"
-    )
 }
 
 /// Two real lines of the refused day's fill log (`WORKER_LOG_REFUSED_DAY`, GLD's and PLTR's
