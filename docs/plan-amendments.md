@@ -563,3 +563,16 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   as the engine). Full workspace 1,907 passed / 1 failed (that UNG test, fixed and its crate rerun 115/115), suite 376
   passed. Checked by the coordinator: push, clean tree, eng-s13/s16/s17 all ancestors of eng-int2, hashes, totals.
   eng-int2 is the release line's candidate; still to join it: eng-s18 (speed, D-583, in progress).
+- 2026-11-30 06:05 MT: 4.11 BUILT on `eng-s18` (from eng-s17, 13 commits to 3f5764c2, D-583), values identical:
+  4.11.1-4.11.3 in the suite (chain loads inside memo scopes; ACT01's feed ratios once per run; the chain diagnostic
+  taken while the chain is resident; byte-equal output before and after on the suite's frozen real slices UNG, URA,
+  ETHA); 4.11.6 (the IV-change calendar once per process; one encoding per trace line with the canonical check kept;
+  IV-PROFILE reads its parent traces once, D-012's check kept; M0 pins renewed, labels kept); 4.11.5 items 2-4 and part
+  of 1 (intent B's plan on 4 threads: memory and disk of 4 concurrent children to watch at the canary). Not built: 4.11.5
+  item 1's rest (a missed dependency would leave a stale marker), 4.11.4; 4.11.7 a setting (no code); 4.11.8 verified,
+  nothing changed. No whole real day could be run (dumps live only in the droplet's service data; no frozen M0 trace
+  store; ~45 GB per fresh day): timings unmeasured, savings HYPOTHESIS until the canary. BUG FOUND by reading and fixed on
+  eng-s18: `tools/reference/refcheck/report.py:198` read `kept_alt`, which D-582 removed, so every day with a chain
+  would report its chain section as a NameError; the coordinator confirmed it present on eng-s17 and eng-int2.
+  Checked: push, clean tree, the bug. Release order: eng-prune (on eng-int2) finishes, then eng-s18 merges into it
+  (M0 pin lines conflict: recompute).
