@@ -499,6 +499,11 @@ const SCOPED_MEASUREMENTS: &str = "(SELECT CASE WHEN l.republish_scope IS NOT NU
         END
         FROM vyreon.day_revision b, vyreon.day_revision l WHERE b.revision_id = todo.base AND l.revision_id = todo.local)";
 
+/// C-122: the day `d.day` of profile `$1` was sampled by its build's stride (`record_stride`). Its re-run does not wait for
+/// the block that published it to end: under the sample plan the in-block check is off (C-119, `VYREON_REFCHECK=off`: the
+/// worker sends nothing), so a live lease is no check under way, and a block runs on for many days after it.
+const STRIDE_DAY: &str = "EXISTS (SELECT FROM core.refcheck_sample s WHERE s.profile_id = $1 AND s.session = d.day AND s.reason = 'build_stride')";
+
 /// C-073: queues a re-run (a REFCHECK job of the day's one session) for each day due (`DUE`), for the
 /// day's own build if it runs, else the running build admitted last; a day with no running build gets
 /// none (it stays not run: REFCHECK_NOT_RUN). Once per (base, day-local) pair: a unique index refuses
@@ -545,7 +550,7 @@ pub async fn queue_reruns(c: &impl GenericClient, profile: &str, from: &str, hou
         .query(
             &format!(
                 "WITH due AS (SELECT * FROM ({current}) d
-                              WHERE d.local IS NOT NULL AND NOT d.checking AND NOT {replaced}
+                              WHERE d.local IS NOT NULL AND (NOT d.checking OR {STRIDE_DAY}) AND NOT {replaced}
                                 AND d.published_at <= $3::text::timestamptz - make_interval(secs => $4::float8 * 3600)),
                       todo AS (
                           SELECT due.*, COALESCE(CASE WHEN core.build_runs(due.engine_build) THEN due.engine_build END,
@@ -1277,11 +1282,14 @@ pub fn choose(days: &[String], n: usize, seed: i64) -> Vec<String> {
 
 /// C-119: the published base sessions of `profile` in `first..=last`, and those on which a published DLM-UNUSUALNESS
 /// reading states the engine's `flagged_count` above 0 (the unusual days: the engine's flag, no threshold of core's).
+/// C-122: a day the build's stride sampled already (`build_stride`) is not drawn again (one check per day).
 pub async fn sample_inputs(c: &impl GenericClient, profile: &str, first: &str, last: &str) -> Result<(Vec<String>, Vec<String>), String> {
     let days = c
         .query(
-            "SELECT DISTINCT represented_date::text FROM vyreon.day_revision
-             WHERE profile_id = $1 AND state = 'PUBLISHED' AND base_revision IS NULL AND represented_date BETWEEN $2::text::date AND $3::text::date ORDER BY 1",
+            "SELECT DISTINCT d.represented_date::text FROM vyreon.day_revision d
+             WHERE d.profile_id = $1 AND d.state = 'PUBLISHED' AND d.base_revision IS NULL AND d.represented_date BETWEEN $2::text::date AND $3::text::date
+               AND NOT EXISTS (SELECT FROM core.refcheck_sample s WHERE s.profile_id = $1 AND s.session = d.represented_date AND s.reason = 'build_stride')
+             ORDER BY 1",
             &[&profile, &first, &last],
         )
         .await
@@ -1355,6 +1363,88 @@ pub async fn set_plan(c: &impl GenericClient, profile: &str, mode: &str) -> Resu
     c.execute(
         "INSERT INTO core.refcheck_plan (profile_id, mode) VALUES ($1, $2) ON CONFLICT (profile_id) DO UPDATE SET mode = EXCLUDED.mode, chosen_at = clock_timestamp()",
         &[&profile, &mode],
+    )
+    .await
+    .map_err(db)?;
+    Ok(())
+}
+
+/// C-122 (plan line 2.20; owner, 2026-11-30): the days a build's day blocks published, of profile `$1` and build `$2`, in
+/// publication order (`published_at`, then revision): base revisions whatever their state since (a day published again
+/// keeps its first place), published under a day block that is not a nightly one (priority 1: every nightly day is checked
+/// already, C-119). A day appears once per base revision; `stride` keeps its first.
+pub const BUILT_ORDER: &str = "SELECT d.represented_date::text FROM vyreon.day_revision d
+     WHERE d.profile_id = $1 AND d.engine_build = $2 AND d.base_revision IS NULL AND d.published_at IS NOT NULL
+       AND EXISTS (SELECT FROM core.lease_revision lr JOIN core.lease l USING (lease_id) JOIN core.job j USING (job_id)
+                   WHERE lr.revision_id = d.revision_id AND j.kind = 'DAY_BLOCK' AND j.priority <> 1)
+     ORDER BY d.published_at, d.revision_id";
+
+/// C-122: of a build's days in publication order (`BUILT_ORDER`'s rows), every `stride`-th distinct day: (its position
+/// counted from 1, the day). Deterministic: the same order gives the same days, and a day once picked stays picked as
+/// the build publishes more.
+pub fn stride(published: &[String], stride: usize) -> Vec<(usize, String)> {
+    let mut seen = std::collections::HashSet::new();
+    published
+        .iter()
+        .filter(|d| seen.insert(d.as_str()))
+        .enumerate()
+        .map(|(i, d)| (i + 1, d.clone()))
+        .filter(|(p, _)| stride >= 1 && p % stride == 0)
+        .collect()
+}
+
+/// C-122 (plan line 2.20): under the profile's `sample` plan with a stride, every running build's every `stride`-th built
+/// day (`BUILT_ORDER`, `stride`) is sampled as `build_stride` as soon as it is published (the watch, each minute), so the
+/// re-runs (C-073) check it during the build. Once per day: a day already sampled is not sampled again (any reason; the
+/// post-build draw does not draw it again either, `sample_inputs`). Returns the days sampled now, with one log line.
+pub async fn record_stride(c: &impl GenericClient, profile: &str) -> Result<Vec<String>, String> {
+    let Some(row) = c
+        .query_opt("SELECT stride FROM core.refcheck_plan WHERE profile_id = $1 AND mode = 'sample' AND stride IS NOT NULL", &[&profile])
+        .await
+        .map_err(db)?
+    else {
+        return Ok(Vec::new());
+    };
+    let every: i32 = row.get(0);
+    let builds: Vec<String> = c
+        .query("SELECT engine_build FROM core.engine_build WHERE core.build_runs(engine_build) ORDER BY admitted_at, engine_build", &[])
+        .await
+        .map_err(db)?
+        .iter()
+        .map(|r| r.get(0))
+        .collect();
+    let mut sampled = Vec::new();
+    for build in &builds {
+        let order: Vec<String> = c.query(BUILT_ORDER, &[&profile, build]).await.map_err(db)?.iter().map(|r| r.get(0)).collect();
+        for (position, day) in stride(&order, every as usize) {
+            let n = c
+                .execute(
+                    "INSERT INTO core.refcheck_sample (profile_id, session, reason, engine_build, position, stride)
+                     SELECT $1, $2::text::date, 'build_stride', $3, $4, $5
+                     WHERE NOT EXISTS (SELECT FROM core.refcheck_sample s WHERE s.profile_id = $1 AND s.session = $2::text::date)",
+                    &[&profile, &day, build, &(position as i32), &every],
+                )
+                .await
+                .map_err(db)?;
+            if n > 0 {
+                sampled.push(format!("{day} (day {position} of build {})", build.get(..8).unwrap_or(build)));
+            }
+        }
+    }
+    if !sampled.is_empty() {
+        crate::notice::log(c, &format!("Reference check sampled during the build, every {every}th built day (C-122): {}.", sampled.join(", "))).await?;
+    }
+    Ok(sampled)
+}
+
+/// C-122: sets the profile's stride (`None`: off); the plan is created as `all` if the profile has none yet.
+pub async fn set_stride(c: &impl GenericClient, profile: &str, stride: Option<i32>) -> Result<(), String> {
+    if stride.is_some_and(|s| s < 1) {
+        return Err("a stride is a whole number from 1, or off".into());
+    }
+    c.execute(
+        "INSERT INTO core.refcheck_plan (profile_id, mode, stride) VALUES ($1, 'all', $2) ON CONFLICT (profile_id) DO UPDATE SET stride = EXCLUDED.stride",
+        &[&profile, &stride],
     )
     .await
     .map_err(db)?;

@@ -1,6 +1,8 @@
 //! C-119 (plan line 5.4): the full build's reference-check sample, drawn on the first build's real published sessions
 //! (760a8760's 94 base sessions, read from the cluster's database read-only 2026-11-30:
 //! `test_support/fixtures/first-build-760a8760-base-sessions.txt`): 60 across its 18 months with a recorded seed.
+//! C-122 (plan line 2.20): the stride during the build, on the same build's real publication order
+//! (`first-build-760a8760-built-order.txt`, `refcheck::BUILT_ORDER`'s rows).
 use std::collections::BTreeMap;
 
 fn days() -> Vec<String> {
@@ -34,4 +36,12 @@ fn sixty_days_are_drawn_across_every_month_with_a_recorded_seed() {
     // reproducible by its seed, another seed another draw
     assert_eq!(core_db::refcheck::choose(&days, 60, 20261130), chosen);
     assert_ne!(core_db::refcheck::choose(&days, 60, 7), chosen);
+}
+
+// Origin (real witness): the first build 760a8760's 93 real built days in publication order (`refcheck::BUILT_ORDER` run on the cluster read-only 2026-11-30; its nightly day 2026-11-27 aside): the stride of 50 samples its 50th, 2025-12-05 (C-122)
+#[test]
+fn every_fiftieth_built_day_is_sampled_in_publication_order() {
+    let order: Vec<String> = std::fs::read_to_string(test_support::fixtures().join("first-build-760a8760-built-order.txt")).unwrap().lines().map(str::to_owned).collect();
+    assert_eq!(order.len(), 93);
+    assert_eq!(core_db::refcheck::stride(&order, 50), [(50, "2025-12-05".to_owned())]);
 }

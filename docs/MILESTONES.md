@@ -332,8 +332,9 @@ value out of coverage. STILL WAITING: 2.10 (spend, after the canary), 2.18 and 2
 - [ ] 2.19 Volume scope (regular session or whole consolidated day); macro as levels, rates or both: family
   review. Rules in force 15 ("history is not rewritten") and 7 (point-in-time against "as captured"): wording.
 - [x] 2.20 A thin early-warning reference check of a day or two a week runs during the build (decided with
-  2B); it reports and never stops the build (priority 1: verification happens beside the product). DECIDED.
-  (cold review #21; corrected 2026-11-28 night by the coordinator under the amended section 0)
+  2B); it reports and never stops the build (priority 1: verification happens beside the product). Form (owner,
+  2026-11-30): every 50th built day checked standalone as it lands. BUILT on `core-s17` (C-122: 18cb74c, 9cb7710), not
+  merged, not verified on a real day. (cold review #21; corrected 2026-11-28 night by the coordinator under the amended section 0)
 - [x] 2.21 Deleting the old builds' data (line 7.2): the owner's word at the time, on a preview. No backup of
   it (owner, 2026-11-28: "i dont think its worth backing up data we know is bad"). What is kept is listed in
   7.1 and is not touched.

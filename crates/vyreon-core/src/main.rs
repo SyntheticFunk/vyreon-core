@@ -128,9 +128,13 @@
 //!                                                     C-119 (plan 5.4): the reference check's sample after the base build:
 //!                                                     60 sessions drawn across months with the seed plus every day the
 //!                                                     engine's DLM-UNUSUALNESS flags; recorded, the profile's plan becomes
-//!                                                     `sample` (nightly and canary days are always checked)
+//!                                                     `sample` (nightly and canary days are always checked); a day the
+//!                                                     build's stride sampled already is not drawn again (C-122)
 //!   vyreon-core refcheck plan <profile> all|sample    C-119: which published days the watch expects checked: every one
 //!                                                     (C-073), or the sample, the nightly days and the canary's
+//!   vyreon-core refcheck stride <profile> <N>|off     C-122 (plan 2.20): under the sample plan, every Nth day a running
+//!                                                     build's day blocks publish (50 by default) is sampled as it lands
+//!                                                     and checked during the build; off: none
 //!   vyreon-core refcheck list [<first> [<last>]]    the reference checks (C-054) of the sessions, newest first: each
 //!                                                     day's outcome, counts and cost; "superseded" when the day has been
 //!                                                     published again since
@@ -484,7 +488,7 @@ async fn refcheck_sample(profile: &str, first: &str, last: &str, flags: &[&str])
     let mut client = connect().await?;
     let (days, unusual) = core_db::refcheck::sample_inputs(&client, profile, first, last).await?;
     let random = core_db::refcheck::choose(&days, core_db::refcheck::SAMPLE_RANDOM, seed);
-    println!("seed {seed}: {} of {} published sessions drawn across months; {} unusual days", random.len(), days.len(), unusual.len());
+    println!("seed {seed}: {} of {} published sessions drawn across months (days the build's stride sampled are not drawn again); {} unusual days", random.len(), days.len(), unusual.len());
     for d in &random {
         println!("random\t{d}");
     }
@@ -1652,6 +1656,16 @@ async fn main() -> ExitCode {
         ["refcheck", "sample", profile, first, last, ref flags @ ..] => refcheck_sample(profile, first, last, flags).await,
         ["refcheck", "plan", profile, mode] => match connect().await {
             Ok(client) => core_db::refcheck::set_plan(&client, profile, mode).await.map(|()| println!("{profile}: the reference-check plan is {mode}")),
+            Err(e) => Err(e),
+        },
+        ["refcheck", "stride", profile, every] => match if every == "off" { Ok(None) } else { every.parse::<i32>().map(Some).map_err(|_| format!("{every} is neither a whole number nor off")) } {
+            Ok(stride) => match connect().await {
+                Ok(client) => core_db::refcheck::set_stride(&client, profile, stride).await.map(|()| match stride {
+                    Some(n) => println!("{profile}: every {n}th built day is sampled as it lands"),
+                    None => println!("{profile}: no day is sampled during a build"),
+                }),
+                Err(e) => Err(e),
+            },
             Err(e) => Err(e),
         },
         ["refcheck", "list"] => refcheck_list(None, None).await,
