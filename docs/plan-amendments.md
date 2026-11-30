@@ -471,3 +471,21 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   channel-only Discord notices, the progress channel's wording, C-091) are deleted at the release prune; the redaction
   code itself stays. Protection is structural (secrets read from files and Kubernetes secrets, never passed to logging),
   the AGENTS.md rule, and the release audits.
+- 2026-11-30 night: 4.12.8 BUILT on `eng-s15` (from eng-s14, 2fbb39cb..7f97d1b9, D-580): `h1-numerics/src/domain.rs`, the
+  resolution-aware zero at gamma_k * M (gamma_k = k*u/(1-k*u), u = 2^-53, Higham; k counted per computation: 4 for the
+  robust scale and for the American IV's no-time-value test; 0 for differences of stored provider decimals); named
+  ZeroDenominator / SubResolution / NonFinite results; compensated sums; total order; the publication gate `publish`
+  (finite only, -0 to +0) wired into h5-derived's only NUMBER writer, h5-field and h5-company (h3 crates' own writers are
+  owed crate by crate; their RFC 8785 serialiser already refuses non-finite values, making the body an engine fault).
+  TIP 2024-07-11 `DLM-TECHNICAL/stochastic_k`: the z (5.14e13) is WITHHELD FLAT_HISTORY / SUB_RESOLUTION_SCALE; the
+  median, percentile and count still publish; on the four store-start days nothing else moves. -0 witness UUP 2026-08-18
+  (close 28.14 both ends) publishes +0. CORRECTION of the coordinator's 2026-11-29 entry: TIP's two priors are
+  84.49612403100761 and 84.4961240310076, exactly one ulp (2^-46) apart, not "100". U16's error is now the weighted
+  median's own, sqrt(pi/2)*sqrt(sum w^2)/sum w^(3/2) (the coordinator's sqrt(pi/2)/sqrt(sum w) holds only for equal
+  weights): 8.397e-4 on 2026-09-28's 358 fits. Second pass by the coordinator: push, hashes, and re-derived: the one-ulp
+  gap, gamma_4 * 84.5 = 3.75e-14, both U16 errors (6.083e-4 mean, 8.397e-4 median). Settled: the tie tolerances (D-134
+  TIE_REL 1e-12, MFI's 1e-9) stay: they break ties, they do not withhold. Owed: (a) core's census counts the new
+  FLAT_HISTORY and NUMERICAL_DOMAIN reasons as ABSENT (`coverage.rs:69` UNDEFINED_ON_THE_DAY_REASONS): add both, the
+  oracle and the frozen lines in step, at the release; (b) PATH-L03-L07's resolution test, the b76 1e-9 and the CMI
+  clamp have no witness; (c) core `docs/SENSORS.md` describes DLM-UNUSUALNESS@1.8.0 (4.12.2). Note: after the laptop's
+  reboot kubectl is missing (Docker Desktop provides it and is not running), so agents cannot read the cluster store.
