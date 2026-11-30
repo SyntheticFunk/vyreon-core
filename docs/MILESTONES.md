@@ -1164,6 +1164,15 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   lines before the owner packs up) and 9.1c (the same split for the engine's DECISIONS and the rest, after phase 1)
   added (owner: "i think thats worth recording as a part of the plan"). The amendment log goes to its own file
   (coordinator, zero cost: a readable trail without git).
+- 2026-11-29 night: `eng-s10` second pass (5fedacdf..a97e23df, D-575 amended): 4.10.1 wired into the walks, split check
+  and overlay; 4.10.3 finished (derived contract counts cross a whole split by its factor); 4.10.9 per-contract; 4.10.10
+  engine side (core storage not built); 4.10.11 verification report only (the hand-kept files still read until 4.10.8).
+  Second pass by the coordinator: push, 1,919 passed / 11 failed (9 environment, same on the base; 2 tests of retired
+  rules, deleted), evidence hashes re-derived. Not built, with reasons in D-575: 4.10.4, 4.10.5, 4.10.8, 4.3.5. Sent back
+  (lens, priority 1: withhold what is shown stamped for another instrument): 4.10.9 as built publishes the 76 in-bounds
+  XLK 2025-12-05 quotes that P-11 proves belong to twice their stated strike. Labels are a property of the delivered
+  file, so on a session the adjustment record marks with factor f, a file whose stated labels put quotes out of bounds
+  while the f-mapping puts none is ABSENT whole, counts recorded; no threshold, no relabelling. 4.3.5 by a minimal fetch.
 
 ## The first build and the decisions of 2026-11-26 to 11-28 (the record the plan rests on; where it and the plan differ, the plan governs)
 
