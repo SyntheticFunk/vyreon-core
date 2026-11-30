@@ -121,7 +121,8 @@ extremes as Cboe's own index for the same market.
   sessions of the calendar, today excluded, at least 48 present, ties counting half
   (`h5-derived` `unusual::score`, `vyreon_coordinates::unusual_flag`), and "computed identically"
   governs. The threshold and minimum below are unchanged. Code: `flags.py` (`flags.sql` reads the
-  store), tests `test_flags.py` on Cboe's real series.
+  store). Untested since 4.12.6 (2026-11-30): `test_flags.py` placed Cboe's closes in an asset's iv30 role, a
+  constructed input, and was deleted; a REPLACE needs a contiguous published iv30 series of 64+ sessions.
 - **Withheld or missing:** a session where either series has no ranking (its value withheld or
   missing, or fewer than 48 of the prior 63 present) is listed as not comparable and enters
   neither share, as band 3 of the Cboe check treats a withheld iv30.
