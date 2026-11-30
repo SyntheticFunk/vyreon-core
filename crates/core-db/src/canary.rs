@@ -90,6 +90,8 @@ pub fn psql(profile: &str, build: &str, days: &[String]) -> Result<String, Strin
 /// Reads one build's part of the report (one statement, read-only).
 pub async fn read(c: &impl GenericClient, profile: &str, build: &str, days: &[String]) -> Result<Read, String> {
     let none: Option<&str> = None;
+    // as `coverage::project`: no JIT compilation of the statement (C-110)
+    c.batch_execute("SET LOCAL jit = off").await.map_err(db)?;
     let text: String = c.query_one(&statement(), &[&profile, &none, &none, &none, &none, &none, &build, &days.to_vec()]).await.map_err(db)?.get(0);
     parse(build, &text)
 }

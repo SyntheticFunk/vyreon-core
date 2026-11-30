@@ -73,11 +73,16 @@ pub const UNDEFINED_ON_THE_DAY_CLASS: &str = "UNDEFINED ON THE DAY";
 /// outside the completeness count when its condition does not hold, and those readings are reported in their own
 /// column. Each row: the sensor, the reason its roles state when the condition does not hold, and the condition. The
 /// tally names no role: on the first build these reasons are stated by exactly the roles 6.0 (h) names (read
-/// 2026-11-29: DLM-UNUSUAL-CONTRACTS' seven volume shares; SAI-ACT01's 14 shares and dispersions; PATH-L03-L07's two
-/// continuation ratios; CDD-EVENTS01's event anchors).
-pub const CONDITIONAL_ROLES: [(&str, &str, &str); 4] = [
+/// 2026-11-29: DLM-UNUSUAL-CONTRACTS' seven volume shares; SAI-ACT01's 14 shares and dispersions and
+/// SAI-ACT01-INTRADAY's shares, on the same days and assets; PATH-L03-L07's two continuation ratios; CDD-EVENTS01's event
+/// anchors).
+pub const CONDITIONAL_ROLES: [(&str, &str, &str); 5] = [
     ("DLM-UNUSUAL-CONTRACTS", "NO_FLAGGED_CONTRACTS", "a share of the flagged contracts exists only when one is flagged"),
     ("SAI-ACT01", "ZERO_DENOMINATOR", "a share of the qualifying trades exists only when one qualifies"),
+    // the coordinator, 2026-11-29, by (h)'s own definition ("a share of a set that can be empty"): the engine states
+    // ZERO_DENOMINATOR exactly when the qualifying-trade total is 0 (`h3-act01/src/intraday.rs:104-110`), and the
+    // condition role (the qualified count, 0) is published
+    ("SAI-ACT01-INTRADAY", "ZERO_DENOMINATOR", "a share of the qualifying trades exists only when one qualifies"),
     ("PATH-L03-L07", "ZERO_DENOMINATOR", "a continuation ratio exists only when the prior change is not zero"),
     ("CDD-EVENTS01", "NOT_APPLICABLE", "the date of the latest event exists only when one fell in the window"),
 ];
@@ -294,6 +299,10 @@ pub async fn project(c: &impl GenericClient, profile: &str, which: Revisions<'_>
         Revisions::OfBuild { build, days } => (None, None, None, None, Some(build), days.to_vec()),
     };
     let (first, last) = (range.map(|r| r.0), range.map(|r| r.1));
+    // C-110 (measured read-only on production, 2026-11-29): the planner's cost estimate sends this statement to JIT
+    // compilation, which took 7.9 s of 9.3 s for 14 sessions with a build; without it 1.2 s (the whole store 3.6 s). It
+    // holds for the caller's transaction (every caller reads in one); outside one it is a warning and nothing else.
+    c.batch_execute("SET LOCAL jit = off").await.map_err(db)?;
     let text: String = c.query_one(PROJECTION, &[&profile, &first, &last, &build, &now, &since, &of, &days]).await.map_err(db)?.get(0);
     serde_json::from_str(&text).map_err(|e| format!("the scorecard's projection is not what it should be: {e}"))
 }
