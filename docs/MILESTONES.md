@@ -1241,6 +1241,19 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
 - 2026-11-29 night: 6.1 DRAFTED for the evaluation (`evidence/phase1-rebuild/6.1/DRAFT.md`): 24 representative days drawn
   with seed 20261129, two per first-build range, kept as drawn; about 18 edge days from the plan's witnesses (5 need
   downloads); open: whether history readings need each day's prior session from the same build; cost about $45.
+- 2026-11-29 night: 4.4.3-4.4.8 BUILT on `eng-s11` (88dd55e6..76a9b1e6, D-576): IV change publishes across a spot-reference
+  switch (AMD 2026-09-24, 160 coordinates, the suite's value exactly); IV60/IV90 on their own brackets (EMB 2025-07-10
+  iv90 publishes); a level without a finite band publishes (untested, no real case); forwards from put-call parity or
+  the quotes' forward bounds, no residual yield assumed (TIP 2026-09-24 publishes, iv30 0.0581; XLP and UUP 2024-07-11,
+  D-560's case, priced; oracle agrees); profile fits from three quotes with THIN_INPUT (DBA, XLRE); the under-half snapshot
+  refusal retired (untested). Second pass by the coordinator: push, the TIP witness hash, TIP's parity forwards against
+  its real close (104.30), the failures being the retired tests. Not built yet: 4.4.1, 4.4.2, sent back with two
+  settlements: INT-IVSC01 publishes as a mirror of MATCHED's change readings (the line: "becomes a five-session change";
+  scored once; the redundancy to the family review); V03 drops per-right roles (OptionMetrics' standardized surface
+  pools OTM calls and puts; per-right local fits live in M0-IV-PROFILE). Guards met, for 4.12.7's list: M0-IV-CHANGE's
+  method-mismatch withholding (a break in series by the lens), WITHHELD_BY_CHALLENGE across an ex-date (4.10.4), V03's
+  equal-k rejection, NO_SURFACE_FIT on calendar violations, D-185's nearest-carry borrowing (a fill), D-399's whole-chain
+  refusal on a later-stamped row. UUP 2026-09-23 needs its FEDFUNDS capture (left to the canary).
 
 ## The first build and the decisions of 2026-11-26 to 11-28 (the record the plan rests on; where it and the plan differ, the plan governs)
 
