@@ -3422,6 +3422,7 @@ copied forward byte for byte. This is that mechanism on the cluster.
   cluster test plan (deploy/k8s/README.md §11) should take DLM-TECHNICAL as its first scoped day. Suite: 231.
 
 ## C-075 A day the input plan refused is held and alerted at once (coordinator, 2026-11-24; AGENTS.md: an observability gap becomes a notification)
+*Status (2026-11-30): a held day is now queued again by itself once (C-116, `core-s16`); refused again it stays held.*
 *Status (2026-11-29): "FAILED_DAYS_PAUSE as ever" superseded by C-094 (no pause at any count); the parked day is plan line 5.10's, not built (plan line 5.12, from `checks/decision-audit/remaining-2026-11-28.md` 3.3 (c) row 11, PROVEN texts).*
 Live, 2024-07-23 was refused by the engine's input plan (ETHA's ACT01 gap; engine side on eng-scope's sibling
 eng-etha) and core said nothing: the worker's `POST /lease/fail` (`stop: D not published: D refused by the
@@ -4551,3 +4552,62 @@ withholds a whole day; wrong against what: a non-finite headline is arithmetical
 not the day. (2) The 256 MiB entry limit of a bundle (`core-contract/src/lib.rs:45`, `MAX_ENTRY_BYTES`) refuses a day whose one entry is larger. Neither has
 a stated basis for withholding the whole day; both stay as they are until decided.
 **Not done here:** C-100 to C-103 reach `main` with line 5.1's release (merging is not this branch's to do).
+
+## C-114 — CONTROL_FAILED is an engine fault (engine D-577, plan line 4.0.5; census 6.0 (a))
+**State (decided is not built): BUILT, NOT VERIFIED ON A REAL DAY.** On `core-s16` (code `ce63b55`, test `ce94519`).
+`watch::ENGINE_REASONS` gains CONTROL_FAILED (a FAILED control of ours, which engine D-577 now stages and counts with the
+engine's faults), so the census classes it ENGINE FAULT, never ABSENT; `watch::FAULT` lists it and reads a company body's
+top-level `terminal_reason` (no `measurement.value`; C-098 10's open point for that schema). Witness: the engine's real
+FAILED body, AAPL's CDD-FND01 of 2022-06-13 (a real capture of 2026-11-17, the engine's `h5-company` fixture at eb3fafbd):
+one reading, ENGINE FAULT, no absence. The store holds no CONTROL_FAILED piece (read-only 2026-11-29).
+
+## C-115 — A day whose final-slot shares depart from the record is said and queued again once (plan line 5.9; engine D-577; owner 2.10b)
+**State (decided is not built): BUILT, NOT VERIFIED ON A REAL DAY; untested** (no stored report carries `final_slots`; the
+canary's days will). On `core-s16` (code `ce63b55`, migration 0077). Each published base revision whose report carries
+`final_slots` (VYREON-FINAL-SLOTS@1) is judged once (`departure::judge_shares`, a part of the watch's tick,
+`core.share_judged`): its engine-fault share and its provider-input-missing share (never merged) against the latest
+`RECORD_SESSIONS` (20) published base revisions before it that carry the record; a share above every share of that record
+departs. Then SHARE_DEPARTED (alerts channel, `departure::shares_found`) while that revision is the day's published base,
+and the day is queued again once (a one-day block of the revision's build), unless a block of the day is pending, the build
+does not run or the backfill is stopped. A retry's new base is judged again; a second departure is said, not queued.
+Wrong against what: nothing is withheld; the day is published with its absences stated (2.10b). The record's length is an
+operations setting (how far "its own record" reaches), not science: no share is fixed.
+
+## C-116 — A held refused day is queued again by itself once (plan line 5.10; C-075)
+**State (decided is not built): BUILT, NOT VERIFIED ON A REAL DAY.** On `core-s16` (code `ce63b55`, test `ce94519`,
+migration 0077). `departure::retry_refused` (a part of the watch's tick): a day C-075 held whose block stands FAILED is
+queued again (attempts afresh, as `queue retry-failed` does for it) `REFUSAL_RETRY_HOURS` (24, an operations setting: a
+provider's late delivery is the cause a later attempt can find changed, and it shows by the next day's capture) after its
+last refusal, once per day and profile (`core.refusal_retry`), on a build that runs, never while the backfill is stopped;
+refused again, it stays held (DAY_REFUSED). Witness: the real refused day of 2024-07-16 (close_quotes; `day_refusal.rs`).
+**The asset half is the engine's, and partly stands:** after eng-s12 (D-577) the input plan still refuses a whole day
+(`vyreon-cli/src/plan.rs::withholdable` returns None) for a stale input or binding, a day-wide input (the curve, the
+manifest, a carry or consolidated capture that is not one asset's), an absence that names no asset, or a refusing check not
+explained by an asset's own missing capture; 4.0.7 (a) (a missing bar in the surface's split reach) is not built. A
+persistent one-asset gap of those kinds still parks the day; core cannot fault one asset of a day it was not sent.
+
+## C-117 — Missing tape bins said per day and asset, alerted against each asset's own record (plan line 5.13; engine D-574, line 4.2.4b)
+**State (decided is not built): BUILT, NOT VERIFIED ON A REAL DAY.** On `core-s16` (code `ce63b55`, test `ce94519`,
+migration 0077). The watch's count writes `core.tape_bins` from PCR-UACT-I01's observations (`tape.bins_scheduled`,
+`tape.trades.bins_present`, `tape.quotes.bins_present`, D-569's `day_volume.tape_to_official_ratio`). The digest says the
+newest tape session: "Tape bins, <day>: every scheduled bin on N of M assets; fewest p of s (k assets); capture ratio median
+r, lowest A a; n assets missing more bins than on any session of their own record". TAPE_BINS_DEPARTED (alerts channel) for
+that session when an asset misses more bins (the fewer of its trade and quote bins) than on any of its latest
+`RECORD_SESSIONS` (20) sessions before it; only the newest session is judged, so a backfill of history alerts nothing. The
+capture ratio is said in the line and the alert ("below its record") but alerts nothing alone: a continuous ratio falls
+below the least of N earlier values by chance about once in N + 1 sessions per asset, a daily alert across 64 assets; a
+rule for it is the owner's (recommendation: judge it with the bins, as now). Witness: the engine's eng-s9 UACT bodies of
+2024-07-09, 07-17 and 09-18 (frozen first-build caches, `evidence/phase1-rebuild/4.2/built-bodies`): on 2024-09-18 (the
+replay files start 13:53 ET) 8 of 26 bins on every asset, capture ratio median 0.303, lowest UNG 0.156; 63 of 64 assets
+depart (ETHA has no record).
+
+## C-118 — Core keeps the discovered option adjustments and serves them in every claim (plan line 5.5; engine D-575 4.10.6)
+**State (decided is not built): BUILT, NOT VERIFIED ON A REAL DAY.** On `core-s16` (code `37cd91e`, test `b8c1f11`, migration
+0078). `POST /worker/v1/adjustments/discovered` (a lease's token) takes the engine's contract `{SYM: [{ex_date, kind:
+split|shift|root, n | strike_offset | root, first_seen, source: "provider split ratio"|"chain"}]}`, checks its form (each
+kind exactly its own figure, a member of the lease's profile, first seen on or after the ex-date) and keeps it in
+`core.adjustment_discovered` (the earliest sighting stands, so block order changes no body: engine
+`Universe::adjustments_on`); every claim carries the kept ones as `adjustments_discovered` (`{}` when none). Witness: EWJ's
+real discovery from its ex-date chain (2025-12-16, strikes lowered 0.16). **Not built, the engine's:** the worker's report
+(`Occ::discovery` is not sent to core yet, D-575). The bodies' `adjustment_note` (4.10.10) is served as stored by
+`detail=full`; it is not projected into `detail=coordinates`, which carries the engine's own view.
