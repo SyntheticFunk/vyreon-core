@@ -1202,6 +1202,16 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   NO_UPCOMING_EARNINGS_DATE (DLM-EVENT-WINDOW, 602), TAPE_INCOMPLETE_AGAINST_OFFICIAL_BAR (PCR-UPATH-I01, 2,011) and
   others. Also noted for 6.1: DLM-OI-CHANGE withholds PRIOR_SESSION_NOT_PUBLISHED on scattered days, so a canary day
   needs its prior session in the run.
+- 2026-11-29 night: `eng-s10` third pass (e653311a..ea0636a9): 4.10.9 BUILT as corrected: a delivered root/expiry file
+  whose quotes fit their bounds only under the session's own adjustment mapping (`ex_image=` from the record) is absent
+  whole, counts recorded (P-11), never relabelled; XLK 2025-12-05 152 checked / 76 outside as stated / 0 under x2 (on
+  XLK's real daily bars, fetched and frozen), AVGO 2024-07-15 346 / 210 / 0 under x10; SPY 2025-04-09 loses none.
+  Not built: P-11 as the role reason in VS-O02 and the other owners (a wholly absent book reads PROVIDER_OI_INCOMPLETE
+  there). 4.3.5 traced on NVDA's real chains (2024-06-12/13, minimal slice frozen): the 52 zeros are a series first
+  listed on 06-13 (EOD 0, snapshot 310/15); the 0.5% agreement test is NOT the cause (0.023%); they fall in the
+  first-session rule (D-398/D-441/D-443); HYPOTHESIS: the prior-session marker went unwritten on the worker (D-453).
+  Open. Second pass by the coordinator: push, 1,920 passed / 9 failed (exactly the base's environment failures),
+  hashes, the witness counts in the tests. 4.10.4, 4.10.5, 4.10.8 stay open with D-575's reasons, for a fresh agent.
 
 ## The first build and the decisions of 2026-11-26 to 11-28 (the record the plan rests on; where it and the plan differ, the plan governs)
 
