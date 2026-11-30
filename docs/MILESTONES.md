@@ -1183,6 +1183,18 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   351. Second pass by the coordinator: push, evidence hashes, workspace 1,947 passed / 0 failed, the counts and the code
   re-derived. HYPOTHESIS (section 10): that 0/3/4 are exactly the NBBO appendage indicator (resting on the data; the
   Intrinio FAQ does not say). The suite's 21 new tests include helper tests: pruned in 4.12.6.
+- 2026-11-29 night: core `core-s16` (239f2d6..846b63d, C-109..C-113, migrations 0074-0076): 5.8 BUILT (the take-down
+  removed; an incomplete base stays published, recorded, queued again once; no real witness: it never fired; the
+  cancelled path untested); 5.3 and 5.11 BUILT (the scorecard on all three layers by the census in code, the 95% gate,
+  the went-dark alert quiet in a backfill, "% of readings measured" and the digest filter replaced); 5.7 BUILT (`vyreon-core
+  canary`, proven read-only on 760a8760 against 914ffed7; `--run` never run); 5.2 BUILT; 5.12 BUILT except C-100..C-103
+  reaching main (5.1); 5.6 complete by C-100 plus the canary's cost per day. Not built: 5.13, 5.9, 5.10 (wait on the
+  engine's 4.0 and per-bin shapes), 5.5, role-level first dates (6.0 (b)). Second pass by the coordinator: push, 296
+  passed / 1 failed (an environment variable, same on core-s15), hashes, the scorecard equal to its independent oracle on
+  all 94 rows, the recapture call sites. FIRST MEASUREMENT under census 6.0 and the 95% bar, the first build's 94 days:
+  90.5% of 363,560 readings complete; 20 of 92 sensors (by layer) at 95% on every object. Recapture: core schedules
+  none by itself (PROVEN, `tape.rs:639` called only by the operator command). Settled by (h)'s definition:
+  SAI-ACT01-INTRADAY's shares join the conditional roles (zero qualifying trades, `intraday.rs:104-110`).
 
 ## The first build and the decisions of 2026-11-26 to 11-28 (the record the plan rests on; where it and the plan differ, the plan governs)
 
