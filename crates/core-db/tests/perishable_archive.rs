@@ -546,8 +546,12 @@ async fn the_census_reads_every_schemas_withholdings() {
             ("M0-PRINT-SIZE", "AAPL", "coordinate", "NO_EXECUTION_SCOPE", 15),
             ("M0-PRINT-SIZE", "AAPL", "slot", "NO_EXECUTION_SCOPE", 1),
             // (SPY's supported M0-PRINT-SIZE states none)
-            ("SAI-ACT01-INTRADAY", "DBA", "role", "PARENT_ENGINE_FAULT", 29),
-            ("VS-V03-CURRENT", "EMB", "role", "INSUFFICIENT_ELIGIBLE", 27),
+            // C-110 (plan 6.0 (c)): a withheld piece of a visibility no reader is served (PRIVATE, PERSIST, PERSIST_SUPPORT)
+            // is stated at the grain `private`: DBA's 17 of its 29 and EMB's V03 role 11 of its 27
+            ("SAI-ACT01-INTRADAY", "DBA", "private", "PARENT_ENGINE_FAULT", 17),
+            ("SAI-ACT01-INTRADAY", "DBA", "role", "PARENT_ENGINE_FAULT", 12),
+            ("VS-V03-CURRENT", "EMB", "private", "INSUFFICIENT_ELIGIBLE", 2),
+            ("VS-V03-CURRENT", "EMB", "role", "INSUFFICIENT_ELIGIBLE", 25),
         ]
     );
     scratch.drop().await;
