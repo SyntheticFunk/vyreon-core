@@ -45,6 +45,11 @@ The same paragraph, at length, opens the engine's `AGENTS.md`; the authority is 
 
 ## Working memory (owner, 2026-11-22)
 Context is lost over time; the files are the memory. Sessions run for days on this method:
+- **State files are overwritten in place; records are appended (owner, 2026-11-29, plan line 5.14).** A state file
+  (`docs/MILESTONES.md`, "Rules in force", status lines, a fault's handling) says only what is true now; git holds its
+  history. A record (DECISIONS entries, `docs/plan-amendments.md`, the evidence folders, `docs/history/`) is
+  append-only, looked up by id, never read whole at resume. No file is both. A prune commit only moves or deletes
+  (tag first); edits go in their own commit.
 - **State lives in `docs/MILESTONES.md`**, not in a session's context or a handoff summary: its Terms,
   the step list, "Resume here" and the current section. Record each item there as it lands (with its
   commit), so a summarised session or a new one reads the truth. Trust the files and the code over any

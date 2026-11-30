@@ -1,11 +1,11 @@
 # Milestones
 
-Current state only. Pruned 2026-11-28: the two 2026-11-26 handoff sections removed (superseded by the stop and
-the plan below; they are in tag `milestones-2026-11-28`). A deeper prune of the first-build section is OWED:
-it still holds run detail of a build that is being replaced. The record before that is tag
-`milestones-2026-11-26` (tag 31aca20 on commit edeaf00);
-the one before it is `milestones-2026-11-21` (f0d2b98); git history holds the rest. Read top to bottom: Terms,
-Resume here (the plan of record), the first build and the decisions behind the plan, the steps, what waits on the owner, the standing rulings, then reference lists.
+Current state only: a STATE file, overwritten in place (line 5.14). Records live elsewhere and are not read whole at
+resume: the plan's amendments `docs/plan-amendments.md` (append-only); the first build and the decisions of 2026-11-26 to
+11-28 `docs/history/first-build-2026-11.md`. Pruned 2026-11-30 (tag `milestones-2026-11-30`), before that 2026-11-28
+(`milestones-2026-11-28`), `milestones-2026-11-26` (31aca20 on edeaf00), `milestones-2026-11-21` (f0d2b98); git history
+holds the rest. Read top to bottom: Terms, Resume here (the plan of record), the steps, what waits on the owner, the
+standing rulings, then reference lists.
 Decisions: core `docs/DECISIONS.md` (C-numbers), engine `docs/DECISIONS.md` (D-numbers); plan
 `docs/ARCHITECTURE.md`; provider faults `docs/PROVIDER_FAULTS.md` (P-numbers); runbook `deploy/k8s/README.md`.
 Paths under `~/claude-artifacts/` are on the laptop (`checks/`, `audits/`, `cluster-scratch/`).
@@ -98,7 +98,7 @@ option-activity,company-macro}-2026-11-28.md`. TRI-D / TRI-R = `audits/2026-11-2
 
 **This plan is a fixed acceptance baseline (owner, 2026-11-28).** The implementing session does not redefine
 a requirement while building it. A line's "what changes", "wrong against what" and "proof" are changed only by
-an entry in the amendment log at the foot of this file. Two kinds (amended 2026-11-28 night; the owner: "the whole
+an entry in `docs/plan-amendments.md` (append-only). Two kinds (amended 2026-11-28 night; the owner: "the whole
 point of doing this was for me to stop making random human led decisions. We are attempting to be instrument
 engineers"): (1) a correction of fact, citation, arithmetic or proof, or a case settled by AGENTS.md priority 1
 (the lens) or 2 (standards, market structure), is made by the coordinator, logged with its basis, and reported
@@ -779,6 +779,12 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   only; it never also edits a line, so `git diff` shows exactly what left. AGENTS.md "Working memory" gains the
   two-kinds rule and the budget. Proof: the file under the budget; every plan line id present before and after
   (`tools/plan/evidence-status` lists the same ids and states); the tag named.
+  DONE 2026-11-30 (coordinator), except the budget: tag `milestones-2026-11-30`; the moves in f83ee55 (2,341 lines to
+  1,286; every line id and every text line preserved, checked by script); section 0 and the header point at the new
+  files; AGENTS.md "Working memory" carries the rule. CORRECTION of the coordinator's estimate: the plan lines alone are
+  about 860 lines, so 400 cannot be reached by moves. The budget becomes: the plan lines plus about 400; a line closes to
+  one sentence pointing at its evidence folder when it is VERIFIED (its detail lives in the evidence and the
+  amendments), which is how the file shrinks as the canary verifies lines.
 
 ### 6. Canary and gate
 - [ ] 6.1 Choose two sets from the first build's days, named before the run: REPRESENTATIVE, about 24 days
