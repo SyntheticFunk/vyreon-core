@@ -524,3 +524,14 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   Settled: CAPVAL01's 20-F public float stays NOT APPLICABLE, a filing-regime fact (Form 20-F's cover does not call for
   the non-affiliate market value Form 10-K's does; from memory) under 6.0 (f); owed at the release: core's applicability
   table carries it with its effective span (6.0 (d)).
+- 2026-11-30 early: `eng-s16` round 2 (955ed4cc..1a720f6a, D-581 amended): ex-date open interest BUILT (image codes'
+  OI ABSENT on a session the record marks with its own adjustment, the old codes keep their start-of-day counts;
+  DLM-OI-CHANGE@2.4.0 compares an ex-date T as measured and carries a whole split through T-1; EWJ 2025-12-16 real
+  slice and its 12-15 chain); 4.10.8 BUILT IN PART (no conversion or merge: every row under another root leaves the
+  standard book and is recorded per root; ETHA1 2026-10-07 114 rows kept apart; BABA 2025-07-18 the standard book 1,910
+  with BABA2's 3,815 apart, against the old merged 5,725; ACT01 reads no hand-kept terms); 4.10.5 in part (the suite's
+  split fact through F1). NOT BUILT: the per-owner count role for adjusted roots and P-11 as a role reason (both need
+  owners to read the sealed source observations), the markers' and specials' remaining reads of `adjusted-roots.json`
+  (4.10.11's remainder), DLM-OI-CHANGE across a T-1 strike reduction (the derive is not given the image), the merge
+  check's window (200 sessions against 140 prefetched). Second pass by the coordinator: push, clean tree, the 9 failures
+  equal the base's (one renamed by the integration), the BABA arithmetic. eng-s16 merges into `eng-int2`.
