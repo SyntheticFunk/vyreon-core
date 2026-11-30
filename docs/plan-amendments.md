@@ -1,0 +1,424 @@
+# Plan amendments (moved from docs/MILESTONES.md on 2026-11-30, line 5.14; append-only record)
+
+The only way a line of the plan of record changes: an entry here, newest last, and the line edited in place in
+`docs/MILESTONES.md`. Read by id or date; not read whole at resume. Before the move: tag `milestones-2026-11-30`.
+
+- 2026-11-28: section 4.0 and lines 5.8 to 5.12 added from the last decision-log reading (owner: "we do need
+  to incorporate what the last agent found"). 2.10b and 2.11 decided by the owner. The baseline and evidence
+  rules added to section 0 (owner, relaying an outside review: "preserve this plan as a fixed acceptance
+  baseline and require machine-captured evidence for each VERIFIED claim").
+- 2026-11-28: 2A answered by the owner: 2.3, 2.6, 2.7, 2.9 decided (2.9 against the draft: an unbid contract
+  stays withheld); 2.4 and 2.5 to a tape review (new line 1.5); 2.8's form decided, its zero denominators to a
+  zero and NaN review (new line 1.6); 4.6.5 now waits on 1.6.
+- 2026-11-28: the treatment of the tape decided by the owner (new 1.5a); line 4.2.4b added for it.
+- 2026-11-28: 2.3 settled in five points by the owner; line 5.13 added (missing bins as an observability gap).
+  Core `AGENTS.md` priority 2: market-structure knowledge counts as an established standard, cited.
+- 2026-11-28: 1.1b, 1.4a and the first case of 1.6 done read-only; 7.2 and 2.21 no longer need a backup;
+  section 9b added (the owner's answers on the pilot date, the reader switch, the build's length, spend).
+- 2026-11-28: from the owner's outside review of the draft: assertions written and read before implementation
+  (section 0); temporal and capture completeness kept apart, bounds given a direction (2.3); the census
+  definitions fixed before the canary and a zero denominator counted, not relabelled (6.0, 1.6); the canary
+  split into representative and edge days (6.1, 6.4). 4.12.4 decided by the owner, with UPPER_BOUND and
+  PARTIAL_SAMPLE added to the vocabulary.
+- 2026-11-28: section 2B's defaults and recommendations adopted by the owner; line 4.2.8 added (locked or
+  crossed book); 5.8 decided.
+- 2026-11-28: completeness checks 1.2a, 1.4b and the rest of 1.6 done read-only; line 4.4.8 added from 1.4b.
+  Still owed before building: 1.2 (the `factor` check), 1.3, 1.4 (the 152,642 ruled differences), 1.5.
+- 2026-11-28: read-only checks 1.3 and the PATH design read done; 1.2 moved to the canary (no bars in core's
+  archive); 1.4 scoped to twenty rulings, line 4.12.5 added.
+- 2026-11-28 (evening): three lines amended from the cold review of the plan (Codex, read-only,
+  `~/claude-artifacts/evidence/phase1-rebuild/plan-cold-review/plan-cold-review.md` rows 2, 3, 27, each checked
+  against its source by the coordinator). 2.9: the code already publishes 0 for an offered, unbid contract
+  beyond the last bid; it now carries `LOWER_BOUND` (owner: "the recommendation for 2.9 makes sense. Im trying
+  to lean towards "publish with flags" over the decisions' current bias towards "not publish""; the earlier
+  answer, kept for the record: "a zero count is something to withhold, at least thats how i do it on my gamma
+  data"). 4.4.6: the zero-residual-yield interim struck, replaced by IV over the quotes' forward bounds with the
+  wider uncertainty stated (owner: "for 1) agree"). 4.1.4: widened to `undated_adjustment=`, the 1% gate's
+  withholding replaced by the unknown share recorded, because its EWJ proof day fails on that marker, not on
+  `ex_date_unknown=` (owner: "for 2) agree"). The owner's general direction, same exchange: "for decisions im
+  coming at this with the lens of an instrumentation engineer. Established standards n measurements, then
+  product intent, as a heirarchy for deciding. The old decisions are not authoritative we are trying to
+  address problems caused directly by them."
+- 2026-11-28 (night): the cold review's other 27 rows settled by the coordinator under section 0 as amended the
+  same hour (the owner: "the whole point of doing this was for me to stop making random human led decisions. We
+  are attempting to be instrument engineers, building instrumentation/sensors"). Corrections of fact, citation or
+  proof (rows 1, 4, 12, 13, 17, 18, 19, 20, 22, 23, 24, 25, 26, 28, 29, 30): lines 1.2, 4.9.5, 4.10.6, 4.10.9,
+  4.10.11, 4.5.3, 4.6.1, 4.7.1, 4.8.4, 4.8.5, 4.4.8, 4.11.6, 5.10, 6.0, 6.1, 9b, 4.2.2. Settled by the lens or a
+  standard (rows 5, 6, 7, 8, 10, 14, 15, 21): 4.3.3, 4.2.7, 4.6.2, 4.4.7, 2.7, 4.7.3, 1.5a point 6, Terms and 2.20.
+  The three first brought to the owner, now settled the same way: row 9 (2.13: one expiry within 21-45 days
+  publishes scaled to 30 days with THIN_INPUT, by priority 1 and the Cboe convention; reverses the earlier
+  "stay undefined"), row 11 (6.4, 8.4: the canary gates the day's own readings; the history layer is gated at
+  8.4 by arithmetic, since a scattered sample cannot measure a 252-session statistic), row 16 (4.2.8: no tape
+  recapture, the zero-cost option; old caches keep their close, stated; the new reader is a break). Source:
+  `~/claude-artifacts/evidence/phase1-rebuild/plan-cold-review/plan-cold-review.md`; four rows (9, 14, 29, 7)
+  re-read against the code by the coordinator.
+- 2026-11-28 (night): the census tables' eight questions and the three open rulings settled by the coordinator
+  (6.0 (a)-(g), 4.12.5, new lines 4.6.6 and 4.6.7), by arithmetic, outside facts (SEC filing regimes, the listing
+  table) and the intent; one question left for the owner, 6.0 (h).
+- 2026-11-28 (night): 4.8.1 scoped by the owner to missing data within the 64, not a varying universe; FIELD
+  witnesses named for 4.8.1 and 4.8.2.
+- 2026-11-28 (night): 4.12.4's assertion returned by its second reader (Codex, 19 findings; the coordinator
+  re-read findings 1, 2, 3, 5, 6 against `eng-s4`: all hold) and rewritten as v2
+  (`~/claude-artifacts/evidence/phase1-rebuild/4.12.4/assertion.md`). By the lens (1.5a point 2), D-569's
+  figures become observations and NO qualifier attaches to a D-569 value: the tape-to-official ratio compares
+  populations of different scope (474 of 762 historical discrepancies were ABOVE official), so it is a
+  calibration reading, not a bound; LOWER_BOUND first appears where arithmetic establishes it (4.2.5). Stored
+  bodies omit an empty `qualifiers`; served roles always carry the list. Core's census skips observation roles.
+- 2026-11-28 (night): 4.12.4's assertion v2 re-read (round two: 2 applied, 17 partly, six new problems); v3 applies
+  all six (no uniqueness rule, since it would withhold; a delivered official zero is published as 0 with the ratio
+  conditional, the adapter's zero filter removed; the check on all three publication paths; per-route payloads;
+  an exact comparison predicate; DLM coverage waits on 5.3). The coordinator closed the review at v3: the other
+  "partly" items concern producers this step does not change (each gains `qualifiers` in the line that first gives
+  it one, with its own assertion). Implementation starts on engine branch `eng-s5` from `eng-s4`.
+- 2026-11-28 (night): 4.12.4 BUILT by an implementation agent against assertion v3 and checked by the coordinator
+  (commits pushed; B1 and B3 re-run: pass). Two gaps it reported: (1) A2's control was impossible because
+  `unusual.rs` still excluded D-569's six roles by name; the coordinator retired that rule (priority 4: the
+  OBSERVATION visibility now does it), added the control to the B7 test and pointed D-569's test at the
+  visibility (03c2645d, b361bd0b, d912fac1; h5-derived 69 tests pass). (2) B5's base-export containment is tested
+  through `check_export`, not a whole `export_one` run: HYPOTHESIS that the containment path runs end to end,
+  shown at the canary. Seen once by the agent and not yet compared on `eng-s4`: `vyreon-cli` `local_progress`
+  failed 2 of 5 runs (a timing test in untouched code).
+- 2026-11-29: FIELD's five assertions drafted (`evidence/phase1-rebuild/4.8/`, an agent; read-only SELECTs on the
+  first build; its check script fails every "after" file on the first build's bodies). Its eleven OPEN items settled
+  by the coordinator in `4.8/SETTLEMENTS.md`: one roster rule from 4.8.1's own text (a member in the roster when
+  listed on every session of the window; complete cases over rows, Little and Rubin; no coverage threshold, the 75%
+  being D-404's replaced floor), witnesses corrected for 4.8.1 and 4.8.2, engine faults and the raw-cell case in,
+  member-state arrays as observations, THIN_INPUT below 51, the census start of quote-reading intraday FIELD at
+  2025-09-04, and the canary to keep FIELD's panels (5.7) with six more edge days (6.1).
+- 2026-11-29: FIELD's second reader returned the drafts. Its decisive finding: S1 gives zero complete rows when a
+  listed member has no data in the window, so one member blanks the matrix. S1 replaced by S1' (members observed
+  on every session of the window, the random-matrix literature's practice; no threshold) with S10-S15 (a failed
+  null or comparison never discards its measurement; 4.8.2 waits for a frozen intraday panel from the first canary
+  day; census first dates for quote-reading intraday FIELD; stricter checks; core census traversal). Drafts sent
+  back to their author for re-derivation.
+- 2026-11-29: FIELD's assertions re-derived as v2 under S1' (author's self-test 58 of 58 on real first-build bodies;
+  an unchanged body fails every line). Its nine OPEN items settled as S16-S23 (a session no member recorded is out
+  of the rows, not every member's gap; a not-listed cell is before data begins; the canary keeps commands, build
+  ids and input digests and runs the old binaries on the same inputs; S1' governs faulted sessions in windowed
+  matrices; a zero-median row is undefined, not substituted; 4.8.4's proof amended). Second reader, round two.
+- 2026-11-29: FIELD's round-two reader returned v2 with eight blocking problems, nearly all in the drafts' checker and
+  expected values (e.g. the outage controls still charged every member a miss, against S16; M0's value arrays marked
+  observations, against S21; a substituted zero-median scale, against S22). Settled S24-S27 (an all-sessions outage
+  gives undefined matrices; a constant member leaves the roster; full-day membership uses D-085's return; the review
+  closes at the author's v3, with the canary as the arbiter of expected values). Author revising.
+- 2026-11-28 22:00 MT: FIELD's assertions at v3 (all eight round-two problems and S24-S26 applied; the author's
+  self-test 84 checks on the first build's stored bodies; checksums verified by the coordinator). Review closed (S27);
+  S28 (a zero scale inside RMT01's null is moot under S25, else an engine fault of that null) and S29 (witness lists;
+  B0 is `eng-s5`). Next: implementation of 4.8.1, 4.8.3, 4.8.4, 4.8.5 by a separate agent; 4.8.2 waits for F1.
+- 2026-11-29 morning: 4.8.1, 4.8.3, 4.8.4, 4.8.5 BUILT on engine `eng-s6` (D-571; 11 commits from `eng-s5`) and core
+  `core-s12` (C-105), checked by the coordinator (pushed; `cargo test -p h5-field` all pass; self-test 84 of 84). NOT
+  yet built: the reference suite's FIELD mirror (the canary would otherwise show the suite disagreeing). Settled S30
+  (method labels bumped, since values change by design), S31 (`minimum_eligible` changes with 4.7.1, one rule), S32
+  (full-day FIELD before 2023-05-24 is before data begins). Sent back to the implementer: the label bump and the
+  suite mirror. Seen by the implementer, predating this work: core `work.rs`
+  `the_progress_channel_says_what_moved_every_half_hour` fails with its changes stashed.
+- 2026-11-29 morning: S30's label bump (`H5-FIELD@4`, `H5-FIELD-OPTIONS@4`) and the reference suite's FIELD mirror
+  built on `eng-s6` (2e772625..cc4341cc; core `SENSORS.md` b4ce8c2); the suite agrees with the build on the frozen D114
+  cases and the 2025-12-10 exports (29 of 29; stored outputs' hashes verified by the coordinator). Not met: 4.8.1 B9's
+  singular-W21 spectrum (no output carries it); full-day paths wait for F1. Next: line 4.7 (history minimums).
+- 2026-11-29: 4.7's assertions drafted (`evidence/phase1-rebuild/4.7.*`; 94 references to the floor in 42 files grouped
+  into 16 statistics, each with its arithmetic minimum; self-test 156 checks). Its twelve OPEN items settled in
+  `4.7/SETTLEMENTS.md` H1-H12: one "not yet observed" rule for store start, listing and genuine breaks; S30's bumps
+  apply; EVC01 and FND01 gain `qualifiers`; STEP_HISTORY ADDED to 4.7.3 (a positive-scale z publishes, AUDIT H14);
+  `scale_63` on every z; canary EDGE adds 2024-09-18 and 2025-12-10; census: nothing eligible with no earlier
+  observed session is before data begins, else absent. Second reader running.
+- 2026-11-29: 4.7's second reader returned the drafts (fourteen blocking findings, mostly checks that accept a wrong
+  value the self-test itself supplies). Settled H13-H17: a zero-variance correlation is undefined; 4.8 governs FIELD's
+  rows and roster; each statistic has its own support (a percentile publishes where the z beside it is undefined);
+  H6 binding in the checker; every expected value from an independent oracle on frozen inputs. Review closes at v3.
+- 2026-11-29: 4.7 at v2 (self-test 182 checks; every expected value from an independent oracle on frozen inputs; the
+  generator reproduces all 301 published level percentiles and means and EVC01 on GLD 2026-10-28 bit for bit). H18:
+  the census's first two-prior percentile date corrected to 2024-07-10 (one eligible prior). H19: the canary keeps
+  EVC01's prior caches and FIELD's panels. A real consequence of the lens, noted for the family review: once two-value
+  histories are scored, near-zero scales give enormous z (TIP 2024-07-11 `DLM-TECHNICAL/stochastic_k`: scale 1.05e-14,
+  z 5.1e13); it publishes as measured with its scale recorded beside it. Round-two reader running; v3 closes.
+- 2026-11-29: 4.7's round-two reader returned v2 (four new blocking problems, mostly expectations and runnable inputs;
+  three of v1's fourteen fully applied, the rest partly). Settled H20 (DEP01's pairwise minimum is 4.7.1's; every pair
+  metric against the oracle), H21 (one label bump per owner per release), H22 (an empty history's count is 0; IBIT
+  before its options began is before data begins; the 75% label exactly below ceil(0.75 x expected)). Author's v3
+  closes the review.
+- 2026-11-29 morning (owner: "can you work through the established plan at full pace?"): the coordinator's pacing
+  (engineering, no change to any requirement): lines are drafted in parallel while one group is implemented (at most
+  three agents; one cargo process at a time, since only implementers compile); ONE second-reader round per group
+  from here (the author applies it, then implementation; the canary arbitrates expected values, as S27). A shared
+  drafting brief carries the earlier rounds' lessons (`evidence/phase1-rebuild/_scopes/DRAFTING-BRIEF.md`). Drafting
+  now: 4.6 (company and macro) and 4.2 with 4.5.1-4.5.2 (tape and certificates); 4.7 at v3.
+- 2026-11-29: the working method changed by the owner (section 0): code each line directly with a committed witness
+  note first and evidence after; independent checks at the release audit and the canary. 4.7's v3 is in (self-test
+  218 checks); its implementation starts on engine `eng-s7` and core `core-s13` (from `eng-s6`, `core-s12`).
+- 2026-11-29: 4.2 and 4.5.1-4.5.2 drafted (`evidence/phase1-rebuild/4.2/`: ten lines; an oracle reproducing 7,041
+  first-build tape values bit for bit and 364 of 364 gate-2 verdicts; 4.2.6 verified now: all 2,294 one-sided UQTR
+  readings lack a two-sided close; no reading reaches the READ@1 gate). Settled T1-T11 in `4.2/SETTLEMENTS.md`: a bin
+  with messages is present; no qualifier where tape and official close differ (two definitions); no new qualifier
+  code for locked or crossed closes (the spread's sign states it; 4.2.8 corrected); the option-activity feed ratios
+  are observations with no 0.95 label (T6); 4.5.2 is undefined on the day; four canary edge days added.
+- 2026-11-29: 4.6 drafted (`evidence/phase1-rebuild/4.6/`: oracle from core's kept captures reproduces all 573
+  published macro values bit for bit; INDPRO's reference year derived from the observations: 2017, then 2022). Settled
+  C1-C13 in `4.6/SETTLEMENTS.md`. Corrections of fact: the old-base INDPRO witness is capture 317 (4.6.1 amended);
+  AUDIT C13 was wrong, the provider does return expected earnings for past windows (984 dates on 69 days become
+  ABSENT under 4.6.2). Four provider faults recorded, not reported: P-35 BABA shares a factor of ten low, P-36 TSLA's
+  zero revenue row, P-37 every BABA 6-K flagged as earnings, P-38 TSM's `twd`.
+- 2026-11-29: provider reports go as ONE combined report (owner: "compile anything you have for intrinio and then when
+  our implementation is complete and the canary is launched we can submit it as one bug report, rather than a spread
+  of them"). Draft, regenerated from `docs/PROVIDER_FAULTS.md` by `tools/provider/compile-report`:
+  `~/claude-artifacts/provider-report/intrinio-report-draft.md` (and .docx): 12 unreported
+  faults (P-24, P-26..P-38). Before sending: each item re-checked, the two marked TO VERIFY confirmed or dropped, the
+  evidence text cleaned of internal references, and the exact text approved by the owner. New faults are added to it
+  as they are found.
+- 2026-11-29: 4.7.1-4.7.3 BUILT on engine `eng-s7` (D-572, cc4341cc..da74f4dc) and core `core-s13` (C-106, a read-only
+  `history-census` command), checked by the coordinator (pushed; evidence hashes verify; h5-derived's tests pass).
+  Labels bumped once per changed owner (H21). Not yet built: 4.7.2 for the four option owners' CAP126 spans (sent back);
+  4.7.1 B7 waits for F1. Accepted as engineering: the derived option-series start is read from the store (the ordered
+  pass cannot read `core.option_listing`; the two agree on the first build). Next: 4.6.
+- 2026-11-29: the owner set the stop point (everything up to the canary, then evaluate together before it runs) and
+  split the release audit into one engine audit and one core audit (see the STOP POINT note at the top).
+- 2026-11-29: 4.7.2 built for the option owners' CAP126 spans (ba08a972..c470cdb4); full `cargo test --workspace` on
+  eng-s7 passes (1,906 tests, 0 failed). Sent back: the L01 listing test used constructed data (real data required),
+  and the reference suite's mirror of the option-span rule. Then 4.6.
+- 2026-11-29: 4.7's follow-ups built (eng-s7 at 5920547a): the VS-L01 listing test on real SPY history; the reference
+  suite mirrors the option-span rule (309 passed, 0 failed). 4.7 is complete apart from B7 (waits for F1).
+  4.6 implementation starts on `eng-s8` / `core-s14`.
+- 2026-11-29: 4.6.1-4.6.6 and census 6.0 (f) BUILT on engine `eng-s8` (D-573, ba71f29f..0efea81d) and core
+  `core-s14` (C-107: the read-only endpoint serving the last reading's reference year), checked by the coordinator
+  (pushed; witness notes committed first; evidence hashes verify). Engine workspace 1,924 passed, 0 failed; suite
+  332 passed. INDPRO publishes on both bases with BREAK_IN_SERIES across the rebase; BABA/TSM ratios on the
+  provider's dollar basis; TSLA reads 23,329,000,000 (no zero denominator). Follow-ups sent back: TSLA's change across
+  its tag rename publishes (like with like, else BREAK_IN_SERIES); derived readers take the 6-K anchor for BABA/TSM;
+  a stale macro label. Side effect recorded: WMT now reads total revenues (FY2025 680,985M against net sales 674,538M).
+- 2026-11-29: 4.6's follow-ups built (eng-s8 at 88dd55e6): TSLA's changes across its tag rename publish with
+  BREAK_IN_SERIES (revenue -0.09094320187835336, the oracle's value); derived readers take the earnings anchor by
+  filing regime (6-K for BABA/TSM); DLM-IV-CRUSH's role renamed `announcement_accepted_at` with an `announcement_form`
+  observation (the coordinator's call: nothing is served yet, so renaming costs nothing now). Workspace 1,927 passed,
+  0 failed. 4.6 complete. 4.2 and 4.5.1-4.5.2 implementation starts on `eng-s9` / `core-s15`.
+- 2026-11-29: witness notes for 4.1, 4.3, 4.10 written (22 lines; `evidence/phase1-rebuild/4.10/`). Settled W1-W9 in
+  `4.10/SETTLEMENTS.md`. Corrections of fact: 4.3.7's "forgotten adjustment" hypothesis is wrong; the funds' other
+  withholdings are two separate patterns (A: from 2026-04-10, the five funds, open interest and volume; B: 2024-11 to
+  2025-02, XLE/XLK and SPY), which 4.3.1-4.3.4 publish as lower bounds; 4.1.3's witness belongs to 4.10.3; 4.10.4's
+  failing days are the ex-date and ex+5; XLK's ex-date book measured (4.10.9); EWJ's proof moves to 2026-02-11 and
+  04-27. Open with the owner: W10 (a few provider requests outside the canary for NVDA and BABA test chains).
+- 2026-11-29: witness notes for 4.4, 4.0, 4.9, 4.11 written (26 lines; `evidence/phase1-rebuild/4.4/`). Settled V1-V10 in
+  `4.4/SETTLEMENTS.md`. Correction of fact: 4.4.8's M0-IV-CHANGE withholding (90% of the reference check's unexplained
+  disagreements) is the two endpoints choosing different spot references (D-116's 0.3% switch), not thin common
+  support: the change publishes with both branches recorded. Also: REM rows 20-21 did fire (the FEDFUNDS gate removed
+  DBA/UUP surfaces on three days; an assumed release time in 198 bodies); beta_63 still needs exactly 64 closes (4.9.6
+  builds it on the returns present); constructed absences in a real slice are allowed as the one stated alteration.
+- 2026-11-29: W10 settled by the owner: "yes u are more than welcome to interrogate intrinio mcp for discovery,
+  probing, etc. the system itself should use intrinio API". Probes go through the MCP; the NVDA and BABA test chains
+  are frozen through the engine's own API tooling.
+- 2026-11-29 evening (owner: "you have DO mcp, feel free to run stuff on the cloud"; "even 2 is fine at $1 an hour. Up
+  to 5 if it helps"): builds may run on cloud machines. First, at no extra cost, the idle droplet `vyreon-engine`
+  (load 0.00; its own capture and archive services run from /opt/vyreon and are untouched): `tools/dev/remote-cargo`
+  copies only git-tracked files (no secrets) and builds in /root/build/<worktree>. Two groups now build in parallel:
+  4.2/4.5 on the laptop (`eng-s9`), and 4.1, 4.3 and 4.10's engine side on the droplet (worktree `~/wt/eng-r1`,
+  branch `eng-s10` from `eng-s8`; decision D-575). The two branches are merged into one release line before the
+  release. More machines only if merges stay clean.
+- 2026-11-29 evening: the coverage gate is 95%, not 90% (owner: "I think we go for 95%. We can always go back and say
+  'oh this sensor has a problem, disable it here' but we cannot magic into existence a sensor that was not computed";
+  "Whats most important is that we get the system publishing >95% coverage on all sensors on all assets... a day that
+  counts towards coverage is one where no sensor readings are withheld"). Applies to the canary's day readings (6.4)
+  and the history layer (8.4), per the census (6.0).
+- 2026-11-29 evening: product intent updated (engine worker d94ccf69, core copy): the 95% gate; FIELD waits for every
+  asset and computes on the members present. Tapes may be downloaded again from the provider for testing (owner:
+  "feel free to redownload tapes for testing. use and abuse our intrinio requests budget. I know some tapes are only
+  stored for a certain amount of time, the nightly may have those stored on DO spaces"). Consequence for 4.2.8:
+  settlement T5's "no recapture, old caches keep their reconstructed close, a break when the new reader starts" was
+  premised on recapture costing money; requests are not the constraint. For TESTING, real tapes are fetched freely.
+  Whether the full build recaptures every historical tape (about 30 GB a session, so a time and storage question, not
+  requests) is decided at the pre-canary evaluation with the canary's measured download time; the canary itself
+  re-reads its days' tapes under the new reader.
+- 2026-11-29 evening: REAL DATA ONLY, no exceptions (owner: "please try to keep it as 'only real data' because as you
+  have experienced agents will bend at the boundaries and if we let it slip over time it will"). The coordinator's
+  "one stated alteration of a real body" allowance is WITHDRAWN everywhere it was granted: settlements 4.8 S23, 4.7 H10
+  and H22's tests, 4.10 W7, 4.4 V9, 4.6 C9. Owed: an audit of the tests already built under it (4.6.4 (b) and (c),
+  4.8's constant-member and branch-routing fixtures, 4.7.3 B2, 4.12.4 B5's altered codes, and any other), each
+  replaced by a real case or removed with the line's path stated "untested until a real day produces it".
+- 2026-11-29 evening: the owner allowed building and pushing release images ("yes go ahead and build and deploy
+  whatever u need to"). The coordinator keeps the cluster's deployed build unchanged until the canary: the nightly
+  runs on whatever is deployed, so a deploy before the canary would run unverified code in production.
+- 2026-11-29 evening: 4.7.3 CORRECTED (owner: "a 10E13 z score doesnt sound normal lol. z scores are already normalized
+  for standard deviations"). TIP 2024-07-11 `DLM-TECHNICAL/stochastic_k` (scale 1.05e-14, z 5.1e13) is not a market
+  reading: its two priors are both 100 to within floating-point rounding, so the "scale" is rounding error. Rule, by
+  arithmetic and not a fitted threshold: a scale below the floating-point resolution of its values (a small multiple
+  of machine epsilon, 2.2e-16, times the values' magnitude) is ZERO, so the z is UNDEFINED ON THE DAY with that
+  reason; a genuinely small, resolvable scale still publishes. The coordinator's earlier note that it "publishes as
+  measured" was wrong. Owed: a fix on the next engine branch (4.7 is built on eng-s7), tested on TIP's real
+  2024-07-11 history; the reference suite mirrors it.
+- 2026-11-29 evening: 4.2.2, 4.2.3, 4.2.4, 4.2.4b, 4.2.5, 4.2.7 (a), 4.5.2 BUILT on `eng-s9` (D-574; core `core-s15`
+  C-108); tape checkers 0 failures over about 11,000 roles on eight real days; workspace 1,945 passed, 1 timing test
+  known flaky. 4.5.1 deferred (a private control's redesign; observability only). The implementer's 4.2.3 deviation
+  accepted (values read from the current archive are not withheld on a failed cache restatement). FINDING: read as
+  quoted, 101 of 1,020 real closes on 2026-11-12 are locked or crossed under 4.2.8 (D-089 once measured 61% crossed);
+  against Reg NMS Rule 610(d) that is our NBBO reconstruction from per-venue quotes, not the market (HYPOTHESIS:
+  stale venue quotes). Owner: "nah dont hold it out. do it right": the reader builds the NBBO as the CTA and UTP
+  specifications define it, verified on real tapes downloaded through the engine's API (2026-11-12, 2026-09-18), then
+  4.2.8 is redone on it. Owed to core's list: check whether core would schedule recaptures of every historical tape
+  under the new reader version (HYPOTHESIS from the implementer). Older constructed tests found (the D-460
+  `upath-scenarios/cases.json` and others) go to the test census (4.12.6).
+- 2026-11-29 evening: 4.1.1-4.1.4, 4.3.1-4.3.4, 4.3.6, 4.10.1, 4.10.2, 4.10.6 (engine side), 4.10.7 BUILT on `eng-s10`
+  (D-575); 4.10.3 partly; not built: 4.3.5, 4.10.4, 4.10.5, 4.10.8-4.10.11, and 4.10.1's record is not yet wired into
+  the overlay or walks. Remote workspace run: 22 failures, all environment (9 also fail on the base commit on the
+  droplet; 13 a hard-coded fixture path), none from the change. Real-data finding: UNG 2024-06-10's eleven "lost
+  merges" were caused by the 0.5% agreement test itself. Sent back for the rest with the second-pass list. The
+  Intrinio MCP (owner: "query mcp and investigate. Intrinio is a licensed provider"): Tick History, the replay's source,
+  is "Consolidated Tape (CTA/UTP)" with "NBBO quotes" and "Condition Codes"; interval bars give a Cboe-only closing
+  bid/ask (SPY 2026-11-12 close 757.16/757.19), a sanity reference, not the NBBO; passed to the NBBO work.
+- 2026-11-29 evening: lines 5.14 (state files overwritten in place, records appended; this file pruned to about 400
+  lines before the owner packs up) and 9.1c (the same split for the engine's DECISIONS and the rest, after phase 1)
+  added (owner: "i think thats worth recording as a part of the plan"). The amendment log goes to its own file
+  (coordinator, zero cost: a readable trail without git).
+- 2026-11-29 night: `eng-s10` second pass (5fedacdf..a97e23df, D-575 amended): 4.10.1 wired into the walks, split check
+  and overlay; 4.10.3 finished (derived contract counts cross a whole split by its factor); 4.10.9 per-contract; 4.10.10
+  engine side (core storage not built); 4.10.11 verification report only (the hand-kept files still read until 4.10.8).
+  Second pass by the coordinator: push, 1,919 passed / 11 failed (9 environment, same on the base; 2 tests of retired
+  rules, deleted), evidence hashes re-derived. Not built, with reasons in D-575: 4.10.4, 4.10.5, 4.10.8, 4.3.5. Sent back
+  (lens, priority 1: withhold what is shown stamped for another instrument): 4.10.9 as built publishes the 76 in-bounds
+  XLK 2025-12-05 quotes that P-11 proves belong to twice their stated strike. Labels are a property of the delivered
+  file, so on a session the adjustment record marks with factor f, a file whose stated labels put quotes out of bounds
+  while the f-mapping puts none is ABSENT whole, counts recorded; no threshold, no relabelling. 4.3.5 by a minimal fetch.
+- 2026-11-29 night: 4.2.8 BUILT on `eng-s9` (c84277f1..e0254573, D-574 amended; core `core-s15` 773a649): the replay
+  carries the SIP's national BBO as its own quote messages (condition 0, 3 or 4, tagged with the best venue), so the
+  reader's book IS that NBBO (METHOD @16); nothing is rebuilt from the participants' quotes, which the files deliver
+  conflated. Real downloads: locked or crossed closes 6 of 1,664 (2026-09-18) and 3 of 1,664 (2026-11-12), each the SIP's
+  own and cleared within milliseconds to seconds, published as measured; the participants read as quoted gave 1,290 and
+  351. Second pass by the coordinator: push, evidence hashes, workspace 1,947 passed / 0 failed, the counts and the code
+  re-derived. HYPOTHESIS (section 10): that 0/3/4 are exactly the NBBO appendage indicator (resting on the data; the
+  Intrinio FAQ does not say). The suite's 21 new tests include helper tests: pruned in 4.12.6.
+- 2026-11-29 night: core `core-s16` (239f2d6..846b63d, C-109..C-113, migrations 0074-0076): 5.8 BUILT (the take-down
+  removed; an incomplete base stays published, recorded, queued again once; no real witness: it never fired; the
+  cancelled path untested); 5.3 and 5.11 BUILT (the scorecard on all three layers by the census in code, the 95% gate,
+  the went-dark alert quiet in a backfill, "% of readings measured" and the digest filter replaced); 5.7 BUILT (`vyreon-core
+  canary`, proven read-only on 760a8760 against 914ffed7; `--run` never run); 5.2 BUILT; 5.12 BUILT except C-100..C-103
+  reaching main (5.1); 5.6 complete by C-100 plus the canary's cost per day. Not built: 5.13, 5.9, 5.10 (wait on the
+  engine's 4.0 and per-bin shapes), 5.5, role-level first dates (6.0 (b)). Second pass by the coordinator: push, 296
+  passed / 1 failed (an environment variable, same on core-s15), hashes, the scorecard equal to its independent oracle on
+  all 94 rows, the recapture call sites. FIRST MEASUREMENT under census 6.0 and the 95% bar, the first build's 94 days:
+  90.5% of 363,560 readings complete; 20 of 92 sensors (by layer) at 95% on every object. Recapture: core schedules
+  none by itself (PROVEN, `tape.rs:639` called only by the operator command). Settled by (h)'s definition:
+  SAI-ACT01-INTRADAY's shares join the conditional roles (zero qualifying trades, `intraday.rs:104-110`).
+- 2026-11-29 night: 4.12.7 runs an EARLY read-only pass now, on the union of the engine branches, so its fixes are
+  built before the release instead of piling up at it (coordinator, zero cost; the line's completeness check still runs
+  on the merged line). Reason: the first measurement under the census shows withholding reasons no plan line names:
+  WIDE_STRADDLE_QUOTE (DLM-EXPECTED-MOVE, 1,036 readings), GAMMA_REPRICING_FAILED (DLM-GREEK-EXPOSURE, 1,228),
+  NO_UPCOMING_EARNINGS_DATE (DLM-EVENT-WINDOW, 602), TAPE_INCOMPLETE_AGAINST_OFFICIAL_BAR (PCR-UPATH-I01, 2,011) and
+  others. Also noted for 6.1: DLM-OI-CHANGE withholds PRIOR_SESSION_NOT_PUBLISHED on scattered days, so a canary day
+  needs its prior session in the run.
+- 2026-11-29 night: `eng-s10` third pass (e653311a..ea0636a9): 4.10.9 BUILT as corrected: a delivered root/expiry file
+  whose quotes fit their bounds only under the session's own adjustment mapping (`ex_image=` from the record) is absent
+  whole, counts recorded (P-11), never relabelled; XLK 2025-12-05 152 checked / 76 outside as stated / 0 under x2 (on
+  XLK's real daily bars, fetched and frozen), AVGO 2024-07-15 346 / 210 / 0 under x10; SPY 2025-04-09 loses none.
+  Not built: P-11 as the role reason in VS-O02 and the other owners (a wholly absent book reads PROVIDER_OI_INCOMPLETE
+  there). 4.3.5 traced on NVDA's real chains (2024-06-12/13, minimal slice frozen): the 52 zeros are a series first
+  listed on 06-13 (EOD 0, snapshot 310/15); the 0.5% agreement test is NOT the cause (0.023%); they fall in the
+  first-session rule (D-398/D-441/D-443); HYPOTHESIS: the prior-session marker went unwritten on the worker (D-453).
+  Open. Second pass by the coordinator: push, 1,920 passed / 9 failed (exactly the base's environment failures),
+  hashes, the witness counts in the tests. 4.10.4, 4.10.5, 4.10.8 stay open with D-575's reasons, for a fresh agent.
+- 2026-11-29 night: `core-s16` follow-up (7dfa56e..504d240): SAI-ACT01-INTRADAY in (h); 5.6 complete (C-100 4 plus the
+  canary's cost column); the scorecard's and canary's statements run with JIT off inside their transaction (production,
+  read-only: 14 sessions with a build filter 9.3 s to 1.2 s, of which 7.9 s was JIT; the canary statement 0.4 s for 14
+  days). Checked: push, the change, hashes. Also running: 4.0 and 4.9 (`eng-s12` from 88dd55e6, droplet).
+- 2026-11-29 night: 4.12.7 early pass DONE read-only (`evidence/phase1-rebuild/4.12.7/`: CENSUS.md 208 reasons, FIXES.md,
+  grep.txt with the completeness check: 614 grep codes, 0 missing). Classes: 68 absent, 40 undefined, 18 other
+  day/instrument, 3 conditional, 6 outside the count, 18 retired by a built line, 20 being retired by 4.4, 3 planned,
+  15 FIX (23 rows with a fix part). Fix units, by first-build coverage cost: U1 DLM-GREEK-EXPOSURE's flip withheld when
+  any one contract's gamma fails at any of 81 grid points (`h3-iv-surface/src/stage.rs:705-711`, 1,240 roles; trace
+  why repricing fails first: a sub-resolution gamma is 4.12.8's resolution-aware zero, otherwise the profile over the
+  contracts that reprice with the unresolved share stated, as D-228's totals); U2 DLM-EXPECTED-MOVE's 25% half-spread
+  cut (`chain.rs:390` STRADDLE_MAX_RELATIVE_HALF_SPREAD, 1,122 roles): the quoted straddle publishes with its half-spread
+  as stated uncertainty; U3 DLM-IV-CRUSH's confirmed-event rule (93 roles, 0% complete); U4 FIELD-MHDEP01's 75% pair
+  gate (a `completeness_floor` site 4.7.1 missed) and its INCOMPATIBLE_COMMON_SUPPORT label on quote-less days; U5 a
+  fixed 100-contract cut; U6 MULTI_TAPE (investigate first); U7 a 3-contract cut; U8 DLM-ZERO-DTE whole sensor on one
+  unknown volume (4.3.4's lower bound not applied); U9-U12 no first-build witness (500-value line minimum, SAI-G01 zero
+  gamma cells, macro unit-label gate, M0 crossed quote and nonconvergence); U13 labels and private roles. Coordinator's
+  re-check (2 of the 15 FIX rows re-read, both hold: U1 at stage.rs:705-711, U2 at chain.rs:390) and two settlements:
+  (a) UNKNOWN_CLOCK (the census left it unclassified) is a ground: it fires only on a filing DATED T whose acceptance
+  time is unknown (`events.rs:384`), so whether it belongs to T or T+1 is unknown; from T+1 it is known (V7). (b) NEW
+  U14, ahead of U1 by cost: CDD-EVENTS01 withholds a filing dated BEFORE T whose acceptance is date-only (`events.rs:
+  376-377`, D-503: 804 of its 1,039 absences). The event is known by T; only its instant is not. It publishes at the
+  date's resolution, and a role whose value turns on the before- or after-close attribution states both sides
+  (LOWER_BOUND/UPPER_BOUND); census class changes from absent to published. Test census item: `eng-s9:
+  crates/h3-temporal/tests/d111_real.rs:180-190` edits real rows (4.12.6). The fix units are built after 4.4 frees the
+  laptop (U1 touches 4.4's crate) and 4.0 frees the droplet.
+- 2026-11-29 night: 6.1 DRAFTED for the evaluation (`evidence/phase1-rebuild/6.1/DRAFT.md`): 24 representative days drawn
+  with seed 20261129, two per first-build range, kept as drawn; about 18 edge days from the plan's witnesses (5 need
+  downloads); open: whether history readings need each day's prior session from the same build; cost about $45.
+- 2026-11-29 night: 4.4.3-4.4.8 BUILT on `eng-s11` (88dd55e6..76a9b1e6, D-576): IV change publishes across a spot-reference
+  switch (AMD 2026-09-24, 160 coordinates, the suite's value exactly); IV60/IV90 on their own brackets (EMB 2025-07-10
+  iv90 publishes); a level without a finite band publishes (untested, no real case); forwards from put-call parity or
+  the quotes' forward bounds, no residual yield assumed (TIP 2026-09-24 publishes, iv30 0.0581; XLP and UUP 2024-07-11,
+  D-560's case, priced; oracle agrees); profile fits from three quotes with THIN_INPUT (DBA, XLRE); the under-half snapshot
+  refusal retired (untested). Second pass by the coordinator: push, the TIP witness hash, TIP's parity forwards against
+  its real close (104.30), the failures being the retired tests. Not built yet: 4.4.1, 4.4.2, sent back with two
+  settlements: INT-IVSC01 publishes as a mirror of MATCHED's change readings (the line: "becomes a five-session change";
+  scored once; the redundancy to the family review); V03 drops per-right roles (OptionMetrics' standardized surface
+  pools OTM calls and puts; per-right local fits live in M0-IV-PROFILE). Guards met, for 4.12.7's list: M0-IV-CHANGE's
+  method-mismatch withholding (a break in series by the lens), WITHHELD_BY_CHALLENGE across an ex-date (4.10.4), V03's
+  equal-k rejection, NO_SURFACE_FIT on calendar violations, D-185's nearest-carry borrowing (a fill), D-399's whole-chain
+  refusal on a later-stamped row. UUP 2026-09-23 needs its FEDFUNDS capture (left to the canary).
+- 2026-11-29 night: a third build droplet was tried for the 4.12.7 fix units (owner: up to five at about $1 an hour); the
+  DigitalOcean MCP's token refused droplet creation (403). Not worked around with another token: the fix units queue on
+  the existing droplet after 4.0/4.9. 4.12.6's census half runs read-only now (`evidence/phase1-rebuild/4.12.6/`).
+- 2026-11-29 night: 4.12.6 CENSUS DONE read-only (`evidence/phase1-rebuild/4.12.6/`: CENSUS.tsv, every one of 2,662 tests
+  read by hand, 2,634 PROVEN; SUMMARY.md; CONSTRUCTED.tsv; IEEE_BOUNDARY.tsv; ALTERATION_ALLOWANCE.tsv). Engine 1,979,
+  suite 383, core 300: KEEP 653, REPLACE on a named real case 524, MERGE into a witness test 42, DELETE 1,443 (constructed
+  input 1,279 by class, untraceable 609, superseded 45, byte pins 33). The mechanical pass was wrong on keep/remove for
+  29.5% of rows, hence the hand reading; the coordinator re-read 5 random rows (U, C, C-replace, W, S): all hold.
+  Settled (coordinator): (1) a published standard's own test vectors (CTA/UTP sale-condition tables, OCC memos, OSI codes,
+  the XNYS calendar, CPython libm vectors inside h1-numerics) are real reasons, kept with origin "standard vector:
+  <document>" (priority 2); (3) the 75 KEEP tests that skip silently when their data is absent are frozen into the repo
+  with provenance or deleted (a test that never runs tests nothing); (4) relabelling a stored cache's reader identity is
+  an edit: those tests are re-fetched or deleted; (5) the two suite tests on D-108's withdrawn choices are deleted; (6)
+  `a_daily_bar_missing_in_the_split_lookback_leaves_no_surface` is a whole-surface guard missing from 4.12.7: added to
+  its list. EXECUTION: on the merged release line (6.2), before the audits, one crate per batch in dependency order;
+  DELETE and MERGE first; a REPLACE is built only where its real case is already frozen or is a cheap one-asset fetch,
+  otherwise it becomes a DELETE with its path stated untested (AGENTS.md). Doing it per branch would only make merge
+  conflicts. WAITING ON THE OWNER (his own rule's scope): (2) operational behaviour he decided with no real occurrence
+  (secrets never printed, Discord channel-only notices, the progress channel's wording, C-091): the rule as written
+  deletes these tests; recommended: keep tests of standing owner rules in AGENTS.md (secrets, notifications), origin
+  "owner rule: <quote>", because a broken one costs a leaked key, not a wrong number.
+- 2026-11-29 night: 4.0 and 4.9 on `eng-s12` (727a0b5c..db226c0f, D-577): 4.0.1/4.0.2 BUILT (every whole-day hold gone;
+  core reads `report.final_slots` {total, engine_fault, provider_input_missing, shares} on base revisions for 5.9; XLB
+  2025-12-10's real faults 3 of 17 slots recorded, not an error); 4.0.3 BUILT untested (a contract on an unobserved
+  tenor set aside, the rest inverted); 4.0.4 BUILT (the provider's real 2023-02-01 listing: option readers absent, the day
+  runs); 4.0.5, 4.0.6 BUILT untested; 4.0.7 (b) untested and (c) BUILT (NVDA 2024-07-16), (a) NOT built (needs the
+  provider's split records; no real gap); 4.0.8 row 21 BUILT (no release time assumed; WMT 2025-07-10), row 13 waits
+  on the canary's DAILY_CLOSE count, row 20 is a GROUND (correction of fact against V7: the three firings delivered no
+  FEDFUNDS value at all, WITHHELD_NOT_DELIVERED, so nothing to record); 4.9.5 partly (BREAK_IN_SERIES on a restart;
+  continuing across a known-adjustment gap not built, line 1.2); 4.9.6 BUILT (beta_63 on joint returns; ETHA
+  2024-09-18 40 returns, beta 2.9954673174990885; the coordinator re-ran the independent oracle on the frozen bars: equal).
+  Second pass: push, 1,918 passed / 11 failed (9 base environment, 2 fixed and rerun), hashes. Rulings: labels ARE bumped
+  where the method changed even if only never-seen days move (a label names the method; byte pins go in 4.12.6);
+  holds have no suite mirror (the suite models none). New fix units for 4.12.7: U15 a missing macro or company capture
+  refuses the whole day (`plan.rs:845,848`; the narrowest absence by 4.0's own rule); U16 D-184 faults every surface
+  when no asset's joint fit has se(r) <= 0.005 (`h5_surface.rs:307`, a fixed threshold that can lose all 64); U17 a
+  "not requoted" or doubly published option source refuses the day; core: `watch::ENGINE_REASONS` lacks CONTROL_FAILED.
+- 2026-11-30 small hours: core `core-s16` (ce63b55..59a27e8, C-114..C-118, migrations 0077-0078): CONTROL_FAILED is an
+  engine fault (AAPL 2022-06-13's real FAILED body); 5.9 BUILT (a day's final-slot shares above every one of the 20
+  published base revisions before it raise SHARE_DEPARTED and one retry; untested until a report carries final_slots);
+  5.10 BUILT (a refused day queued again once after 24 h; the real 2024-07-16); 5.13 BUILT (core.tape_bins from UACT's
+  observations, the digest's tape line, TAPE_BINS_DEPARTED on the newest session; 2024-09-18's 13:53 ET late files: 8 of
+  26 bins, 63 assets beyond their record); 5.5 BUILT core side (EWJ's real discovery kept; the worker does not send yet).
+  Checked: push, 297 passed / 2 failed (the suite variable; a count test updated and rerun), hashes, cleanup. Settled:
+  the capture-ratio alert uses the Shewhart 3-sigma robust control limit on the asset's own 20 sessions (statistical
+  process control; about 0.08 alerts a day over 64 assets, against 3 a day for "below its own minimum"); sent back as a
+  small follow-up. U18 added to the fix units: the input plan still parks a whole day for a stale input, a day-wide
+  input missing (curve, manifest, carry), an absence naming no asset, or a refusing check (`plan.rs::withholdable`).
+- 2026-11-30 small hours: 4.4.1 and 4.4.2 BUILT on `eng-s11` (12e7a82e..eac1be6b, D-576 amended): VS-V03-CURRENT reads the
+  pooled surface at 30/60/90 (levels and bands mirror VS-IVS01, skew and slope its own; no per-right roles;
+  VS-V03-CURRENT-POOLED-SURFACE@4); VS-V03-MATCHED-NATIVE is the five-session change (log ratio, delta-method error; skew
+  and slope differences), INT-IVSC01 its mirror, scored once; CHANGED_SELECTED_SLICE retired. Witness DBA and UUP
+  2026-09-24 against 09-17 (first build: withheld INSUFFICIENT_ELIGIBLE): all roles publish. Second pass by the
+  coordinator: push, workspace 1,894 passed / 0 failed after the last code commit, witness hashes, and DBA's 30-day log
+  ratio and its error re-derived from the two days' levels (-0.022032945530309784, 0.018264821238115694: equal). The
+  trial merge with eng-s10 compiles (one conflict, resolved). Section 4.4 is complete except VERIFIED (the canary).
+- 2026-11-30 small hours: core `core-s16` 629f227..37ede2f: TAPE_CAPTURE_LOW by the Shewhart limit (2024-09-18's late files:
+  45 of 63 assets below their limit, AAPL 0.312 against 0.555); checked (push, hashes). In flight: `eng-int1`, the
+  integration of eng-s9..s12 on 88dd55e6 (laptop), then U1 and U16 on `eng-s14` from it; 5.4 the queued reference check
+  (core-s16, droplet); fix units U2-U15, U17, U18 (`eng-s13`, droplet). 4.10.4/4.10.5/4.10.8 wait for eng-int1 (4.10.4
+  touches the volatility owners eng-s11 rewrote).
+- 2026-11-30 small hours: 5.4 BUILT on `core-s16` (4b1b1d2..d1ec052, C-119, migration 0079): the standalone reference check
+  RECOMPUTES the day (PROVEN: `vyreon-worker run refcheck`, publishing off; 4 to 7 node-hours a day on the cluster's two
+  completed leases); a sample plan (60 days across months with a recorded seed, every day DLM-UNUSUALNESS flags, every
+  nightly day, every canary day); the in-block check off in the manifests (not applied). Checked: push, 300 passed / 1
+  failed (the suite variable), hashes, the 60-day draw. Untested: the nightly-day branch, `canary --run`'s sampling.
+  For the evaluation (6.1 draft item 4): the in-block check is the cheaper way to check every canary day (about 1.2
+  node-hours a day against 4 to 7). Core section 5 is built except 5.1 and 5.12's remainder (the release) and 5.14.
