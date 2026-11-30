@@ -554,3 +554,12 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   (book-level clearing retired: 04-11 168 kept / 0 cleared), NOT the old proposals restored by hand with one field reset
   (an edited artifact carrying a retired rule's counts); tests that read the old counts are updated only where their
   witness stands, else deleted; (4) the overlay rules label `D-575+D-581+D-582`. Step 2 (merge eng-s16) under way.
+- 2026-11-30 early: `eng-int2` DONE (0fbd7120): eng-s17 (eng-int1 + U1/U16 + numerics + rulings) + eng-s13 (fix units) +
+  eng-s16 (split edge lines), the overlay rules `D-575+D-581+D-582`, `etha-first-chain` requoted once with the requote's
+  own proposals (04-11 and 04-14: 168 kept / 0 cleared; no test read the retired cleared counts). Two merge-caused
+  failures fixed: the suite's D-083 B band now counts an adjusted root's rows before they leave the book, as the engine
+  does (UNG 2026-01-16 no_band 295 to the engine's 325); D-582's UNG assertions on converted UNG1 rows retired (D-581
+  converts none), replaced in the suite by D-581's own reading on the same day (no row converted, 30 adjusted-root rows,
+  as the engine). Full workspace 1,907 passed / 1 failed (that UNG test, fixed and its crate rerun 115/115), suite 376
+  passed. Checked by the coordinator: push, clean tree, eng-s13/s16/s17 all ancestors of eng-int2, hashes, totals.
+  eng-int2 is the release line's candidate; still to join it: eng-s18 (speed, D-583, in progress).
