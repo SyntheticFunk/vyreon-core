@@ -1257,6 +1257,24 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
 - 2026-11-29 night: a third build droplet was tried for the 4.12.7 fix units (owner: up to five at about $1 an hour); the
   DigitalOcean MCP's token refused droplet creation (403). Not worked around with another token: the fix units queue on
   the existing droplet after 4.0/4.9. 4.12.6's census half runs read-only now (`evidence/phase1-rebuild/4.12.6/`).
+- 2026-11-29 night: 4.12.6 CENSUS DONE read-only (`evidence/phase1-rebuild/4.12.6/`: CENSUS.tsv, every one of 2,662 tests
+  read by hand, 2,634 PROVEN; SUMMARY.md; CONSTRUCTED.tsv; IEEE_BOUNDARY.tsv; ALTERATION_ALLOWANCE.tsv). Engine 1,979,
+  suite 383, core 300: KEEP 653, REPLACE on a named real case 524, MERGE into a witness test 42, DELETE 1,443 (constructed
+  input 1,279 by class, untraceable 609, superseded 45, byte pins 33). The mechanical pass was wrong on keep/remove for
+  29.5% of rows, hence the hand reading; the coordinator re-read 5 random rows (U, C, C-replace, W, S): all hold.
+  Settled (coordinator): (1) a published standard's own test vectors (CTA/UTP sale-condition tables, OCC memos, OSI codes,
+  the XNYS calendar, CPython libm vectors inside h1-numerics) are real reasons, kept with origin "standard vector:
+  <document>" (priority 2); (3) the 75 KEEP tests that skip silently when their data is absent are frozen into the repo
+  with provenance or deleted (a test that never runs tests nothing); (4) relabelling a stored cache's reader identity is
+  an edit: those tests are re-fetched or deleted; (5) the two suite tests on D-108's withdrawn choices are deleted; (6)
+  `a_daily_bar_missing_in_the_split_lookback_leaves_no_surface` is a whole-surface guard missing from 4.12.7: added to
+  its list. EXECUTION: on the merged release line (6.2), before the audits, one crate per batch in dependency order;
+  DELETE and MERGE first; a REPLACE is built only where its real case is already frozen or is a cheap one-asset fetch,
+  otherwise it becomes a DELETE with its path stated untested (AGENTS.md). Doing it per branch would only make merge
+  conflicts. WAITING ON THE OWNER (his own rule's scope): (2) operational behaviour he decided with no real occurrence
+  (secrets never printed, Discord channel-only notices, the progress channel's wording, C-091): the rule as written
+  deletes these tests; recommended: keep tests of standing owner rules in AGENTS.md (secrets, notifications), origin
+  "owner rule: <quote>", because a broken one costs a leaked key, not a wrong number.
 
 ## The first build and the decisions of 2026-11-26 to 11-28 (the record the plan rests on; where it and the plan differ, the plan governs)
 
