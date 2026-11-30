@@ -422,3 +422,8 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   failed (the suite variable), hashes, the 60-day draw. Untested: the nightly-day branch, `canary --run`'s sampling.
   For the evaluation (6.1 draft item 4): the in-block check is the cheaper way to check every canary day (about 1.2
   node-hours a day against 4 to 7). Core section 5 is built except 5.1 and 5.12's remainder (the release) and 5.14.
+- 2026-11-30 small hours: 5.14 done by the coordinator: tag `milestones-2026-11-30`; this log moved here and the
+  first-build record to `docs/history/first-build-2026-11.md` (f83ee55, moves only; every plan line id and text line
+  preserved, checked by script); pointers and the AGENTS.md rule in bc9a44e. The 400-line budget was the coordinator's
+  estimate and wrong (the plan lines alone are about 860): the file is now 1,292 lines, about 121 KB (from 2,341 and
+  233 KB); it shrinks further as VERIFIED lines close to one sentence pointing at their evidence.
