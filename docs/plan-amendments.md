@@ -459,3 +459,10 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   MEDIAN, whose asymptotic error under normal errors is sqrt(pi/2) times larger; state the median's (or pool by the mean)
   before the release. Guards met for 4.12.7's list: D-492's NEGATIVE_GAMMA_NOISE 1e-4, SE_R_MAX 0.005 and R_DEV_MAX 0.05
   in `american_day.rs`, JOINT_MIN_T 0.15, JOINT_MIN_PAIRS 5; CHARM_NOT_RESOLVED unchanged (never fired).
+- 2026-11-30 night: U14 corrected on `eng-s13` (8932c3a1, suite 6bb72b60, D-578 amended 7982a4a5): a date-only SEC acceptance
+  publishes LOWER_BOUND at 17:30 America/New_York on the EDGAR business day before the date, `upper_bound_exclusive` at
+  00:00 New York the day after (holding whether the date is the acceptance's New York date, its UTC date or EDGAR's
+  filing date); known by T from the upper bound; folding on the New York date; the derive never reads a LOWER_BOUND
+  instant as an exact time. Coordinator re-derived the four witness intervals by hand (AAPL/AMD [2026-11-02T22:30Z,
+  2026-11-04T05:00Z) after DST ended 11-01; NVDA, WMT on EDT): equal. Full run 1,910 passed / 10 failed (9 base
+  environment; `local_progress` fails under the full run's load and passes alone: flaky, noted for 4.12.6).
