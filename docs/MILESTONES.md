@@ -1254,6 +1254,9 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   method-mismatch withholding (a break in series by the lens), WITHHELD_BY_CHALLENGE across an ex-date (4.10.4), V03's
   equal-k rejection, NO_SURFACE_FIT on calendar violations, D-185's nearest-carry borrowing (a fill), D-399's whole-chain
   refusal on a later-stamped row. UUP 2026-09-23 needs its FEDFUNDS capture (left to the canary).
+- 2026-11-29 night: a third build droplet was tried for the 4.12.7 fix units (owner: up to five at about $1 an hour); the
+  DigitalOcean MCP's token refused droplet creation (403). Not worked around with another token: the fix units queue on
+  the existing droplet after 4.0/4.9. 4.12.6's census half runs read-only now (`evidence/phase1-rebuild/4.12.6/`).
 
 ## The first build and the decisions of 2026-11-26 to 11-28 (the record the plan rests on; where it and the plan differ, the plan governs)
 
