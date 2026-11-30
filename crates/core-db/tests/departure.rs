@@ -77,16 +77,20 @@ async fn a_late_starting_tape_day_is_said_and_its_assets_depart_from_their_recor
     assert_eq!(
         departure::bins_line(&day, &bins).unwrap(),
         "Tape bins, Sep 18, 2024: every scheduled bin on 0 of 64 assets; fewest 8 of 26 (64 assets); capture ratio median 0.303, lowest UNG 0.156; \
-         63 assets missing more bins than on any session of their own record"
+         63 assets missing more bins than on any session of their own record; 45 assets with a capture ratio below its control limit"
     );
     // ETHA has no record (listed 2024-07-23): not judged
     assert!(bins.iter().any(|b| b.object_id == "ETHA" && b.record_sessions == 0 && !b.departs()));
     let found = departure::bins_found(&client, PROFILE).await.unwrap();
-    assert_eq!(found.len(), 1);
+    assert_eq!(found.len(), 2);
+    // C-117 amended (SPC, the Shewhart 3-sigma limit on median and 1.4826 x MAD of its own record): 45 of the 63
+    // assets with a record fall below their limit on the late-starting day (AAPL 0.312 against 0.555)
+    assert_eq!(found[1].kind, "TAPE_CAPTURE_LOW");
+    assert!(found[1].summary.starts_with("Tape capture ratio below its control limit on Sep 18, 2024: 45 of 64 assets (AAPL 0.312 (its limit 0.555 over 2 sessions);"), "{}", found[1].summary);
     assert_eq!((found[0].kind, found[0].key.as_str()), ("TAPE_BINS_DEPARTED", "day 2024-09-18"));
     assert!(
         found[0].summary.starts_with(
-            "Tape bins missing beyond their own record on Sep 18, 2024: 63 of 64 assets (AAPL 8 of 26 bins present (its record: at most 0 missing over 2 sessions, capture ratio 0.312 (below its record));"
+            "Tape bins missing beyond their own record on Sep 18, 2024: 63 of 64 assets (AAPL 8 of 26 bins present (its record: at most 0 missing over 2 sessions, capture ratio 0.312);"
         ),
         "{}",
         found[0].summary
