@@ -4616,3 +4616,27 @@ kind exactly its own figure, a member of the lease's profile, first seen on or a
 real discovery from its ex-date chain (2025-12-16, strikes lowered 0.16). **Not built, the engine's:** the worker's report
 (`Occ::discovery` is not sent to core yet, D-575). The bodies' `adjustment_note` (4.10.10) is served as stored by
 `detail=full`; it is not projected into `detail=coordinates`, which carries the engine's own view.
+
+## C-119 — The reference check as its own queued job on a sample, every nightly day and every canary day (plan line 5.4)
+**State (decided is not built): BUILT, NOT VERIFIED ON A REAL DAY.** On `core-s16` (code `4b1b1d2`, deploy `832d816`, tests to `b120e24`; migration 0079).
+**First, what the standalone check does (PROVEN by the code; plan 5.4's question):** core's REFCHECK job (C-073) is worked by
+`vyreon-worker run refcheck` (engine `vyreon-worker.rs:342`, `rerun.rs:1-16`), which recomputes the day without publishing it
+(the day block's fill and compute of T, publishing replaced) so the suite has the raw inputs, and judges core's stored bodies
+(the dump); restatable captures core keeps are reused, the rest fetched again. Its cost on the cluster (read-only): 2
+completed re-runs, leases 7.19 h and 3.87 h (suites 3.39 h and 0.52 h): about four to seven node-hours a day.
+**Built.** `core.refcheck_plan` and `core.refcheck_sample`; `core.refcheck_expected(profile, day, base)`: every published day
+while the profile's plan is not `sample` (C-073 as before); under `sample`, a sampled day (`random`, `unusual`, `canary`) or a
+nightly day (its base published by a daily block). The watch's re-runs and REFCHECK_NOT_RUN read it (`refcheck::current_days`,
+`state_with`), so a day outside it is neither queued nor counted not run. `vyreon-core refcheck plan <profile> all|sample`;
+`vyreon-core refcheck sample <profile> <first> <last> [--seed N] [--preview]` after the base build: `refcheck::SAMPLE_RANDOM`
+(60, the plan's number, an operations setting) drawn across months reproducibly (`refcheck::choose`: each month its share in
+rounds, the order SHA-256 of "<seed>:<month or session>", the seed printed and recorded), plus every day on which the engine's
+DLM-UNUSUALNESS states `flagged_count` above 0 (the engine's flag; no threshold of core's). `vyreon-core canary --run` records its
+days as sampled (`canary`, plan 6.6). The results are the REFCHECK reports in `core.refcheck_report`, which the canary's report
+reads. **The in-block check off** is the workers' setting `VYREON_REFCHECK=off` on the day-block and day-block-daily ScaledJobs
+(`deploy/k8s/50-keda.yaml`, an operations setting); `20-core.yaml` notes the release steps (`refcheck plan FREE_REPORT_64
+sample`, VYREON_CORE_REFCHECK_RERUN_HOURS "1"). Nothing applied here.
+Witness: the first build's 94 base sessions drawn with seed 20261130: 60 over all 18 months (`refcheck_sample.rs`); the real
+slice's day 2025-12-10 neither queued nor counted under the sample plan until sampled, then queued (`automation.rs`). The first
+build has no flagged day (the unusual set is empty there). Untested: the nightly branch of `refcheck_expected` (a daily block's
+day), and `canary --run`'s recording (no cluster writes).
