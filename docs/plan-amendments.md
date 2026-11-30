@@ -630,3 +630,15 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   (a changed method under an unchanged label). Coordinator's recommendation for the next alignment: restore it with
   origin "real failure: labels drifted from their code before D-295", because it is the only thing that forces a label
   bump; D-583 still cites it. Disk: /home/diggz/wt/target-eng-s1 is 220 GB (delete when eng-rel1 is released).
+- 2026-11-30 07:20 MT: `eng-s19` state as its agent reported on stopping (not yet second-passed): D-584 BUILT, NOT
+  VERIFIED: (1) the EVC01 BLOCKER fixed (e9a912a3: the reader and its validator accept a negative width; test 77a879d3:
+  QQQ and TSM 2026-09-18 failed InvalidInput before, publish after); (2) derived copies carry their parents' qualifiers
+  (bb369216; UUP 2026-09-24 IV30 keeps THIN_INPUT); (3) D-582 row 12 and rulings.py match the code (4e75f90f); (4) a log
+  of zero stated LOG_OF_NON_POSITIVE in PATH-L02, P03, O02, L01, O03, P07, FND01 (e7dd00e8); (8) labels and definition
+  text. Not built: the technical family's 0/0 (ta.rs returns None for both "too few bars" and 0/0), the continuation
+  zero tests through the policy with k, D-576's nearest-carry borrowing. For core (6.0 (h)): the `.continuation_ratio`
+  roles of VS-P01, PATH-L01/L02/L03-L07, VS-P03, VS-O02, VS-L01 and VS-O04 `native_expiry.path_efficiency`, keyed by role
+  suffix; undefined codes to add: ZERO_ELIGIBLE_OI_MASS, ZERO_CALL_DENOMINATOR, ZERO_RV_DENOMINATOR, ZERO_REFERENCE_MEAN,
+  ZERO_OPEN_INTEREST, ZERO_STRADDLE_COST, ZERO_PRIOR_OI_DENOMINATOR, ZERO_BENCHMARK_VARIANCE, ZERO_SPOT, FLAT_LEVEL_RANGE
+  (INSUFFICIENT_ELIGIBLE and DEGENERATE_INPUT need a per-role decision). Its full workspace run was killed partway
+  (failures so far only in crates D-584 does not touch): rerun first.
