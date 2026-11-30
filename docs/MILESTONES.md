@@ -1238,6 +1238,9 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   (LOWER_BOUND/UPPER_BOUND); census class changes from absent to published. Test census item: `eng-s9:
   crates/h3-temporal/tests/d111_real.rs:180-190` edits real rows (4.12.6). The fix units are built after 4.4 frees the
   laptop (U1 touches 4.4's crate) and 4.0 frees the droplet.
+- 2026-11-29 night: 6.1 DRAFTED for the evaluation (`evidence/phase1-rebuild/6.1/DRAFT.md`): 24 representative days drawn
+  with seed 20261129, two per first-build range, kept as drawn; about 18 edge days from the plan's witnesses (5 need
+  downloads); open: whether history readings need each day's prior session from the same build; cost about $45.
 
 ## The first build and the decisions of 2026-11-26 to 11-28 (the record the plan rests on; where it and the plan differ, the plan governs)
 
