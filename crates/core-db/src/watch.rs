@@ -529,6 +529,8 @@ async fn current(c: &impl GenericClient, s: &Settings, now: &str, open: &[Open],
             if rerun.is_some() && crate::backfill::stopped(c).await? {
                 rerun = None;
             }
+            // C-122: a running build's every stride-th built day is sampled as it lands, before the re-runs are queued
+            refcheck::record_stride(c, &s.profile).await?;
             if let (Some(hours), Some(from)) = (rerun, &s.refcheck_from) {
                 refcheck::queue_reruns(c, &s.profile, from, hours, now).await?;
             }
