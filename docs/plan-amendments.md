@@ -720,3 +720,10 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   that must say what runs: updated in the engine follow-ups (their task pins move). Next: the engine audit (Codex and
   Gemini, all engine scopes) on 976d2632 now; the engine follow-ups on `eng-s20` from it in parallel, then a scoped audit
   of the follow-ups.
+- 2026-11-30 evening: 2.20 BUILT (C-122, migration 0081, merged to main a534e84): under the sample plan the watch samples every
+  50th base day a running build publishes (non-nightly DAY_BLOCKs, publication order; `vyreon-core refcheck stride
+  <profile> N|off`, recorded in core.refcheck_plan), one check per day, the post-build draw skips them; a stride day's
+  re-run does not wait for its block's lease (accepted: the early warning would otherwise wait for the whole block).
+  Proven read-only on the first build's real publication order (93 built days; stride 50 picks 2025-12-05). Release
+  note: build 760a8760 is still admitted; withdraw it before setting the sample plan, or its 50th day is checked once
+  more. Checked: merge, hashes.
