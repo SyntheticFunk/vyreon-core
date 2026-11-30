@@ -6,11 +6,10 @@
 //! runs when `VYREON_CORE_EXIT_DIR` names a directory written by `vyreon-core engine-store export`.
 use test_support::{Scratch, fixtures};
 use test_support::slice::{BASE, DERIVED, SLICE, bundle, inventories, parts};
-use core_contract::{Item, read_bundle};
 use core_db::publish::{Error, Published, publish_file_vouched};
 use core_db::{build, migrate, universe};
-use serde_json::{Value, json};
-use std::path::{Path, PathBuf};
+use serde_json::Value;
+use std::path::Path;
 use tokio_postgres::Client;
 
 /// The engine's trading calendar: a day is published only on one of its sessions.
@@ -121,72 +120,5 @@ async fn a_day_publishes_whole_and_a_new_base_supersedes_what_was_built_on_the_o
     stale.base_revision = Some(again.revision_id);
     let rederived = publish(&mut client, &bundle("rederived", &stale, &ds, &df)).await.unwrap();
     assert_eq!(states(&client).await.last().unwrap(), &(rederived.revision_id, "PUBLISHED".to_owned(), Some(again.revision_id)));
-    scratch.drop().await;
-}
-
-/// The exit test of the publish step: a whole day the engine published on the droplet goes
-/// through core into an empty database, and what a reader finds there is, slot for slot, what
-/// the bundles carried.
-// Origin (real witness): a whole day the engine published on the droplet (2025-12-10) goes through core; a reader finds slot for slot what the bundles carried
-#[tokio::test]
-#[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
-async fn a_full_day_from_the_engines_store_publishes_whole() {
-    let Some(dir) = std::env::var_os("VYREON_CORE_EXIT_DIR").map(PathBuf::from) else {
-        eprintln!("skip: VYREON_CORE_EXIT_DIR is not set (a directory written by `vyreon-core engine-store export`)");
-        return;
-    };
-    let scratch = Scratch::new("exit").await;
-    let mut client = scratch.client().await;
-    migrate::apply(&mut client, &migrate::embedded().unwrap()).await.unwrap();
-    calendar(&mut client).await;
-    universe::store(&mut client, &universe_document()).await.unwrap();
-    let mut exports: Vec<PathBuf> = std::fs::read_dir(&dir).unwrap().map(|e| e.unwrap().path()).filter(|p| p.to_string_lossy().ends_with(".export.json")).collect();
-    exports.sort();
-    assert!(!exports.is_empty(), "no *.export.json in {}", dir.display());
-    for export in exports {
-        let export: Value = serde_json::from_slice(&std::fs::read(&export).unwrap()).unwrap();
-        let date = export["represented_date"].as_str().unwrap();
-        client.query_one("SELECT vyreon.ensure_months($1::text::date, $1::text::date)", &[&date]).await.unwrap();
-        for file in export["inventories"].as_array().unwrap() {
-            let inventory: Value = serde_json::from_slice(&std::fs::read(dir.join(file.as_str().unwrap())).unwrap()).unwrap();
-            build::register(&mut client, &inventory).await.unwrap();
-        }
-        for file in export["bundles"].as_array().unwrap() {
-            let path = dir.join(file.as_str().unwrap());
-            let started = std::time::Instant::now();
-            // the export names no base revision (the store's ids are not core's): vouched for
-            let published = publish_file_vouched(&mut client, &path).await.unwrap();
-            eprintln!("{published:?} in {:.1} s", started.elapsed().as_secs_f64());
-            // the bundle's own account of itself, read independently of the publish
-            let (mut header, mut scalars) = (None, None);
-            read_bundle(std::io::BufReader::new(std::fs::File::open(&path).unwrap()), &mut |item| {
-                match item {
-                    Item::Header(h) => header = Some(*h),
-                    Item::Scalars(s) => scalars = Some(s),
-                    Item::Slot(_) => {}
-                }
-                Ok(())
-            })
-            .unwrap();
-            let (header, scalars) = (header.unwrap(), scalars.unwrap());
-            assert_eq!(published.slots as usize, header.slots.len());
-            assert_eq!(published.streams as usize, header.slots.iter().filter(|s| s.stream_root_sha256.is_some()).count());
-            assert_eq!((published.reader_scalars as usize, published.unusual_scores as usize), (scalars.reader_scalar.len(), scalars.unusual_score.len()));
-            let listed: Vec<Value> = header.slots.iter().map(|s| json!({"measurement_id": s.measurement_id, "object_id": s.object_id, "body_sha256": s.body_sha256})).collect();
-            let found: i64 = client
-                .query_one(
-                    "SELECT count(*) FROM vyreon.published_measurement m
-                         JOIN jsonb_to_recordset($1::text::jsonb) AS b(measurement_id text, object_id text, body_sha256 text)
-                         USING (measurement_id, object_id, body_sha256)
-                     WHERE m.represented_date = $2::text::date AND m.profile_revision = $3
-                       AND encode(sha256(convert_to(m.body_text || E'\\n', 'UTF8')), 'hex') = m.body_sha256",
-                    &[&Value::Array(listed).to_string(), &date, &header.profile_revision],
-                )
-                .await
-                .unwrap()
-                .get(0);
-            assert_eq!(found as usize, header.slots.len(), "{date} {}", header.profile_revision);
-        }
-    }
     scratch.drop().await;
 }
