@@ -47,7 +47,7 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
 (`~/claude-artifacts/evidence/phase1-rebuild/4.12.4/`); v3 closed its review; BUILT on engine `eng-s5` (D-570, dc2b8c6e..d912fac1) and core `core-s11`
 (C-104, 892f609..b5788b8), B1-B8 passing on frozen real slices; not merged; VERIFIED waits for the canary
 (V1-V3). In flight: line 4.8 (FIELD): assertions at v3, review closed (S27-S29); 4.8.1, 4.8.3-4.8.5 BUILT on engine `eng-s6` (D-571) and core `core-s12` (C-105);
-label bump and the suite's FIELD mirror built too; 4.8.2 waits for F1. In flight, in parallel: 4.2/4.5 (`eng-s9`, laptop) and 4.1/4.3/4.10 (`eng-s10`, droplet); then 4.4, 4.0, 4.9, 4.11, 4.12, core. Implementation starts after that report, on a new engine branch from `eng-s4`.
+label bump and the suite's FIELD mirror built too; 4.8.2 waits for F1. In flight, in parallel: 4.2.8 redone on a spec NBBO (`eng-s9`, laptop) and 4.1/4.3/4.10 (`eng-s10`, droplet); then 4.4, 4.0, 4.9, 4.11, 4.12, core. Implementation starts after that report, on a new engine branch from `eng-s4`.
 Witness map: `evidence/phase1-rebuild/WITNESSES.md`.
 
 **STOP POINT (owner, 2026-11-29: "We should try to get everything up to the canary done and then evaluate before the
@@ -1121,6 +1121,17 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   reason; a genuinely small, resolvable scale still publishes. The coordinator's earlier note that it "publishes as
   measured" was wrong. Owed: a fix on the next engine branch (4.7 is built on eng-s7), tested on TIP's real
   2024-07-11 history; the reference suite mirrors it.
+- 2026-11-29 evening: 4.2.2, 4.2.3, 4.2.4, 4.2.4b, 4.2.5, 4.2.7 (a), 4.5.2 BUILT on `eng-s9` (D-574; core `core-s15`
+  C-108); tape checkers 0 failures over about 11,000 roles on eight real days; workspace 1,945 passed, 1 timing test
+  known flaky. 4.5.1 deferred (a private control's redesign; observability only). The implementer's 4.2.3 deviation
+  accepted (values read from the current archive are not withheld on a failed cache restatement). FINDING: read as
+  quoted, 101 of 1,020 real closes on 2026-11-12 are locked or crossed under 4.2.8 (D-089 once measured 61% crossed);
+  against Reg NMS Rule 610(d) that is our NBBO reconstruction from per-venue quotes, not the market (HYPOTHESIS:
+  stale venue quotes). Owner: "nah dont hold it out. do it right": the reader builds the NBBO as the CTA and UTP
+  specifications define it, verified on real tapes downloaded through the engine's API (2026-11-12, 2026-09-18), then
+  4.2.8 is redone on it. Owed to core's list: check whether core would schedule recaptures of every historical tape
+  under the new reader version (HYPOTHESIS from the implementer). Older constructed tests found (the D-460
+  `upath-scenarios/cases.json` and others) go to the test census (4.12.6).
 
 ## The first build and the decisions of 2026-11-26 to 11-28 (the record the plan rests on; where it and the plan differ, the plan governs)
 
