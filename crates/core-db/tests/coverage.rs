@@ -454,16 +454,16 @@ async fn field_observations_state_nothing_and_groups_are_read() {
     scratch.drop().await;
 }
 
-/// C-107 (plan line 6.0 (f)): a concept the filer did not report is ABSENT, never NOT APPLICABLE. TSM's real
-/// CDD-CAPVAL01 of 2026-11-27 as the engine's `eng-s8` computes it (`test_support::CAPVAL_TSM_2026_11_27`) publishes
-/// every piece but the cover-page float a 20-F filer does not report (NOT_REPORTED_BY_FILER, stated with the state
-/// NOT_APPLICABLE) and one absent observation. Stored as one session's reading of TSM: the reading is incomplete for
-/// NOT_REPORTED_BY_FILER alone (counted against coverage, in its own reason), and the observation is no piece of it.
+/// C-120 (plan line 6.0 (d), (f); engine D-582 row 14 as amended): a 20-F filer's public float is NOT APPLICABLE by its
+/// filing regime, a dated outside fact (`coverage::FILING_REGIMES`), not ABSENT. Witness: TSM's real CDD-CAPVAL01 of
+/// 2026-11-27 as the engine's `eng-s8` computes it (`test_support::CAPVAL_TSM_2026_11_27`), which states the float
+/// NOT_REPORTED_BY_FILER with the state NOT_APPLICABLE; stored as a session of TSM's 20-F span (2025-12-10): the tally
+/// keeps the engine's reason and the reading is complete, the float in the NOT APPLICABLE column.
 #[tokio::test]
 #[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
-async fn a_concept_the_filer_did_not_report_counts_against_coverage() {
-    let (scratch, mut client, _) = ready("coverage_filer_absence").await;
-    publish(&mut client, "filer", "2025-12-10").await;
+async fn a_20f_filers_float_is_not_applicable_by_its_regime() {
+    let (scratch, mut client, _) = ready("coverage_filer_regime").await;
+    publish(&mut client, "regime", "2025-12-10").await;
     let body = test_support::CAPVAL_TSM_2026_11_27.trim_end().to_owned();
     store(&client, "2025-12-10", "CDD-CAPVAL01", &body, &["TSM".to_owned()]).await;
     count(&mut client).await;
@@ -477,7 +477,7 @@ async fn a_concept_the_filer_did_not_report_counts_against_coverage() {
     assert_eq!(stated.iter().map(|(r, _)| r.as_str()).collect::<Vec<_>>(), ["NOT_REPORTED_BY_FILER"], "{stated:?}");
     let card = coverage::scorecard(&client, PROFILE, None, None).await.unwrap();
     let capval = lines(&card).into_iter().find(|l| l.starts_with("CDD-CAPVAL01\t")).unwrap();
-    assert_eq!(capval, "CDD-CAPVAL01\tbase\t1\t1\t1\t0\t0.0\t1\t0\t0\t0\t0\t0\t0\t1\tTSM 0.0%\tNOT_REPORTED_BY_FILER");
+    assert_eq!(capval, "CDD-CAPVAL01\tbase\t1\t1\t1\t1\t100.0\t0\t0\t0\t1\t0\t0\t0\t0\t-\t-");
     drop(client);
     scratch.drop().await;
 }

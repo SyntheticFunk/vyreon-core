@@ -40,6 +40,10 @@ fn every_reading_of_every_layer_is_classed_by_the_census() {
     assert_eq!(line("PATH-L03-L07", "base"), "PATH-L03-L07\tbase\t3\t64\t190\t190\t100.0\t0\t0\t0\t0\t0\t51\t0\t0\t-\t-");
     // NOT APPLICABLE by an outside fact (FIELD-DEP01's diagonals) leaves the reading to its other pieces
     assert_eq!(line("FIELD-DEP01", "base"), "FIELD-DEP01\tbase\t3\t1\t3\t1\t33.3\t2\t0\t0\t3\t0\t0\t0\t1\tFIELD.CORE64 33.3%\tINCOMPATIBLE_COMMON_SUPPORT");
+    // C-120 (6.0 (d), (f); engine D-582 row 14): a 20-F filer's public float (BABA's and TSM's NOT_REPORTED_BY_FILER) is
+    // NOT APPLICABLE on its filing regime's dated span, 6 readings; TSM's three readings are complete, BABA's two of
+    // three (2026-11-27's slot REPRESENTATION_INCOMPATIBLE stays ABSENT); a 10-K filer's absence stays ABSENT (FND01)
+    assert_eq!(line("CDD-CAPVAL01", "base"), "CDD-CAPVAL01\tbase\t3\t17\t51\t41\t80.3\t10\t0\t0\t9\t0\t0\t0\t6\tJPM 0.0%, MSTR 0.0%, BABA 66.6%\tMISSING_REQUIRED_INPUT");
     assert_eq!(card.private.iter().map(|s| s.measurement_id.as_str()).collect::<Vec<_>>(), ["FIELD-DIM01", "FIELD-SUB01"]);
     assert_eq!(
         coverage::header(&card, None, Some("760a8760+93486ee1fd46")).split("; ").next().unwrap(),
