@@ -1291,6 +1291,17 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   refuses the whole day (`plan.rs:845,848`; the narrowest absence by 4.0's own rule); U16 D-184 faults every surface
   when no asset's joint fit has se(r) <= 0.005 (`h5_surface.rs:307`, a fixed threshold that can lose all 64); U17 a
   "not requoted" or doubly published option source refuses the day; core: `watch::ENGINE_REASONS` lacks CONTROL_FAILED.
+- 2026-11-30 small hours: core `core-s16` (ce63b55..59a27e8, C-114..C-118, migrations 0077-0078): CONTROL_FAILED is an
+  engine fault (AAPL 2022-06-13's real FAILED body); 5.9 BUILT (a day's final-slot shares above every one of the 20
+  published base revisions before it raise SHARE_DEPARTED and one retry; untested until a report carries final_slots);
+  5.10 BUILT (a refused day queued again once after 24 h; the real 2024-07-16); 5.13 BUILT (core.tape_bins from UACT's
+  observations, the digest's tape line, TAPE_BINS_DEPARTED on the newest session; 2024-09-18's 13:53 ET late files: 8 of
+  26 bins, 63 assets beyond their record); 5.5 BUILT core side (EWJ's real discovery kept; the worker does not send yet).
+  Checked: push, 297 passed / 2 failed (the suite variable; a count test updated and rerun), hashes, cleanup. Settled:
+  the capture-ratio alert uses the Shewhart 3-sigma robust control limit on the asset's own 20 sessions (statistical
+  process control; about 0.08 alerts a day over 64 assets, against 3 a day for "below its own minimum"); sent back as a
+  small follow-up. U18 added to the fix units: the input plan still parks a whole day for a stale input, a day-wide
+  input missing (curve, manifest, carry), an absence naming no asset, or a refusing check (`plan.rs::withholdable`).
 
 ## The first build and the decisions of 2026-11-26 to 11-28 (the record the plan rests on; where it and the plan differ, the plan governs)
 
