@@ -274,7 +274,7 @@ const PROVIDER: Part = Part { key: "provider", what: "check the provider's error
 const DARK: Part = Part { key: "dark sensors", what: "check for a sensor that went dark across assets", kinds: &["SENSOR_WENT_DARK"] };
 /// C-115, C-117 (plan lines 5.9, 5.13): a day's final-slot shares, an asset's tape bins, beyond their own record.
 const SHARES: Part = Part { key: "hollow days", what: "check for days published with a share of their slots beyond its record", kinds: &["SHARE_DEPARTED"] };
-const TAPE_BINS: Part = Part { key: "tape bins", what: "check for tape bins missing beyond each asset's record", kinds: &["TAPE_BINS_DEPARTED"] };
+const TAPE_BINS: Part = Part { key: "tape bins", what: "check for tape bins missing beyond each asset's record", kinds: &["TAPE_BINS_DEPARTED", "TAPE_CAPTURE_LOW"] };
 const STALLS: Part = Part { key: "stalls", what: "check for stalled work", kinds: &["STALLED"] };
 const CLAIMS: Part = Part { key: "claims", what: "check for workers leaving while work waits", kinds: &["CLAIMS_EMPTY"] };
 const DAILY: Part = Part { key: "daily", what: "check the daily runs", kinds: &["DAILY_STOPPED"] };
@@ -1690,6 +1690,7 @@ pub fn consequence(kind: &str) -> (bool, &'static str, Option<&'static str>) {
         "NO_PROGRESS" => (false, "that work is stuck; its day stays unpublished until it moves", None),
         "SHARE_DEPARTED" => (true, "the day is published with those slots withheld and their cause stated; it is computed again once", None),
         "TAPE_BINS_DEPARTED" => (true, "the readings of those assets' missing bins are absent that day, with their cause", None),
+        "TAPE_CAPTURE_LOW" => (true, "the day's tape counted less of those assets' official volume than usual; their readings are published on what the tape holds", None),
         "DAY_REFUSED" => (true, "that day stays unpublished (readers see it missing, with its cause); nothing more is tried on it", None),
         "STOP_RULE" => (true, "the owner's rule stops phase 1 for a fix and a restart, once the coordinator confirms it is the engine", None),
         "SPEND" => (false, "the spend nears or passes the owner's ceiling", Some("decide whether to go on: raise the ceiling, or stop the workers")),

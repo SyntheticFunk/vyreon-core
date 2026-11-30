@@ -8,8 +8,9 @@
 //! - C-116 (5.10, C-075): a day the engine's input plan refused and core held is queued again by itself once, a
 //!   provider's late delivery being the one cause a later attempt can find changed; refused again, it stays held.
 //! - C-117 (5.13; engine D-574, plan line 4.2.4b): per tape day and asset, bins present of bins scheduled and the
-//!   capture ratio (PCR-UACT-I01's observations, `core.tape_bins`); the digest says them for the newest session, and
-//!   TAPE_BINS_DEPARTED says the assets missing more bins that session than on any session of their own record.
+//!   capture ratio (PCR-UACT-I01's observations, `core.tape_bins`); the digest says them for the newest session,
+//!   TAPE_BINS_DEPARTED says the assets missing more bins that session than on any session of their own record, and
+//!   TAPE_CAPTURE_LOW those whose capture ratio is below its Shewhart lower control limit on their own record.
 //!
 //! No fixed share decides anything here: each figure is judged against its own record. The record's length is an
 //! operations setting (`RECORD_SESSIONS`, how far back "its own recent record" reaches), not science; so is the
@@ -27,6 +28,12 @@ pub const RECORD_SESSIONS: i64 = 20;
 /// An operations setting: a held refused day is queued again by itself this long after its refusal (a provider's late
 /// delivery is the cause a later attempt can find changed; the next day's capture is the usual time it shows).
 pub const REFUSAL_RETRY_HOURS: f64 = 24.0;
+/// The control chart's limit in standard deviations (Shewhart's 3-sigma convention: Montgomery, Introduction to
+/// Statistical Quality Control, cited from memory), and the factor that makes the MAD a consistent estimate of the
+/// standard deviation under normality (1.4826 = 1 / Phi^-1(0.75)). Under normality a session falls below the limit by
+/// chance about 0.13% of the time per asset.
+pub const SPC_SIGMAS: f64 = 3.0;
+pub const MAD_TO_SIGMA: f64 = 1.4826;
 /// How many unjudged revisions one minute judges.
 const JUDGE_BATCH: i64 = 50;
 
@@ -54,10 +61,10 @@ pub struct Bins {
     /// Bins with both trade and quote messages (the fewer of the two counts).
     pub present: i64,
     pub capture_ratio: Option<f64>,
-    /// The record: its sessions, the most bins missing on any of them, the lowest capture ratio.
+    /// The record: its sessions, the most bins missing on any of them, and its capture ratios.
     pub record_sessions: i64,
     pub record_missing_max: Option<i64>,
-    pub record_ratio_min: Option<f64>,
+    pub record_ratios: Vec<f64>,
 }
 
 impl Bins {
@@ -65,10 +72,17 @@ impl Bins {
     pub fn departs(&self) -> bool {
         self.record_missing_max.is_some_and(|m| self.scheduled - self.present > m)
     }
-    /// A capture ratio below every one of its record: said beside the bins, never an alert of its own (a continuous
-    /// ratio falls below the least of N earlier values by chance about once in N + 1 sessions per asset).
-    pub fn ratio_below(&self) -> bool {
-        matches!((self.capture_ratio, self.record_ratio_min), (Some(r), Some(m)) if r < m)
+    /// The lower control limit of its capture ratio (statistical process control, the Shewhart chart's 3-sigma limit on
+    /// a robust centre and scale: median - 3 x 1.4826 x MAD of its record's ratios); None when the record holds no ratio
+    /// or its MAD is zero (a record of one session, or all equal: the bins rule covers a hard drop).
+    pub fn ratio_limit(&self) -> Option<f64> {
+        let m = median(self.record_ratios.clone())?;
+        let mad = median(self.record_ratios.iter().map(|x| (x - m).abs()).collect())?;
+        (mad > 0.0).then(|| m - SPC_SIGMAS * MAD_TO_SIGMA * mad)
+    }
+    /// The newest session's capture ratio below its lower control limit.
+    pub fn ratio_low(&self) -> bool {
+        matches!((self.capture_ratio, self.ratio_limit()), (Some(r), Some(l)) if r < l)
     }
 }
 
@@ -80,10 +94,10 @@ pub async fn bins(c: &impl GenericClient, profile: &str) -> Result<Option<(Strin
             "WITH cur AS (SELECT b.* FROM core.tape_bins b JOIN vyreon.day_revision d USING (revision_id) WHERE d.state = 'PUBLISHED' AND d.profile_id = $1),
                   last AS (SELECT max(represented_date) AS day FROM cur)
              SELECT l.day::text, t.object_id, t.bins_scheduled::bigint, LEAST(t.trades_present, t.quotes_present)::bigint, t.capture_ratio,
-                    r.n, r.missing_max, r.ratio_min
+                    r.n, r.missing_max, r.ratios
              FROM last l JOIN cur t ON t.represented_date = l.day
              LEFT JOIN LATERAL (SELECT count(*) AS n, max(x.bins_scheduled - LEAST(x.trades_present, x.quotes_present))::bigint AS missing_max,
-                                       min(x.capture_ratio) AS ratio_min
+                                       COALESCE(array_agg(x.capture_ratio) FILTER (WHERE x.capture_ratio IS NOT NULL), '{}') AS ratios
                                 FROM (SELECT * FROM cur c WHERE c.object_id = t.object_id AND c.represented_date < l.day
                                       ORDER BY c.represented_date DESC LIMIT $2) x) r ON true
              ORDER BY t.object_id",
@@ -102,7 +116,7 @@ pub async fn bins(c: &impl GenericClient, profile: &str) -> Result<Option<(Strin
                 capture_ratio: r.get(4),
                 record_sessions: r.get(5),
                 record_missing_max: r.get(6),
-                record_ratio_min: r.get(7),
+                record_ratios: r.get(7),
             })
             .collect(),
     )))
@@ -140,6 +154,10 @@ pub fn bins_line(day: &str, bins: &[Bins]) -> Option<String> {
     if departing > 0 {
         line.push_str(&format!("; {departing} {} missing more bins than on any session of their own record", if departing == 1 { "asset" } else { "assets" }));
     }
+    let low = bins.iter().filter(|b| b.ratio_low()).count();
+    if low > 0 {
+        line.push_str(&format!("; {low} {} with a capture ratio below its control limit", if low == 1 { "asset" } else { "assets" }));
+    }
     Some(line)
 }
 
@@ -167,32 +185,56 @@ pub async fn bins_block(c: &mut impl GenericClient, profile: &str) -> Option<Str
 /// any session of its own record. Only the newest session is judged, so a backfill of history alerts nothing.
 pub async fn bins_found(c: &impl GenericClient, profile: &str) -> Result<Vec<Found>, String> {
     let Some((day, bins)) = bins(c, profile).await? else { return Ok(Vec::new()) };
+    let mut found = Vec::new();
     let departing: Vec<&Bins> = bins.iter().filter(|b| b.departs()).collect();
-    if departing.is_empty() {
-        return Ok(Vec::new());
+    if !departing.is_empty() {
+        let named: Vec<String> = departing
+            .iter()
+            .take(4)
+            .map(|b| {
+                let ratio = b.capture_ratio.map_or_else(String::new, |r| format!(", capture ratio {r:.3}"));
+                format!("{} {} of {} bins present (its record: at most {} missing over {} sessions{ratio})", b.object_id, b.present, b.scheduled, b.record_missing_max.unwrap_or(0), b.record_sessions)
+            })
+            .collect();
+        let more = if departing.len() > 4 { format!(" and {} more", departing.len() - 4) } else { String::new() };
+        found.push(Found {
+            kind: "TAPE_BINS_DEPARTED",
+            key: format!("day {day}"),
+            summary: format!(
+                "Tape bins missing beyond their own record on {}: {} of {} assets ({}{more})",
+                crate::progress::span(&day, &day),
+                departing.len(),
+                bins.len(),
+                named.join("; ")
+            ),
+            command: format!("vyreon-core faults {profile} {day} {day}"),
+            detail: None,
+        });
     }
-    let named: Vec<String> = departing
-        .iter()
-        .take(4)
-        .map(|b| {
-            let ratio = b.capture_ratio.map_or_else(String::new, |r| format!(", capture ratio {r:.3}{}", if b.ratio_below() { " (below its record)" } else { "" }));
-            format!("{} {} of {} bins present (its record: at most {} missing over {} sessions{ratio})", b.object_id, b.present, b.scheduled, b.record_missing_max.unwrap_or(0), b.record_sessions)
-        })
-        .collect();
-    let more = if departing.len() > 4 { format!(" and {} more", departing.len() - 4) } else { String::new() };
-    Ok(vec![Found {
-        kind: "TAPE_BINS_DEPARTED",
-        key: format!("day {day}"),
-        summary: format!(
-            "Tape bins missing beyond their own record on {}: {} of {} assets ({}{more})",
-            crate::progress::span(&day, &day),
-            departing.len(),
-            bins.len(),
-            named.join("; ")
-        ),
-        command: format!("vyreon-core faults {profile} {day} {day}"),
-        detail: None,
-    }])
+    // C-117 amended (the coordinator, 2026-11-30): the capture ratio below its Shewhart lower control limit
+    let low: Vec<&Bins> = bins.iter().filter(|b| b.ratio_low()).collect();
+    if !low.is_empty() {
+        let named: Vec<String> = low
+            .iter()
+            .take(4)
+            .map(|b| format!("{} {:.3} (its limit {:.3} over {} sessions)", b.object_id, b.capture_ratio.unwrap_or(0.0), b.ratio_limit().unwrap_or(0.0), b.record_ratios.len()))
+            .collect();
+        let more = if low.len() > 4 { format!(" and {} more", low.len() - 4) } else { String::new() };
+        found.push(Found {
+            kind: "TAPE_CAPTURE_LOW",
+            key: format!("day {day}"),
+            summary: format!(
+                "Tape capture ratio below its control limit on {}: {} of {} assets ({}{more})",
+                crate::progress::span(&day, &day),
+                low.len(),
+                bins.len(),
+                named.join("; ")
+            ),
+            command: format!("vyreon-core faults {profile} {day} {day}"),
+            detail: None,
+        });
+    }
+    Ok(found)
 }
 
 /// C-115: judges the unjudged published base revisions of `profile` that carry `report.final_slots`, the oldest first,
