@@ -22,21 +22,26 @@ the decision that retired it).
 
 ## 0. Terms every entry uses
 
-**States and census classes (plan 6.0, core C-104..C-120).** A reading is PUBLISHED; ABSENT (applicable, an input
+**States and census classes (plan 6.0, core C-104..C-121).** A reading is PUBLISHED; ABSENT (applicable, an input
 missing; also a concept the filer did not report, NOT_REPORTED_BY_FILER, 6.0 (f)); UNDEFINED ON THE DAY (applicable,
 arithmetically undefined on the day's data); ENGINE FAULT; NOT APPLICABLE (only by a dated fact outside the day's
 computation: core's `NOT_APPLICABLE_FACTS` and `FILING_REGIMES`; an engine NOT_APPLICABLE derived from the day's own data
 is counted ABSENT, 6.0 (d)); or BEFORE DATA BEGINS (6.0 (b), (g)). Core counts these reasons as UNDEFINED ON THE DAY:
 NO_QUALIFYING_COHORT, ZERO_DENOMINATOR, ZERO_TOTAL_VOLUME, ZERO_POST_SESSION_EXPIRY_VOLUME, FLAT_HISTORY,
-NUMERICAL_DOMAIN, SUB_RESOLUTION, NON_FINITE_RESULT, LOG_OF_NON_POSITIVE, SQRT_OF_NEGATIVE (core-s16
-`core-db/src/coverage.rs:92-103`).
+NUMERICAL_DOMAIN, SUB_RESOLUTION, NON_FINITE_RESULT, LOG_OF_NON_POSITIVE, SQRT_OF_NEGATIVE, ZERO_ELIGIBLE_OI_MASS,
+ZERO_CALL_DENOMINATOR, ZERO_RV_DENOMINATOR, ZERO_REFERENCE_MEAN, ZERO_OPEN_INTEREST, ZERO_STRADDLE_COST,
+ZERO_PRIOR_OI_DENOMINATOR, ZERO_BENCHMARK_VARIANCE, FLAT_LEVEL_RANGE (core `core-db/src/coverage.rs`
+`UNDEFINED_ON_THE_DAY_REASONS`, C-120, C-121). INSUFFICIENT_ELIGIBLE and DEGENERATE_INPUT are counted ABSENT: each is
+stated both for an undefined statistic and for a missing input, and a per-role decision is owed.
 
 **Conditional roles (6.0 (h), decided by the owner 2026-11-28).** A role that exists only when another role's condition
 holds is outside the completeness count when its condition does not hold, and those days are reported in their own
 column. Core's list: DLM-UNUSUAL-CONTRACTS' shares (NO_FLAGGED_CONTRACTS); SAI-ACT01's and SAI-ACT01-INTRADAY's shares of
-qualifying trades (ZERO_DENOMINATOR); PATH-L03-L07's continuation ratios (ZERO_DENOMINATOR); CDD-EVENTS01's event anchors
-(NOT_APPLICABLE when no event fell in the window). The condition role (the count, the event, the prior change) is
-published.
+qualifying trades (ZERO_DENOMINATOR); CDD-EVENTS01's event anchors (NOT_APPLICABLE when no event fell in the window); and,
+keyed by the role (`CONDITIONAL_ROLE_SUFFIXES`, counted at the grain `conditional`, C-121), the `.continuation_ratio`
+roles of VS-P01, PATH-L01, PATH-L02, PATH-L03-L07, VS-P03, VS-O02 and VS-L01 and VS-O04's `native_expiry.path_efficiency`
+stated ZERO_DENOMINATOR (the prior change, or the curve's movement, is zero). The condition role (the count, the event,
+the prior change) is published.
 
 **Observations and qualifiers (D-570).** What a check measured is a role of visibility OBSERVATION: published beside the
 values, never scored, outside coverage, never carrying qualifiers. A value role carries `qualifiers`, a list from the
@@ -1257,7 +1262,7 @@ Shared facts for the FIELD entries below (cited once here, referred to as "share
 - **Retired here:** none (the tensor never withheld; D-571 made it an observation).
 - **Remaining withholdings without a ground:** none found.
 - **State:** BUILT on eng-int2, NOT VERIFIED ON A REAL DAY (the canary); changed by D-571 (observation; label @3 to @4).
-- **Disagreements:** core `crates/core-db/src/coverage.rs` (origin/core-s16) `PRIVATE_SENSORS` lists FIELD-DIM01 and FIELD-SUB01 only, citing the sensor table's `Reader::Other` rows; FIELD-SUP01 is also `Reader::Other` and not projected (`vyreon-sensors/src/lib.rs:246`; `vyreon-coordinates/src/lib.rs:364-366`), and its only role is an OBSERVATION, so it has no scored role. Old map (`docs/SENSORS.md` 2.12) gives `H5-FIELD-OPTIONS@3`; code @4.
+- **Disagreements:** none with core: it is `Reader::Other` and not projected (`vyreon-sensors/src/lib.rs:246`; `vyreon-coordinates/src/lib.rs:364-366`), its only role an OBSERVATION, and core counts it in the private column (`PRIVATE_SENSORS`, C-121). Old map (`docs/SENSORS.md` 2.12) gives `H5-FIELD-OPTIONS@3`; code @4.
 
 ### FIELD-BR01: Cross-security signed breadth
 - **Method:** `H5-FIELD@5` (shared). Layer: base. Reader: Field.
@@ -2773,12 +2778,11 @@ PATH-L03-L07, VS-O04, VS-OIJ01) and are folded into Standard or Disagreements.
    pairing); every continuation in the group publishes +0 through `bounded_continuation` (`h1-numerics/src/lib.rs:54`).
 9. Undefined cases stated with codes core's UNDEFINED list lacks (core would count them ABSENT): INSUFFICIENT_ELIGIBLE
    (CAP126 percentiles with no member, D-572 calls this undefined; O01 one-strike gaps; O03/O06 zero-weight marginals;
-   O04 empty book), DEGENERATE_INPUT (PD01 zero MAD; P01/PATH non-finite logs), ZERO_ELIGIBLE_OI_MASS (O02, OIJ01), NO_PERSISTENT_EXPIRY (O04, OIJ01), NO_ELIGIBLE_REFERENCE (OIJ01), NUMERICAL_DOMAIN for a negative variance
+   O04 empty book), DEGENERATE_INPUT (PD01 zero MAD; P01/PATH non-finite logs), NO_PERSISTENT_EXPIRY (O04, OIJ01), NO_ELIGIBLE_REFERENCE (OIJ01), NUMERICAL_DOMAIN for a negative variance
    (P03; D-580's SqrtOfNegative). Logs of zero are stated ZERO_DENOMINATOR (PATH-L02, P03, P07, O02, L01), not
    LOG_OF_NON_POSITIVE.
-10. Core's 6.0 (h) conditional-role list names only PATH-L03-L07's continuation ZERO_DENOMINATOR; the same conditional
-    continuation exists in VS-P01, PATH-L01 (two), PATH-L02, VS-P03, VS-O02 (two), VS-L01, and VS-O04's path
-    efficiency.
+10. None with core's 6.0 (h) list: it keys every continuation ratio of the group and VS-O04's path efficiency by role
+    (C-121).
 11. Old map (fd319730): stale labels for P01, PATH-L01/L02/L03-L07, P03, PD01, Q05, O02, O03, O04, OIJ01, O06, L01;
     P03 lists four estimators (five, Parkinson included); OIJ01 credited with path efficiency; O02 and OIJ01 method
     labels taken from `h4_history_endpoint.rs` (the history-endpoint bodies, still `@1` / `@2-D-517`); SOURCE_CLOCK_AFTER_CUTOFF
@@ -2966,7 +2970,7 @@ Unresolved:
 4. Aside, out of this pass's scope: `h5-field/src/intraday.rs:605-637` tests build a synthetic `fixture()` (generated midpoints), against the real-data rule in AGENTS.md.
 
 Code-vs-document disagreements:
-1. Core `coverage.rs` `PRIVATE_SENSORS` (core-s16) omits FIELD-SUP01, which is also `Reader::Other`, not projected, and whose only role is an OBSERVATION.
+1. None with core's `PRIVATE_SENSORS` (FIELD-SUP01 listed since C-121).
 2. D-571 "Left as it is" (SYNC01 minimum W, RMT01 188) is superseded in code by D-572 S14/S15 (both state 2: `daily.rs:299`, `rmt.rs:26`); D-571 has no Status line saying so.
 3. FDRMT01 states `minimum_eligible` 48 (`intraday.rs:519`) and no BELOW_75_COMPLETE, against D-572's rule; DIM01/FDDIM01 and SUB01 carry no BELOW_75_COMPLETE where RMT01 does.
 4. D-580's list of direct writers names only OPTBR01's own-IV cells; the other six mappings' copied cells (`option_field.rs:769-773`) are direct too (all in observation arrays).

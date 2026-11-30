@@ -4122,6 +4122,7 @@ Cost: more draws (a worker comes back about once a second while downloading). Te
 
 ## C-100 What the channels said wrongly or left out on 2026-11-26/27 (owner, 2026-11-27; words and reads only)
 *Status (2026-11-29): item 5 ("% of readings measured" and the whole readings withheld a day) is SUPERSEDED by C-110 on `core-s16`: the database line says the scorecard's share of complete readings (plan line 5.11).*
+*Status (2026-11-30): on `main` by the release core-rel1 (plan line 5.1; merge 74c05eb of core-s16 into main); not deployed; not verified on a real day.*
 The owner pasted the two channels of the first night of the run. Five things read wrongly or were missing; each is
 fixed in the words, with the real text as its test. Nothing in scheduling, leases, publishing or the budget.
 1. **Sentences with holes** (`plain.rs`). "release: (owner): the date gate…", "release:: the evening audit's…",
@@ -4153,6 +4154,7 @@ fixed in the words, with the real text as its test. Nothing in scheduling, lease
    days 129 and 132.
 
 ## C-101 Nothing pauses the queue by itself (owner, 2026-11-26 and 2026-11-27; on a branch, not released)
+*Status (2026-11-30): on `main` by the release core-rel1 (plan line 5.1; merge 74c05eb of core-s16 into main); not deployed; not verified on a real day; the heading's "on a branch, not released" no longer holds.*
 The owner, 2026-11-26: "the nightly should never get paused. that is a essential thing to keep going"; 2026-11-27:
 "the system needs to eventually function without you". C-094's amendment took the pause off failed day blocks; the
 decided-not-built sweep (2026-11-27) found two paths left that paused the whole queue, the nightly included, until
@@ -4184,6 +4186,7 @@ Not run on the cluster; a day block capturing a whole session's tapes itself aft
 watched on a real day.
 
 ## C-102 — The reference suite runs 6 processes on a worker, not the node's 8 (2026-11-28; owner: "set to 6")
+*Status (2026-11-30): on `main` by the release core-rel1 (plan line 5.1; merge 74c05eb of core-s16 into main); not deployed; not verified on a real day; the manifest setting reaches the cluster only when the manifests are applied.*
 *State: built (deploy commit on `core-s9`, `50-keda.yaml`: `VYREON_REFCHECK_JOBS=6` on `day-block`, `day-block-daily`
 and `refcheck`). Not released; not verified on a real day.*
 Evidence (PHASE1_CATALOG, 2026-11-27/28): four day-block workers were OOMKilled 11 to 21 min into a reference
@@ -4195,6 +4198,7 @@ worker sizes the count from the memory it has (engine side).
 
 ## C-103 — Coverage is counted by complete readings, per sensor for every asset; a sensor that goes dark is said (owner, 2026-11-28)
 *Status (2026-11-29): the counting rule stands; its base-only read, the 80/90% floor and the alert's base-only comparison are SUPERSEDED by C-110 on `core-s16` (every layer, the census's classes, the 95% gate, quiet during a backfill); built, not released.*
+*Status (2026-11-30): on `main` by the release core-rel1 (plan line 5.1; merge 74c05eb of core-s16 into main); not deployed; not verified on a real day.*
 *State: built (code `b57b65c`, tests `1d3c270`, on `core-s10`; migration 0072). Not released; not verified on a
 real day: no production row has been read by either part.*
 
@@ -4257,6 +4261,7 @@ not been read by this check.
 
 ## C-104 — An observation is not counted; BELOW_75_COMPLETE is (engine D-570, plan line 4.12.4; owner, 2026-11-28)
 *Status (2026-11-29): §3's DLM-VWAP under the layers waits no longer: the scorecard reads the day-local and history layers (C-110); the observations are tallied apart (C-112). Both on `core-s16`, built, not released.*
+*Status (2026-11-30): on `main` by the release core-rel1 (plan line 5.1; merge 74c05eb of core-s16 into main); not deployed; not verified on a real day.*
 *State: built (code `892f609`, tests `6bcb7f6`, on `core-s11` from `core-s10`; migration 0073). Not released; not verified on a real day.*
 
 Plan line 4.12.4, verbatim: "(a) The figures a check measured are roles marked as observations (as D-569 did: tape
@@ -4295,6 +4300,7 @@ five complete; the counts and the census, from the counts and from the bodies, a
 
 ## C-105 — FIELD's member state arrays are observations; FIELD groups are counted; DIM01 and SUB01 in a private column (engine D-571, plan line 4.8.3; S6, S15; owner, 2026-11-28)
 *Status (2026-11-29): the private column on the day-local and history layers is built (C-110, `core-s16`).*
+*Status (2026-11-30): on `main` by the release core-rel1 (plan line 5.1; merge 74c05eb of core-s16 into main); not deployed; not verified on a real day. `PRIVATE_SENSORS` gains FIELD-SUP01 (C-121).*
 *State: built (code `61221fa`, tests `bf4b883`, on `core-s12` from `core-s11`). Not released; not verified on a real day.*
 
 Plan line 4.8.3, verbatim: "What makes a FIELD reading complete: matrix diagonals and SUB01's k3/k5 are NOT APPLICABLE,
@@ -4323,6 +4329,7 @@ Line 5.3 carries the private column to the day-local and history layers (the ass
 
 ## C-106 — A history reading with nothing eligible is BEFORE_DATA_BEGINS or ABSENT (engine D-572, plan line 4.7.2; settlements H1, H12, H22; owner, 2026-11-28)
 *Status (2026-11-29): §3's folding of the classes into the scorecard is built (C-110, `core-s16`: the window-member rule on the counted pieces); `history_census::starts` now keys listings by asset (it never matched).*
+*Status (2026-11-30): on `main` by the release core-rel1 (plan line 5.1; merge 74c05eb of core-s16 into main); not deployed; not verified on a real day.*
 *State: built (code `676c376`, tests `2e6196e`, on `core-s13` from `core-s12`). Not released; not verified on a real day.*
 
 Plan line 4.7.2, as widened by the coordinator's settlement H1: "ONE rule for every window: its members are the sessions
@@ -4361,6 +4368,7 @@ exactly where M >= 1. Its output passes `hist_assert.py census` against `4.7.2/e
 ## C-107 — Core serves the previous macro reading's reference year; the earliest kept capture is the revision's reference; NOT_REPORTED_BY_FILER is ABSENT; the 6-K anchor checked against EDGAR (engine D-573, plan lines 4.6.1, 4.6.2, 4.6.6 and census rule 6.0 (f); settlements C1, C4; owner, 2026-11-28)
 *Status (2026-11-29): §3's classes are applied by the scorecard (C-110, `core-s16`).*
 *Status (2026-11-30): a 20-F filer's public float, stated NOT_REPORTED_BY_FILER, is NOT APPLICABLE on its dated filing-regime span (C-120); NOT_REPORTED_BY_FILER stays ABSENT everywhere else.*
+*Status (2026-11-30): on `main` by the release core-rel1 (plan line 5.1; merge 74c05eb of core-s16 into main); not deployed; not verified on a real day.*
 *State: built (code `4ec3119`, tests `b90d87d`, `d449f86`, on `core-s14` from `core-s13`). Not released; not verified on a
 real day.*
 
@@ -4410,6 +4418,7 @@ lease's profile; refused without a lease).
 
 ## C-108 — The tape's and the option certificates' new readings in core's census and map (engine D-574, plan lines 4.2.2-4.2.8, 4.5.1, 4.5.2; settlements T1-T11; owner, 2026-11-28)
 *Status (2026-11-29): §1's own scorecard column is built (C-110, `core-s16`: UNDEFINED ON THE DAY, with the zero denominators).*
+*Status (2026-11-30): on `main` by the release core-rel1 (plan line 5.1; merge 74c05eb of core-s16 into main); not deployed; not verified on a real day. `UNDEFINED_ON_THE_DAY_REASONS` gains the engine's nine named zero denominators and flat range (C-121).*
 **State (decided is not built): BUILT, NOT VERIFIED ON A REAL DAY.** On `core-s15` from `core-s14`. Engine side: D-574
 on `eng-s9`.
 
@@ -4437,6 +4446,7 @@ planning would schedule new captures of historical sessions under the new method
 (HYPOTHESIS: it keys on the method version; T5's "no recapture" stands until the owner's pre-canary evaluation).
 
 ## C-109 — A base left without its day-local revision stays published; the day is marked incomplete and computed again (plan line 5.8; owner decision 2.10c, 2026-11-28)
+*Status (2026-11-30): on `main` by the release core-rel1 (plan line 5.1; merge 74c05eb of core-s16 into main); not deployed; not verified on a real day.*
 **State (decided is not built): BUILT, NOT VERIFIED ON A REAL DAY.** On `core-s16` from `core-s15` (code `239f2d6`, `21f9dfd`;
 test `e2a1453`; migration 0074). Supersedes C-063 amended / C-064 1 (the take-down) and the `core.dropped_base` path of 0039.
 
@@ -4464,6 +4474,7 @@ day-local revision, read-only 2026-11-29). Test: the audit's scenario (changes-c
 test deleted. The CANCELLED and DRAINED paths are untested (no real case). Evidence `evidence/phase1-rebuild/5.8/`.
 
 ## C-110 — The scorecard reads every layer and classes every reading by the census of plan 6.0; the owner-facing numbers are its count (plan lines 5.3, 5.11; census 6.0 (a)-(h); gate 6.4)
+*Status (2026-11-30): on `main` by the release core-rel1 (plan line 5.1; merge 74c05eb of core-s16 into main); not deployed; not verified on a real day. §1 amended by C-121: the conditional roles of 6.0 (h) are also keyed by role (the count's grain `conditional`: every continuation ratio over a zero prior change, VS-O04's path efficiency); UNDEFINED ON THE DAY gains nine reasons; FIELD-SUP01 joins the private column.*
 **State (decided is not built): BUILT, NOT VERIFIED ON A REAL DAY.** On `core-s16` (code `525412f`, `d0099ee` for `scorecard
 --from`; tests `a9094fb`; migration 0075). Supersedes C-103's base-only read and its 80/90% floor, C-100 5's "% of readings
 measured" and the digest's INSUFFICIENT/HISTORY filter (C-097).
@@ -4515,6 +4526,7 @@ compilation: with a build (the computing-build filter) 14 sessions took 9.3 s, o
 measurement partitions' sequential scan for the keys, 0.7 s).
 
 ## C-111 — The canary as one command (plan line 5.7; 5.6's canary cost per day)
+*Status (2026-11-30): on `main` by the release core-rel1 (plan line 5.1; merge 74c05eb of core-s16 into main); not deployed; not verified on a real day.*
 **State (decided is not built): BUILT, NOT VERIFIED ON A REAL DAY** (its report proven on stored data read-only; `--run` never
 run). On `core-s16` (code `f2c7721`). `vyreon-core canary <profile> <build> <good-build> [--run | --sql | --from <b.json>
 <g.json>] <day>...`: for the named days, each build's latest revision of each layer (PUBLISHED or SUPERSEDED: a canary's days
@@ -4531,6 +4543,7 @@ time a day's report states, not the spend line's billing figure. Its statement, 
 said, and no negative rate, on `core-s7`); its other half, the canary's cost per day, is this report's cost column.
 
 ## C-112 — The recorded observations are tallied beside the withholdings (plan line 5.2, reads 4.12.4)
+*Status (2026-11-30): on `main` by the release core-rel1 (plan line 5.1; merge 74c05eb of core-s16 into main); not deployed; not verified on a real day.*
 **State (decided is not built): BUILT, NOT VERIFIED ON A REAL DAY.** On `core-s16` (code `d0099ee`, test `08331d6`; migration
 0076). The watch's count (`runview::count_uncounted`) writes `core.observation_tally` (revision, measurement, grain, state,
 reason; n and objects) in the same batch as `core.withheld_tally`, from `census::observed` (every role, array reference,
@@ -4540,6 +4553,7 @@ engine's eng-s8 CDD-MACRO01 of SPY (captures 317, 322) and CDD-CAPVAL01 of TSM (
 counted before 0076 have no rows (none carries an observation role).
 
 ## C-113 — Core's log reconciled with its code and manifest (plan line 5.12)
+*Status (2026-11-30): on `main` by the release core-rel1 (plan line 5.1; merge 74c05eb of core-s16 into main); not deployed; not verified on a real day. Its "Not done here" is done: C-100 to C-103 reach `main` with this release.*
 **State: records only (no code).** On `core-s16`. Status lines added, each citing its source: the supersessions the audit
 found without a line (`checks/decision-audit/remaining-2026-11-28.md` 3.3 (c) row 11: C-007, C-012, C-015, C-018, C-035, C-059,
 C-065, C-066, C-073, C-075, C-084, C-086, C-090; and the line 5.8/5.3 ones on C-063, C-064, C-097, C-100, C-103..C-108); the
@@ -4555,6 +4569,7 @@ a stated basis for withholding the whole day; both stay as they are until decide
 **Not done here:** C-100 to C-103 reach `main` with line 5.1's release (merging is not this branch's to do).
 
 ## C-114 — CONTROL_FAILED is an engine fault (engine D-577, plan line 4.0.5; census 6.0 (a))
+*Status (2026-11-30): on `main` by the release core-rel1 (plan line 5.1; merge 74c05eb of core-s16 into main); not deployed; not verified on a real day.*
 **State (decided is not built): BUILT, NOT VERIFIED ON A REAL DAY.** On `core-s16` (code `ce63b55`, test `ce94519`).
 `watch::ENGINE_REASONS` gains CONTROL_FAILED (a FAILED control of ours, which engine D-577 now stages and counts with the
 engine's faults), so the census classes it ENGINE FAULT, never ABSENT; `watch::FAULT` lists it and reads a company body's
@@ -4563,6 +4578,7 @@ FAILED body, AAPL's CDD-FND01 of 2022-06-13 (a real capture of 2026-11-17, the e
 one reading, ENGINE FAULT, no absence. The store holds no CONTROL_FAILED piece (read-only 2026-11-29).
 
 ## C-115 — A day whose final-slot shares depart from the record is said and queued again once (plan line 5.9; engine D-577; owner 2.10b)
+*Status (2026-11-30): on `main` by the release core-rel1 (plan line 5.1; merge 74c05eb of core-s16 into main); not deployed; not verified on a real day.*
 **State (decided is not built): BUILT, NOT VERIFIED ON A REAL DAY; untested** (no stored report carries `final_slots`; the
 canary's days will). On `core-s16` (code `ce63b55`, migration 0077). Each published base revision whose report carries
 `final_slots` (VYREON-FINAL-SLOTS@1) is judged once (`departure::judge_shares`, a part of the watch's tick,
@@ -4575,6 +4591,7 @@ Wrong against what: nothing is withheld; the day is published with its absences 
 operations setting (how far "its own record" reaches), not science: no share is fixed.
 
 ## C-116 — A held refused day is queued again by itself once (plan line 5.10; C-075)
+*Status (2026-11-30): on `main` by the release core-rel1 (plan line 5.1; merge 74c05eb of core-s16 into main); not deployed; not verified on a real day.*
 **State (decided is not built): BUILT, NOT VERIFIED ON A REAL DAY.** On `core-s16` (code `ce63b55`, test `ce94519`,
 migration 0077). `departure::retry_refused` (a part of the watch's tick): a day C-075 held whose block stands FAILED is
 queued again (attempts afresh, as `queue retry-failed` does for it) `REFUSAL_RETRY_HOURS` (24, an operations setting: a
@@ -4588,6 +4605,7 @@ explained by an asset's own missing capture; 4.0.7 (a) (a missing bar in the sur
 persistent one-asset gap of those kinds still parks the day; core cannot fault one asset of a day it was not sent.
 
 ## C-117 — Missing tape bins said per day and asset, alerted against each asset's own record (plan line 5.13; engine D-574, line 4.2.4b)
+*Status (2026-11-30): on `main` by the release core-rel1 (plan line 5.1; merge 74c05eb of core-s16 into main); not deployed; not verified on a real day.*
 **State (decided is not built): BUILT, NOT VERIFIED ON A REAL DAY.** On `core-s16` (code `ce63b55`, test `ce94519`,
 migration 0077). The watch's count writes `core.tape_bins` from PCR-UACT-I01's observations (`tape.bins_scheduled`,
 `tape.trades.bins_present`, `tape.quotes.bins_present`, D-569's `day_volume.tape_to_official_ratio`). The digest says the
@@ -4608,6 +4626,7 @@ replay files start 13:53 ET) 8 of 26 bins on every asset, capture ratio median 0
 depart (ETHA has no record).
 
 ## C-118 — Core keeps the discovered option adjustments and serves them in every claim (plan line 5.5; engine D-575 4.10.6)
+*Status (2026-11-30): on `main` by the release core-rel1 (plan line 5.1; merge 74c05eb of core-s16 into main); not deployed; not verified on a real day.*
 **State (decided is not built): BUILT, NOT VERIFIED ON A REAL DAY.** On `core-s16` (code `37cd91e`, test `b8c1f11`, migration
 0078). `POST /worker/v1/adjustments/discovered` (a lease's token) takes the engine's contract `{SYM: [{ex_date, kind:
 split|shift|root, n | strike_offset | root, first_seen, source: "provider split ratio"|"chain"}]}`, checks its form (each
@@ -4619,6 +4638,7 @@ real discovery from its ex-date chain (2025-12-16, strikes lowered 0.16). **Not 
 `detail=full`; it is not projected into `detail=coordinates`, which carries the engine's own view.
 
 ## C-119 — The reference check as its own queued job on a sample, every nightly day and every canary day (plan line 5.4)
+*Status (2026-11-30): on `main` by the release core-rel1 (plan line 5.1; merge 74c05eb of core-s16 into main); not deployed; not verified on a real day.*
 **State (decided is not built): BUILT, NOT VERIFIED ON A REAL DAY.** On `core-s16` (code `4b1b1d2`, deploy `832d816`, tests to `b120e24`; migration 0079).
 **First, what the standalone check does (PROVEN by the code; plan 5.4's question):** core's REFCHECK job (C-073) is worked by
 `vyreon-worker run refcheck` (engine `vyreon-worker.rs:342`, `rerun.rs:1-16`), which recomputes the day without publishing it
@@ -4643,6 +4663,7 @@ build has no flagged day (the unusual set is empty there). Untested: the nightly
 day), and `canary --run`'s recording (no cluster writes).
 
 ## C-120 — The census reads tonight's engine reasons, and a 20-F filer's public float is NOT APPLICABLE by its dated regime (engine D-580, D-581, D-582; census 6.0 (a), (d), (f))
+*Status (2026-11-30): on `main` by the release core-rel1 (plan line 5.1; merge 74c05eb of core-s16 into main); not deployed; not verified on a real day. §1's list extended by C-121 (nine reasons).*
 **State (decided is not built): BUILT, NOT VERIFIED ON A REAL DAY.** On `core-s16` (code `441b83b`, tests `051862d`). Evidence
 `evidence/phase1-rebuild/6.0/followups/` (witness.md, BUILT, SHA256SUMS).
 **1. UNDEFINED ON THE DAY gains the numerical-domain reasons (engine D-580, `h1-numerics/src/domain.rs`).**
@@ -4693,3 +4714,62 @@ roles, so the census never sees them; the discovered-adjustments contract (C-118
 `a_concept_the_filer_did_not_report_counts_against_coverage`, whose witness was this float (superseded; C-107's rule keeps
 its first-build witnesses: FND01's and FND02's NOT_REPORTED_BY_FILER on AMD, AMZN, LLY, WMT, JPM, ABSENT). Item 1 has no
 test: no real piece states either reason yet (TIP 2024-07-11 is the case to freeze once a build publishes it).
+
+## C-121 — Plan 4.12.9's core half: the engine's named zero denominators are UNDEFINED ON THE DAY, conditional roles are keyed by their role, FIELD-SUP01 is private, two census rows brought to the code (census 6.0 (c), (h); engine D-584)
+**State (decided is not built): BUILT, NOT VERIFIED ON A REAL DAY.** On `core-rel1` (the release of plan 5.1), code `e565644`,
+tests `e62f2af`, migration 0080. Evidence `evidence/phase1-rebuild/5.1/` (oracle stepped, built-versus-oracle lines, the
+witness bodies' read). The engine's reasons were read in its code on `eng-s19` (26cd8225; the same lines on `eng-int2` and
+`eng-rel1`), read only.
+**1. UNDEFINED ON THE DAY (4.12.9 (4)).** `coverage::UNDEFINED_ON_THE_DAY_REASONS` gains nine reasons, each stated by the
+engine exactly for a division by zero or 0/0 on the day's data: ZERO_ELIGIBLE_OI_MASS (shares and concentration of an
+open-interest total of 0, `h3-o02/src/result.rs:184`, `h3-oij01/src/deformation.rs:143`), ZERO_CALL_DENOMINATOR (`h5-derived/
+src/science.rs:50,61`), ZERO_RV_DENOMINATOR, ZERO_REFERENCE_MEAN, ZERO_OPEN_INTEREST (`science::quotient`, divisor 0, `lib.rs:
+1148, 705, 735`), ZERO_STRADDLE_COST (half-spread over a published cost of 0, `lib.rs:1609`; the other branch of that match
+cannot occur, both reading the same two-sided quotes), ZERO_PRIOR_OI_DENOMINATOR (`science.rs:424`), ZERO_BENCHMARK_VARIANCE
+(`technical.rs:215, 851`), FLAT_LEVEL_RANGE ((x - lo)/(hi - lo), hi = lo, `lib.rs:1115`). LOG_OF_NON_POSITIVE was already
+there (C-120). **Dropped:** ZERO_SPOT: `lib.rs:780` passes it to `science::quotient` but keeps only the value, so a zero spot
+is stated NO_POSITIVE_GAMMA_CELLS and the engine never states ZERO_SPOT (an engine wording point, unreachable on a real
+spot). **Not added, a per-role decision owed:** INSUFFICIENT_ELIGIBLE and DEGENERATE_INPUT stay ABSENT. Each is stated both
+for an undefined statistic (nothing eligible in a window, a constant series, a zero MAD) and for an input that is missing or
+not usable; the tally names no role, so core cannot tell them apart by reason; either the engine splits the codes or the
+grain below carries a per-role list.
+**2. Conditional roles by role (4.12.9 (5), 6.0 (h)).** The tally names no role, so the role is carried by a grain:
+`census::stated` states a role or array reference of `coverage::CONDITIONAL_ROLE_SUFFIXES` (the sensor, the role id's suffix,
+the reason) at the grain `conditional` (migration 0080 admits it), and the scorecard classes that grain CONDITIONAL (outside
+the count, own column); SENSOR_WENT_DARK leaves it out. The rows: `.continuation_ratio` of VS-P01, PATH-L01, PATH-L02,
+PATH-L03-L07, VS-P03, VS-O02, VS-L01 and VS-O04's `native_expiry.path_efficiency`, each with ZERO_DENOMINATOR, which every
+one of those owners states on exactly that role when the prior change (the curve's movement) is zero (`h3-p01/src/lib.rs:558`,
+`h3-path/src/lib.rs:208`, `w21.rs:149`, `h3-p03/src/production.rs:120`, `h3-o02/src/history.rs:272`, `h3-l01/src/history.rs:
+261`, `h3-o04/src/history.rs:129`). The same role withheld for another reason (NO_PRIOR_HISTORY, an input missing) counts.
+**What cannot be done by role, stated:** a revision counted before 0080 keeps its counts (additive, as 0073 and 0075): its
+continuation ratios stay at the grain `role`. PATH-L03-L07's sensor-level row in `CONDITIONAL_ROLES` stays for them (on the
+store every ZERO_DENOMINATOR it states, 4,636 pieces on 195 revisions, is one of its two continuation ratios; read-only
+2026-11-30), but on new counts it also takes any other PATH-L03-L07 ZERO_DENOMINATOR as conditional (eng-s19's `w21.rs:270-272,
+518` can state ZERO_DENOMINATOR as a fallback reason on a current or change role whose value is missing). The first build's 25
+continuation pieces of VS-P01 (10), VS-L01 (9), PATH-L01 (5) and VS-O02 (1) stay UNDEFINED ON THE DAY as stored. Bringing the
+stored counts under this grain is a recount (as 0070 did: truncate `core.withheld_counted`, `core.withheld_tally` and now
+`core.observation_tally`; the watch recounts newest first); not done here: it changes the production counts the canary
+compares against, so it is the coordinator's call before the canary. After a recount the PATH-L03-L07 row can go.
+**3. Private (4.12.9 (7), 6.0 (c)).** `PRIVATE_SENSORS` gains FIELD-SUP01: `Reader::Other` (`vyreon-sensors/src/lib.rs:246`), a
+FIELD body has no schema so `vyreon-coordinates::project` does not project it, and the reader scalars and headline read only
+that projection (`h5-derived/src/lib.rs:2028-2050, 2071-2084`): no role of it reaches a reader.
+**4. Census tables (4.12.9 (7)).** Table A line 30 (cohort roles NOT APPLICABLE without a second eligible expiry) and Table B
+line 76 (EVC01 "at least 20 and the 189 floor") were against the code: NO_QUALIFYING_COHORT is UNDEFINED ON THE DAY (C-108),
+and EVC01's q90 needs one prior (`PRIOR_MINIMUM` 1, `evc01.rs:104`), 189 only the BELOW_75_COMPLETE edge. The corrected rows are
+appended to `evidence/phase1-rebuild/6.0/census-tables-6.0.md` (a record: not edited in place).
+**What moves on the first build (frozen projections of `evidence/phase1-rebuild/5.3/first-build/`; the built `scorecard
+--from` equal, line for line once sorted, to the stepped oracle `evidence/phase1-rebuild/5.1/oracle.py` on all six inputs):**
+as stored, FIELD-SUP01 only, out of the count into the private column (the build's 94 days: 363,560 to 363,466 readings,
+90.6%, 20 of 91 sensors at the gate, was 20 of 92; the published store 414,361 to 414,254, 90.0%, 18 of 91; the witness 13,631
+to 13,628, 80.8%, 42 of 91). No first-build piece states any of the nine new reasons. With a recount (simulated:
+`recount.py` moves the build's ZERO_DENOMINATOR pieces of the seven continuation sensors to the grain, valid because each is a
+continuation ratio): VS-P01 99.6% to 99.8%, PATH-L01 99.7% to 99.8%, VS-L01 95.9% to 96.0%, VS-O02 95.7% (one reading); the
+build 90.6% (329,342 to 329,367 complete); no sensor crosses the gate.
+**Tests:** `coverage.rs` `a_continuation_ratio_over_a_zero_prior_change_is_conditional_by_its_role` on seven real bodies frozen
+with their stored digests (`conditional-bodies-4129.json.gz`, read-only from the cluster 2026-11-30): the first build's PATH-L03-L07
+VTV 2026-02-13, VS-P01 UUP 2024-09-20, VS-L01 KRE 2026-02-19, PATH-L01 WMT 2024-11-27, VS-O02 VGK 2024-09-18 (conditional), and
+ETHA's first option session 2025-04-11 (build 1a532d8b): VS-O02's continuation ratios and VS-O04's path efficiency NO_PRIOR_HISTORY
+(counted), VS-O02's shares ZERO_ELIGIBLE_OI_MASS and VS-O04's shares ZERO_DENOMINATOR (UNDEFINED ON THE DAY). `scorecard.rs` and
+`field_observations_state_nothing_and_groups_are_read`: FIELD-SUP01 private. Untested: the other eight new reasons (no
+published real piece states them: ZERO_CALL_DENOMINATOR and ZERO_OPEN_INTEREST appear only in superseded revisions), PATH-L02's
+and VS-P03's continuation and VS-O04's path efficiency over a zero movement (no real case in the store).
