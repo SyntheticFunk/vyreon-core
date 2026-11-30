@@ -148,6 +148,19 @@ async fn a_refused_day_is_held_and_alerted_at_once_and_resolved_when_published()
     // C-091: a problem for the coordinator, with its effect, and no command
     assert!(alert.starts_with("⚠️ Problem: Day Dec 10 refused by the engine's input plan: close_quotes") && alert.ends_with("The coordinator is on it.") && !alert.contains('`'), "{alert}");
 
+    // C-116 (plan line 5.10): the held day is queued again by itself once, `departure::REFUSAL_RETRY_HOURS` after its
+    // refusal (not before); refused again the same way, it stays held and is not queued again by itself
+    let later = |h: i64| format!("SELECT (now() + make_interval(hours => {h}))::text");
+    assert!(core_db::departure::retry_refused(&mut client, PROFILE, &at, false).await.unwrap().is_empty(), "not before its wait");
+    let in25: String = client.query_one(&later(25), &[]).await.unwrap().get(0);
+    assert_eq!(core_db::departure::retry_refused(&mut client, PROFILE, &in25, true).await.unwrap(), Vec::<String>::new(), "not while the backfill is stopped");
+    assert_eq!(core_db::departure::retry_refused(&mut client, PROFILE, &in25, false).await.unwrap(), [DAY]);
+    assert_eq!(state(&client, DAY).await.0, "QUEUED");
+    assert!(!refuse(&mut client, &build, DAY, quotes_refused(DAY)).await, "held again");
+    let in50: String = client.query_one(&later(50), &[]).await.unwrap().get(0);
+    assert!(core_db::departure::retry_refused(&mut client, PROFILE, &in50, false).await.unwrap().is_empty(), "once by itself");
+    assert_eq!(state(&client, DAY).await.0, "FAILED");
+
     // the operator's retry: the day is computed and published; the problem resolves
     assert_eq!(work::retry_failed(&client).await.unwrap(), 1);
     let lease = work::claim(&mut client, Kind::DayBlock, &build, "w2", HOUR).await.unwrap().unwrap();

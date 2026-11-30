@@ -24,6 +24,10 @@
 //!     inputs, with its counts), ENGINE_FAULT (held for engine faults, with its counts), FAILED (the
 //!     stop's first line), RETIRED (its revisions were retired, with the operator's reason, C-062),
 //!     NOT_SCHEDULED (no day job is pending or set aside for it);
+//!   * a published session whose base revision has no published day-local derived revision on it
+//!     (its day block ended between the two, C-109, plan line 5.8) carries `incomplete`
+//!     `{code: DAY_LOCAL_NOT_PUBLISHED, detail}` (naming the job that computes the day again, when one
+//!     is queued or running); the base's measurements are served, the day-local ones are absent;
 //!   * a member has measurements only on the sessions it is listed (C-036): in an asset's history,
 //!     a published session on which the asset was not listed (before its first listing, after a
 //!     delisting) has the state NOT_LISTED and no revisions. Who was listed is what core recorded
@@ -34,9 +38,14 @@
 //!     body route returns the engine's bytes, and sha256(bytes) is `body_sha256`;
 //!   * `detail=coordinates` carries each measurement's coordinates view as the engine projected it:
 //!     every coordinate with its value, state, reason, unit and quality (null for a measurement
-//!     the engine does not project, or a day published before bundles carried the view);
+//!     the engine does not project, or a day published before bundles carried the view). C-104
+//!     (engine D-570): in a view an engine of D-570 or later projected, every value role carries
+//!     `qualifiers` (a list of codes, `[]` for most), and what a check measured is served beside the
+//!     values with the disposition `EXPORT_OBSERVATION` (absent ones with their reasons). `detail=full`
+//!     is the stored body: it omits an empty `qualifiers`;
 //!   * `detail=headline` carries each measurement's reader scalars (`role_id: value`), the
-//!     supported numbers only: an absent role is in the body, with its state and reason;
+//!     supported numbers only: an absent role is in the body, with its state and reason. C-104: an
+//!     owner's supported numeric observations are among them, beside its values (the engine's index);
 //!   * a long range is cut at `limit` sessions and `next` names the session to continue from;
 //!   * measurements are in the profile's slot order.
 use crate::{ApiError, App, bearer, failed};
@@ -158,7 +167,8 @@ const SESSION_ENTRY: &str = "jsonb_build_object(
                       ELSE '{}'::jsonb END
                ORDER BY d.base_revision NULLS FIRST, d.revision_id)
         FROM vyreon.day_revision d WHERE d.represented_date = s.session AND d.state = 'PUBLISHED'), '[]'::jsonb))
-    || CASE WHEN EXISTS (SELECT FROM vyreon.day_revision d WHERE d.represented_date = s.session AND d.state = 'PUBLISHED') THEN '{}'::jsonb
+    || CASE WHEN EXISTS (SELECT FROM vyreon.day_revision d WHERE d.represented_date = s.session AND d.state = 'PUBLISHED')
+            THEN COALESCE(jsonb_build_object('incomplete', core.session_incomplete(s.session)), '{}'::jsonb)
             ELSE jsonb_build_object('cause', core.session_cause(s.session, NULL)) END";
 
 #[derive(Deserialize)]
@@ -252,6 +262,10 @@ struct Session {
     /// Why nothing is published (C-061): `{code, detail}`; only on a NOT_PUBLISHED session.
     #[serde(skip_serializing_if = "Option::is_none")]
     cause: Option<Box<RawValue>>,
+    /// C-109 (plan line 5.8): a published session whose base has no published day-local revision on it:
+    /// `{code: DAY_LOCAL_NOT_PUBLISHED, detail}`; absent otherwise.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    incomplete: Option<Box<RawValue>>,
     revisions: Vec<Revision>,
 }
 
@@ -295,7 +309,8 @@ async fn read_history(client: &Client, headers: &HeaderMap, object: &str, q: His
             "WITH range AS (SELECT session, row_number() OVER (ORDER BY session) AS n FROM core.session
                             WHERE session BETWEEN $1::text::date AND $2::text::date ORDER BY session LIMIT $3::bigint + 1),
                   caused AS (SELECT r.*, CASE WHEN NOT EXISTS (SELECT FROM vyreon.day_revision p WHERE p.represented_date = r.session AND p.state = 'PUBLISHED')
-                                              THEN core.session_cause(r.session, NULL)::text END AS cause
+                                              THEN core.session_cause(r.session, NULL)::text END AS cause,
+                                    core.session_incomplete(r.session)::text AS incomplete
                              FROM range r)
              SELECT s.session::text, s.n, d.revision_id, d.profile_revision, d.engine_build,
                     to_char(d.published_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"'),
@@ -306,7 +321,7 @@ async fn read_history(client: &Client, headers: &HeaderMap, object: &str, q: His
                     CASE WHEN $5 = 'headline' THEN (SELECT COALESCE(jsonb_object_agg(r.role_id, r.value), '{}'::jsonb)::text FROM vyreon.reader_scalar r
                                            WHERE r.revision_id = m.revision_id AND r.represented_date = m.represented_date
                                              AND r.object_id = m.object_id AND r.measurement_id = m.measurement_id) END,
-                    $4::text = $7::text OR $4::text = ANY(d.listed_members), s.cause
+                    $4::text = $7::text OR $4::text = ANY(d.listed_members), s.cause, s.incomplete
              FROM caused s
              LEFT JOIN vyreon.day_revision d ON d.represented_date = s.session AND d.state = 'PUBLISHED'
              LEFT JOIN vyreon.measurement m ON m.revision_id = d.revision_id AND m.represented_date = d.represented_date AND m.object_id = $4
@@ -337,7 +352,12 @@ async fn read_history(client: &Client, headers: &HeaderMap, object: &str, q: His
             if let Some(cause) = &cause {
                 identity.push_str(&format!(":{cause}"));
             }
-            sessions.push(Session { date: date.clone(), state: "NOT_PUBLISHED", cause: raw(cause)?, revisions: Vec::new() });
+            // C-109: a published day whose base has no day-local revision on it is said incomplete; part of the answer
+            let incomplete: Option<String> = row.get(19);
+            if let Some(incomplete) = &incomplete {
+                identity.push_str(&format!(":incomplete:{incomplete}"));
+            }
+            sessions.push(Session { date: date.clone(), state: "NOT_PUBLISHED", cause: raw(cause)?, incomplete: raw(incomplete)?, revisions: Vec::new() });
         }
         let session = sessions.last_mut().expect("just pushed");
         let Some(revision_id) = row.get::<_, Option<i64>>(2) else { continue };

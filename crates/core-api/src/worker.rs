@@ -28,11 +28,18 @@
 //!   POST /input-captures/{session}/{kind}/absence  {reason}             a capture the worker could not keep -> {new}
 //!   GET  /input-captures/{session}                                      -> {session, captures: [...]}: every version and absence
 //!   GET  /input-captures/{session}/{kind}/{identity}                    -> the archive as it was sent (application/gzip)
+//!   GET  /macro/{session}/previous                                     -> {session, previous: {represented_date,
+//!                                                                          indpro_reference_year} | null}: the latest published
+//!                                                                          CDD-MACRO01 reading before the session that states
+//!                                                                          INDPRO's reference year (C-107, engine D-573)
 //!   POST /archives                   {category, session, bytes, sha256, md5}   a perishable archive (C-052) -> {state: off | kept |
 //!                                                                          frozen | upload, archive_id, key, url, headers, expires_seconds}
 //!   POST /archives/{id}/done         {failed: null | why}               the upload is done (or failed) -> {kept, why}
 //!   POST /archives/unpacked          {category, session, why}           a category the worker could not pack (round w, 7)
 //!                                                                          -> {recorded} | {state: off}
+//!   POST /adjustments/discovered     {SYM: [{ex_date, kind, n | strike_offset | root, first_seen, source}]} -> {kept, new}
+//!                                    (C-118: the worker's discovered option adjustments, engine D-575 4.10.6; every claim
+//!                                    carries the kept ones as `adjustments_discovered`, `{}` when none)
 //!   POST /budget                     {requests}                         -> {budget_lease_id, requests, valid_seconds}
 //!                                                                          or {requests: 0, retry_after_seconds}
 //!   POST /budget/{id}/release        {used: {category: requests}}       -> {counted}
@@ -141,6 +148,8 @@ pub fn routes() -> Router<Arc<App>> {
         .route("/input-captures/{session}", get(captures_list))
         .route("/input-captures/{session}/{kind}/absence", post(capture_absent))
         .route("/input-captures/{session}/{kind}/{identity}", put(capture_put).get(capture_get))
+        .route("/macro/{session}/previous", get(macro_previous))
+        .route("/adjustments/discovered", post(discovered_post))
         .route("/archives", post(archive_request))
         .route("/archives/{id}/done", post(archive_done))
         .route("/archives/unpacked", post(archive_unpacked))
@@ -215,11 +224,14 @@ async fn claim(State(app): Shared, headers: HeaderMap, Json(request): Json<Claim
     // C-055: the OCC adjustment ledger's entries of the same members
     let members = manifest["tickers"].as_object().into_iter().flat_map(|t| t.keys().map(String::as_str));
     let adjustments = crate::adjustments::for_members(members).map_err(failed)?;
+    // C-118 (plan line 5.5, engine D-575 4.10.6): the adjustments workers discovered, kept by core
+    let discovered = core_db::discovered::for_profile(&**client, &c.profile_id).await.map_err(failed)?;
     ok(json!({
         "job_id": c.job_id, "kind": c.kind, "profile_id": c.profile_id, "engine_build": c.engine_build, "sessions": c.sessions,
         "scope": c.scope.as_deref().map(serde_json::from_str::<Value>).transpose().map_err(|e| failed(e.to_string()))?,
         "attempt": c.attempt, "lease_token": c.token, "expires_at": c.expires_at, "lease_seconds": app.config.lease_seconds,
         "days": manifest["days"], "sources": manifest["sources"], "tickers": manifest["tickers"], "adjustments": adjustments,
+        "adjustments_discovered": discovered,
         // C-057: each member's first session with a listed option chain, where core has the
         // provider's evidence of it (`core.option_listing`); `{}` when none has one
         "first_option_sessions": manifest["first_option_sessions"],
@@ -302,8 +314,7 @@ async fn publish_day(State(app): Shared, headers: HeaderMap, body: Body) -> Repl
         })),
         Err(e) => {
             if e.0 == StatusCode::UNPROCESSABLE_ENTITY {
-                // a failed check: nothing more is claimed until someone has looked; the pause and
-                // its notice are one transaction (C-027's outbox)
+                // a failed check: the refusal and its log line are one transaction (C-027's outbox)
                 let mut client = app.db().await?;
                 let client: &mut Client = &mut client;
                 let tx = client.transaction().await.map_err(|e| failed(e.to_string()))?;
@@ -313,7 +324,9 @@ async fn publish_day(State(app): Shared, headers: HeaderMap, body: Body) -> Repl
                     tx.commit().await.map_err(|e| failed(e.to_string()))?;
                     return Err(ApiError(StatusCode::GONE, format!("no live lease has this token: its drained day is done ({})", e.1)));
                 }
-                work::pause(&tx, &format!("job {} ({}): bundle refused: {}", lease.job_id, lease.worker, e.1)).await.map_err(failed)?;
+                // C-101: a refused bundle is contained to its job's day (recorded, one more attempt, then held);
+                // the queue is not paused. The worker is answered 422 as before and stops its day.
+                work::bundle_refused(&tx, &lease, &e.1).await.map_err(failed)?;
                 tx.commit().await.map_err(|e| failed(e.to_string()))?;
             }
             Err(e)
@@ -574,6 +587,26 @@ async fn capture_get(State(app): Shared, headers: HeaderMap, Path((session, kind
         Some(bytes) => Ok(([(header::CONTENT_TYPE, "application/gzip")], bytes).into_response()),
         None => Err(ApiError(StatusCode::NOT_FOUND, format!("no {kind} capture {identity} of {session}"))),
     }
+}
+
+/// C-107 (engine D-573, settlement C1): the previous published reading's INDPRO reference year, for the caller's
+/// job's profile. Read-only: what core holds, as it holds it.
+async fn macro_previous(State(app): Shared, headers: HeaderMap, Path(session): Path<String>) -> Reply {
+    let client = app.db().await?;
+    let held = caller(&client, &headers).await?;
+    ok(core_db::macro_context::previous(&**client, &held.profile_id, &session).await.map_err(refused)?)
+}
+
+/// C-118 (plan line 5.5): a worker's discovered option adjustments (`{SYM: [{ex_date, kind, n | strike_offset | root,
+/// first_seen, source}]}`, engine D-575 4.10.6), kept for its profile's members; refused whole when one is malformed.
+async fn discovered_post(State(app): Shared, headers: HeaderMap, Json(report): Json<Value>) -> Reply {
+    let client = app.db().await?;
+    let lease = caller(&client, &headers).await?;
+    let members: Vec<String> =
+        client.query("SELECT asset_key FROM core.member WHERE profile_id = $1", &[&lease.profile_id]).await.map_err(|e| failed(e.to_string()))?.iter().map(|r| r.get(0)).collect();
+    let found = core_db::discovered::parse(&report, &members).map_err(refused)?;
+    let new = core_db::discovered::keep(&**client, lease.lease_id, &found).await.map_err(failed)?;
+    ok(json!({"kept": found.len(), "new": new}))
 }
 
 #[derive(Deserialize)]

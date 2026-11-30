@@ -240,6 +240,7 @@ dependencies = [
  "jiff",
  "md-5",
  "rusty-s3",
+ "serde",
  "serde_json",
  "sha2",
  "tar",

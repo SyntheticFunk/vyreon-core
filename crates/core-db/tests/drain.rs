@@ -324,13 +324,14 @@ async fn a_hand_over_lets_a_done_days_archive_and_check_finish() {
     scratch.drop().await;
 }
 
-/// Release-3 audit, Gemini 3: a drain that ends after its day's base and before its day-local revision
-/// leaves no half day published (the base superseded, as a day set aside's is). Codex 16, Gemini 16: its
+/// Release-3 audit, Gemini 3: a drain that ends after its day's base and before its day-local revision.
+/// C-109 (plan line 5.8): its base stays published, the day recorded incomplete (DRAINED) and computed again by
+/// the carried block (the take-down this test was first written for is retired). Codex 16, Gemini 16: its
 /// day goes to a build that runs, though the hand-over's successor was withdrawn since with nothing handed
 /// on. Gemini 13: its day failing for the last time beside two failed days pauses nothing (the sweep carries it).
 #[tokio::test]
 #[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
-async fn a_drain_that_ends_without_its_day_leaves_no_half_day_and_finds_a_running_build() {
+async fn a_drain_that_ends_without_its_day_keeps_its_base_marked_incomplete_and_finds_a_running_build() {
     let (scratch, mut client) = ready("c077_half_day").await;
     let old = registered(&mut client, "slice-old-image").await;
     admit(&client, &old).await;
@@ -364,8 +365,19 @@ async fn a_drain_that_ends_without_its_day_leaves_no_half_day_and_finds_a_runnin
     // the first drain's bound passes
     client.execute("UPDATE core.drain SET until = now() - interval '1 second' WHERE job_id = $1", &[&a.job_id]).await.unwrap();
     work::sweep(&mut client).await.unwrap();
+    // C-109 (plan line 5.8, owner decision 2.10c; supersedes the take-down this test was written for): the base stays
+    // published, the day recorded incomplete and computed again by the block carried to the build that runs
     let state: String = client.query_one("SELECT state FROM vyreon.day_revision WHERE revision_id = $1", &[&base]).await.unwrap().get(0);
-    assert_eq!(state, "SUPERSEDED", "no base without its day-local revision stays published");
+    assert_eq!(state, "PUBLISHED", "the base is the day's own data");
+    let marked: Vec<(String, Option<i64>)> = client
+        .query("SELECT ended, requeued_job FROM core.incomplete_base WHERE revision_id = $1", &[&base])
+        .await
+        .unwrap()
+        .iter()
+        .map(|r| (r.get(0), r.get(1)))
+        .collect();
+    let carried_first: i64 = client.query_one("SELECT carried_job FROM core.drain WHERE job_id = $1", &[&a.job_id]).await.unwrap().get(0);
+    assert_eq!(marked, [("DRAINED".to_owned(), Some(carried_first))]);
     let carried: Vec<String> = client
         .query("SELECT j.engine_build FROM core.drain d JOIN core.job j ON j.job_id = d.carried_job ORDER BY d.job_id", &[])
         .await

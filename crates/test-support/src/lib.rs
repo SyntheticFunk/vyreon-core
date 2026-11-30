@@ -122,6 +122,39 @@ pub const ENGINE_FAULT_BODY_ARKK: &str = include_str!("../fixtures/engine-fault-
 /// 11-24 (`H4-PRINT-MEASUREMENT@1`, withheld) and SPY's of 11-25 (supported), DBA's SAI-ACT01-INTRADAY
 /// (`H5-DIRECT-OWNER-MEASUREMENT@1`, its `array_ref_coordinates`), EMB's VS-V03-CURRENT (`H4-V03-MEASUREMENT@1`).
 pub const CENSUS_BODIES_2026_11_25: &str = include_str!("../fixtures/census-bodies-2026-11-25.json");
+/// C-107 (engine D-573): real CDD-MACRO01 bodies in the stored envelope: SPY's from the macro captures core kept
+/// as the engine's `eng-s8` computes them (input capture 317 as 2024-09-04, reference year 2017; 322 as 2026-11-23,
+/// 2022, after the 2024-09-04 reading) and the first build's published body of 2024-09-04 (no reference year).
+pub const MACRO_BODIES_D573: &str = include_str!("../fixtures/macro-bodies-d573.json");
+/// C-107 (plan 6.0 (f)): TSM's CDD-CAPVAL01 of 2026-11-27 as the engine's `eng-s8` computes it from the company
+/// capture core kept (input capture 921): every piece published but the cover-page float a 20-F filer does not
+/// report (NOT_REPORTED_BY_FILER) and one absent observation (`enterprise_value.preferred_as_reported`).
+pub const CAPVAL_TSM_2026_11_27: &str = include_str!("../fixtures/company-capval-TSM-2026-11-27-eng-s8.json");
+
+/// C-117 (plan line 5.13; engine D-574, line 4.2.4b): the engine's eng-s9 PCR-UACT-I01 bodies of every asset on
+/// 2024-07-09, 2024-07-17 and 2024-09-18 (the replay files start at 13:53 ET that day: 8 of 26 bins), emitted by
+/// `vyreon-cli frozen_tape_day` from the first build's frozen tape caches (`evidence/phase1-rebuild/4.2/built-bodies/`,
+/// those days' files' PCR-UACT-I01 lines unaltered; uncompressed SHA-256 85a25af2...): JSONL of `{measurement_id,
+/// object_id, represented_date, body_text}`.
+pub const UACT_BODIES_ENG_S9: &[u8] = include_bytes!("../fixtures/uact-bodies-eng-s9-2024-07-09-07-17-09-18.jsonl.gz");
+/// C-114 (engine D-577, 4.0.5): the engine's real FAILED company body, AAPL's CDD-FND01 of 2022-06-13 (terminal
+/// CONTROL_FAILED; from a real fundamentals capture retrieved 2026-11-17; the engine's `h5-company` containment fixture
+/// at eb3fafbd, copied unaltered; SHA-256 958df822...).
+pub const FND01_AAPL_CONTROL_FAILED: &str = include_str!("../fixtures/company-fnd01-AAPL-2022-06-13-control-failed.json");
+
+/// C-104 (engine D-570, plan line 4.12.4): PCR-UACT-I01's stored body of SPY 2025-04-11 as engine branch `eng-s5`
+/// computes it from that day's frozen tape cache (`h3-replay` `tests/fixtures/official`) and wraps it for export,
+/// its three day-volume figures observations: `[{variant, measurement_id, object_id, body_text}]`, "as published"
+/// and with the capture's official volume removed (the official figure and the ratio absent with their reasons).
+/// Frozen by `h3-replay` `official_real.rs::an_absent_or_zero_official_volume_and_an_absent_tape_count`.
+pub const UACT_OBSERVATION_BODIES_2025_04_11: &str = include_str!("../fixtures/uact-bodies-2025-04-11-SPY-observations.json");
+
+/// C-105 (engine D-571, plan line 4.8.3, its B6): six FIELD bodies of 2024-07-09 as the first build (engine
+/// 760a8760) published them in revision 268 (FIELD-DIST01, FIELD-OPTBR01, FIELD-SUP01, M0-FIELD-ANALYTICS,
+/// FIELD-DIM01, FIELD-SUB01; read from `claude-artifacts/evidence/phase1-rebuild/4.8/first-build/full-268.json.gz`
+/// and written compactly here, so `body_text` is that JSON, not the published bytes): DIST01 states one withheld
+/// cell (ETHA, not yet listed), OPTBR01 16, SUP01 18, M0's group arrays 4 and its group coordinates none.
+pub const FIELD_BODIES_2024_07_09: &str = include_str!("../fixtures/field-bodies-2024-07-09-r268.json");
 
 /// IBIT's M0-GAMMA of 2024-08-15 as phase 1 published it (revision 183): withheld whole, its result id
 /// ending `/engine-fault` like every withheld slot's, its reason the provider's (EMPTY_DELIVERED_POPULATION:

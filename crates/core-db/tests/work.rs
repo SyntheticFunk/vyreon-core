@@ -1404,13 +1404,16 @@ async fn a_refused_upload_from_an_ended_lease_is_the_lease_gone() {
 /// Audit 2026-11-22 prebuild (changes-core.md) 2: a block whose last attempt published the day's
 /// base and failed before its day-local revision (C-031) left a day the engine's ordered pass refuses
 /// ("no published day-local derived revision on base revision N"); its pass was claimable, failed
-/// three times, and then held every later pass for ever. A day is now published for the passes only
-/// with its day-local revision on its base: the 10th here is a missing day, its pass never claimed,
-/// the later passes run past it; the notice and the digest name the base without its day-local
-/// revision; queued again, the 10th holds the passes until it publishes whole.
+/// three times, and then held every later pass for ever. A day is published for the passes only with
+/// its day-local revision on its base. C-109 (plan line 5.8, owner decision 2.10c; supersedes C-064 1's
+/// take-down, whose test is deleted): the base stays published, the day is recorded incomplete and said so
+/// to readers, and the block is queued again once, holding the later passes; when that attempt fails the
+/// same way the day stands incomplete, set aside, and the later passes run past it, reading its base. No
+/// real day has produced this (no base was ever published without its day-local revision on the cluster,
+/// read 2026-11-29): the scenario is the audit's, on the real slice's bodies.
 #[tokio::test]
 #[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
-async fn a_day_whose_block_failed_after_its_base_is_missing_for_the_passes() {
+async fn a_day_whose_block_failed_after_its_base_stays_published_incomplete_and_is_queued_again_once() {
     let (scratch, mut client, b, d) = ready("c061_base_only").await;
     admit(&client, &b).await;
     admit(&client, &d).await;
@@ -1418,92 +1421,71 @@ async fn a_day_whose_block_failed_after_its_base_is_missing_for_the_passes() {
     work::schedule(&mut client, Kind::DayBlock, PROFILE, &b, days[0], days[3], 1).await.unwrap();
     work::schedule(&mut client, Kind::OrderedPass, PROFILE, &d, days[0], days[3], 1).await.unwrap();
     client.execute("UPDATE core.job SET max_attempts = 1 WHERE kind = 'DAY_BLOCK'", &[]).await.unwrap();
-    let mut base10 = 0;
-    for day in days {
-        let claim = work::claim(&mut client, Kind::DayBlock, &b, "w1", HOUR).await.unwrap().unwrap();
-        if day == days[1] {
-            // the base commits, the day-local upload does not (a 422, or core restarting)
-            let (mut h, s, f) = parts(BASE);
-            h.represented_date = day.into();
-            let path = bundle(&unique("c061-base-only"), &h, &s, &f);
-            base10 = publish_for_lease(&mut client, &path, &claim.token).await.unwrap().revision_id;
-            std::fs::remove_file(&path).unwrap();
-            assert!(!work::fail(&mut client, &claim.token, &format!("day {day}"), "day-local derived: core answered 503", "log").await.unwrap());
-        } else {
-            publish_day(&mut client, &claim, day).await;
-            work::finish(&mut client, &claim.token).await.unwrap();
-        }
+    // the base commits, the day-local upload does not (a 422, or core restarting)
+    async fn base_only(client: &mut Client, claim: &work::Claim, day: &str) -> i64 {
+        let (mut h, s, f) = parts(BASE);
+        h.represented_date = day.into();
+        let path = bundle(&unique("c061-base-only"), &h, &s, &f);
+        let base = publish_for_lease(client, &path, &claim.token).await.unwrap().revision_id;
+        std::fs::remove_file(&path).unwrap();
+        base
     }
+    let claim = work::claim(&mut client, Kind::DayBlock, &b, "w1", HOUR).await.unwrap().unwrap();
+    assert_eq!(claim.sessions, [days[0]]);
+    publish_day(&mut client, &claim, days[0]).await;
+    work::finish(&mut client, &claim.token).await.unwrap();
+    let claim = work::claim(&mut client, Kind::DayBlock, &b, "w1", HOUR).await.unwrap().unwrap();
+    assert_eq!(claim.sessions, [days[1]]);
+    let base10 = base_only(&mut client, &claim, days[1]).await;
+    // queued again once: the failure answers that the job is queued
+    assert!(work::fail(&mut client, &claim.token, &format!("day {}", days[1]), "day-local derived: core answered 503", "log").await.unwrap());
+    let state = |id: i64| format!("SELECT state FROM vyreon.day_revision WHERE revision_id = {id}");
+    assert_eq!(client.query_one(&state(base10), &[]).await.unwrap().get::<_, String>(0), "PUBLISHED");
+    let tenth: i64 = count(&client, "SELECT job_id FROM core.job WHERE kind = 'DAY_BLOCK' AND first_session = '2025-12-10' AND state = 'QUEUED'").await;
     let said = notices(&client).await;
     assert!(
         said.iter().any(|n| n.contains(&format!(
-            "its base revision {base10} was published but no day-local derived revision on it: the base is superseded, so no later day's history reads 2025-12-10"
+            "its base revision {base10} is published but no day-local derived revision on it: the base stays published and 2025-12-10 stands incomplete; job {tenth} computes the day again"
         ))),
         "{said:?}"
     );
-    // round 2 core-r2 1: the engine's pass reads every published base, so the base is no longer
-    // published: the 10th is missing for the later days' windows too, and its row is kept
-    let state = |id: i64| format!("SELECT state FROM vyreon.day_revision WHERE revision_id = {id}");
-    assert_eq!(client.query_one(&state(base10), &[]).await.unwrap().get::<_, String>(0), "SUPERSEDED");
-    assert_eq!(count(&client, &format!("SELECT count(*) FROM core.dropped_base WHERE revision_id = {base10} AND represented_date = '2025-12-10'")).await, 1);
+    assert_eq!(
+        count(&client, &format!("SELECT count(*) FROM core.incomplete_base WHERE revision_id = {base10} AND ended = 'FAILED' AND requeued_job = {tenth}")).await,
+        1
+    );
+    let incomplete: Option<String> =
+        client.query_one("SELECT core.session_incomplete('2025-12-10')::text", &[]).await.unwrap().get(0);
+    assert_eq!(
+        incomplete.as_deref().map(|t| serde_json::from_str::<serde_json::Value>(t).unwrap()),
+        Some(serde_json::json!({"code": "DAY_LOCAL_NOT_PUBLISHED",
+                                "detail": format!("base revision {base10} is published; no day-local derived revision is published on it, job {tenth} computes the day again")}))
+    );
+    // the 9th's pass, then nothing: the 10th's block is queued again and holds the later passes
+    assert_eq!(run_pass(&mut client, &d).await.as_deref(), Some(days[0]));
+    assert_eq!(claimable_passes(&client).await, "");
+    // the second attempt fails the same way: the day stands incomplete, set aside, its new base published
+    let claim = work::claim(&mut client, Kind::DayBlock, &b, "w2", HOUR).await.unwrap().unwrap();
+    assert_eq!(claim.job_id, tenth);
+    let base10b = base_only(&mut client, &claim, days[1]).await;
+    assert!(!work::fail(&mut client, &claim.token, &format!("day {}", days[1]), "day-local derived: core answered 503", "log").await.unwrap());
+    assert_eq!(client.query_one(&state(base10b), &[]).await.unwrap().get::<_, String>(0), "PUBLISHED");
+    for day in [days[2], days[3]] {
+        let claim = work::claim(&mut client, Kind::DayBlock, &b, "w1", HOUR).await.unwrap().unwrap();
+        assert_eq!(claim.sessions, [day]);
+        publish_day(&mut client, &claim, day).await;
+        work::finish(&mut client, &claim.token).await.unwrap();
+    }
     assert_eq!(
         cause(&client, days[1]).await,
-        ("FAILED".into(), format!("base revision {base10} superseded, no day-local revision was published on it; day-local derived: core answered 503"))
+        (
+            "FAILED".into(),
+            format!("base revision {base10b} published, its day-local revision not: the day stands incomplete; day-local derived: core answered 503")
+        )
     );
-    // the 9th, then the 11th past the 10th, whose own pass is never handed out; the 12th's is next
-    assert_eq!(run_pass(&mut client, &d).await.as_deref(), Some(days[0]));
+    // the later passes run past it (its own pass waits for a day-local revision)
     assert_eq!(claimable_passes(&client).await, "2025-12-11", "the 10th's pass waits for a day-local revision; the 11th's is free");
     assert_eq!(run_pass(&mut client, &d).await.as_deref(), Some(days[2]));
     assert_eq!(claimable_passes(&client).await, "2025-12-12");
-    // the digest names the day set aside, with the base it left
-    let s = watch::Settings { profile: PROFILE.into(), deadlines_from: None, volume_bytes: None, deadline_hour: 10, daily: None, archive: None, refcheck_from: None, backup_days: None, spend: None, recompute: None, refcheck_rerun_hours: None, phase: None };
-    let now = watch::now(&client).await.unwrap();
-    let digest = watch::digest(&mut client, &s, &now).await.unwrap();
-    let line = format!("Set aside: Wed Dec 10, 2025 · FAILED · base revision {base10} superseded, no day-local revision was published on it; day-local derived: core answered 503");
-    assert!(digest.lines().any(|l| l == line), "{digest}");
-
-    // queued again, it holds the later passes until it publishes whole; then they run in order
-    assert_eq!(work::retry_failed(&client).await.unwrap(), 1);
-    assert_eq!(claimable_passes(&client).await, "");
-    let claim = work::claim(&mut client, Kind::DayBlock, &b, "w2", HOUR).await.unwrap().unwrap();
-    publish_day(&mut client, &claim, days[1]).await;
-    work::finish(&mut client, &claim.token).await.unwrap();
-    let mut ran = Vec::new();
-    while let Some(day) = run_pass(&mut client, &d).await {
-        ran.push(day);
-    }
-    assert_eq!(ran, [days[1], days[2], days[3]]);
-    // the retry published the 10th afresh: a new base, its day-local revision on it
-    let published = count(&client, "SELECT count(*) FROM vyreon.day_revision WHERE represented_date = '2025-12-10' AND state = 'PUBLISHED' AND base_revision IS NULL").await;
-    assert_eq!(published, 1);
-    assert_ne!(base_of(&client, days[1]).await, base10);
-    scratch.drop().await;
-}
-
-/// Audit 2026-11-22 prebuild round 2 (core-r2.md) 1, by hand: a day block cancelled after it published
-/// its day's base and before the day-local revision leaves no base for the later passes to read either:
-/// the base is superseded, the notice names it and the session's cause states it.
-#[tokio::test]
-#[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
-async fn a_day_block_cancelled_after_its_base_leaves_no_base_to_read() {
-    let (scratch, mut client, b, _) = ready("r2_cancelled_base").await;
-    admit(&client, &b).await;
-    let day = "2025-12-10";
-    work::schedule(&mut client, Kind::DayBlock, PROFILE, &b, day, "2025-12-11", 2).await.unwrap();
-    let claim = work::claim(&mut client, Kind::DayBlock, &b, "w1", HOUR).await.unwrap().unwrap();
-    let (mut h, s, f) = parts(BASE);
-    h.represented_date = day.into();
-    let path = bundle(&unique("r2-cancelled-base"), &h, &s, &f);
-    let base = publish_for_lease(&mut client, &path, &claim.token).await.unwrap().revision_id;
-    std::fs::remove_file(&path).unwrap();
-    assert_eq!(work::cancel(&mut client, &[claim.job_id]).await.unwrap(), 1);
-    assert_eq!(count(&client, "SELECT count(*) FROM vyreon.day_revision WHERE state = 'PUBLISHED'").await, 0);
-    let said = notices(&client).await;
-    assert!(said.iter().any(|n| n.starts_with(&format!("Day block job {} cancelled on {day}; its base revision {base} was published", claim.job_id))), "{said:?}");
-    assert_eq!(
-        cause(&client, day).await,
-        ("NOT_SCHEDULED".into(), format!("its day job {} was cancelled; base revision {base} superseded, no day-local revision was published on it", claim.job_id))
-    );
     scratch.drop().await;
 }
 
@@ -2321,7 +2303,8 @@ async fn the_progress_channel_says_what_moved_every_half_hour() {
     let first = progress::tick(&mut client, PROFILE, &t0).await.unwrap().unwrap();
     assert_eq!(first.posts, 1);
     let post: String = client.query_one("SELECT message FROM core.notice WHERE channel = 'progress'", &[]).await.unwrap().get(0);
-    assert_eq!(events(&post), ["Started: Dec 10 – Dec 11, 2025 (2 days)", "Running now: 1 block (Dec 10 – Dec 11, 2025)"], "{post}");
+    // C-100: the day the window published, without the count on the morning's post (its first line states it)
+    assert_eq!(events(&post), ["Started: Dec 10 – Dec 11, 2025 (2 days)", "Published: 1 day (Dec 10, 2025)", "Running now: 1 block (Dec 10 – Dec 11, 2025)"], "{post}");
     assert!(!post.contains("day-7f2c") && !post.contains("job ") && !post.contains("New:"), "no pod, no job id, no day line: {post}");
     // the window is the progress channel's only: the owner's channel has nothing to send
     assert!(notice::unsent(&client, 10).await.unwrap().is_empty());
@@ -2336,7 +2319,7 @@ async fn the_progress_channel_says_what_moved_every_half_hour() {
     let t1 = later(&client, &t0, 30).await;
     assert_eq!(progress::tick(&mut client, PROFILE, &t1).await.unwrap().unwrap().posts, 1);
     let post: String = client.query_one("SELECT message FROM core.notice WHERE channel = 'progress' ORDER BY notice_id DESC LIMIT 1", &[]).await.unwrap().get(0);
-    assert_eq!(events(&post), ["Finished: Dec 10 – Dec 11, 2025 · 2 days kept", "Running now: nothing"], "{post}");
+    assert_eq!(events(&post), ["Finished: Dec 10 – Dec 11, 2025 · 2 days kept", "Published: 1 day (Dec 11, 2025) · 2 of 2 kept", "Running now: nothing"], "{post}");
     // nothing new: recorded, nothing posted (the morning's heartbeat aside, once a day)
     let t2 = later(&client, &t1, 30).await;
     let quiet = progress::tick(&mut client, PROFILE, &t2).await.unwrap().unwrap();
@@ -2626,7 +2609,9 @@ async fn a_failure_message_with_a_credential_is_never_kept() {
         .collect();
     assert!(kept.iter().any(|t| t.contains("(not kept: it carried a credential pattern, an unredacted api_key=)")), "{kept:?}");
     assert!(!kept.iter().any(|t| t.contains("OmRlYWRiZWVm")), "{kept:?}");
-    assert_eq!(count(&client, "SELECT count(*) FROM core.queue_control WHERE paused").await, 1, "the tape job out of attempts paused the queue");
+    // C-101: a tape job out of attempts pauses nothing; it stands FAILED and is logged
+    assert_eq!(count(&client, "SELECT count(*) FROM core.queue_control WHERE paused").await, 0, "a tape job out of attempts pauses nothing");
+    assert_eq!(count(&client, "SELECT count(*) FROM core.job WHERE kind = 'TAPE' AND state = 'FAILED'").await, 1);
     scratch.drop().await;
 }
 
@@ -2739,5 +2724,117 @@ async fn a_day_before_the_job_is_not_answered_as_already_published() {
     let r = publish_for_lease(&mut client, &path, &next.token).await;
     assert!(matches!(&r, Err(LeaseError::Refused(m)) if m.contains("expects 2025-12-11")), "{r:?}");
     std::fs::remove_file(&path).unwrap();
+    scratch.drop().await;
+}
+
+/// C-101 (owner, 2026-11-26: "the nightly should never get paused. that is a essential thing to keep going";
+/// 2026-11-27: "the system needs to eventually function without you"). Until now a tape job out of attempts and
+/// a bundle core refused each paused the whole queue until someone ran `queue resume`. Now each is contained to
+/// its job and day: tape jobs failing one after another pause nothing, are alerted (JOB_FAILED), and no longer
+/// hold the day blocks (a block's own fill captures the tapes core has no cache of); the nightly's work is
+/// still handed out beside them; a refused bundle leaves its day one more attempt, and the second refusal sets
+/// the day aside as any day out of attempts (C-094), the rest of the queue going on.
+#[tokio::test]
+#[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
+async fn nothing_pauses_the_queue_by_itself() {
+    let (scratch, mut client, b, _) = ready("no_pause").await;
+    admit(&client, &b).await;
+    let paused = "SELECT count(*) FROM core.queue_control WHERE paused";
+    work::schedule(&mut client, Kind::Tape, PROFILE, &b, "2025-12-10", "2025-12-12", 1).await.unwrap();
+    work::schedule(&mut client, Kind::DayBlock, PROFILE, &b, "2025-12-10", "2025-12-12", 1).await.unwrap();
+    // the nightly's work: the last session's tape and day (priority 1, C-051)
+    client.execute("UPDATE core.job SET priority = 1 WHERE first_session = '2025-12-12'", &[]).await.unwrap();
+    assert!(work::claim(&mut client, Kind::DayBlock, &b, "day-1", HOUR).await.unwrap().is_none(), "the day blocks wait for the queued tapes");
+    // two backfill tape jobs fail for the last time, one after the other (the backfill's are taken first by a
+    // worker that is not the daily one only when no daily job is claimable: fail each by its session)
+    let why = "replay_capture failed: the provider's listing of the session's tape is gone";
+    for session in ["2025-12-10", "2025-12-11"] {
+        loop {
+            let job: i64 = client.query_one("SELECT job_id FROM core.job WHERE kind = 'TAPE' AND first_session = $1::text::date", &[&session]).await.unwrap().get(0);
+            let state: String = client.query_one("SELECT state FROM core.job WHERE job_id = $1", &[&job]).await.unwrap().get(0);
+            if state == "FAILED" {
+                break;
+            }
+            // hold the other tapes back so this session's is the one claimed
+            client.execute("UPDATE core.job SET state = 'CANCELLED' WHERE kind = 'TAPE' AND state = 'QUEUED' AND job_id <> $1", &[&job]).await.unwrap();
+            let claim = work::claim(&mut client, Kind::Tape, &b, "tape-1", HOUR).await.unwrap().unwrap();
+            client.execute("UPDATE core.job SET state = 'QUEUED' WHERE kind = 'TAPE' AND state = 'CANCELLED'", &[]).await.unwrap();
+            assert_eq!(claim.job_id, job);
+            work::fail(&mut client, &claim.token, &format!("tape {session}"), why, "").await.unwrap();
+        }
+        assert_eq!(count(&client, paused).await, 0, "a tape job out of attempts pauses nothing ({session})");
+    }
+    let said: Vec<String> = client
+        .query("SELECT message FROM core.notice WHERE message LIKE 'Tape job for %' ORDER BY notice_id", &[])
+        .await
+        .unwrap()
+        .iter()
+        .map(|r| r.get(0))
+        .collect();
+    let job10: i64 = client.query_one("SELECT job_id FROM core.job WHERE kind = 'TAPE' AND first_session = '2025-12-10'", &[]).await.unwrap().get(0);
+    assert_eq!(said.len(), 2);
+    assert_eq!(
+        said[0],
+        format!("Tape job for 2025-12-10 failed for the last time (job {job10}): tape 2025-12-10: {why}. Nothing is paused: the day blocks capture that session's tapes themselves.")
+    );
+    // both are alerted, each once, and the queue is not a problem
+    let s = watch::Settings { profile: PROFILE.into(), deadlines_from: None, volume_bytes: None, deadline_hour: 10, daily: None, archive: None, refcheck_from: None, backup_days: None, spend: None, recompute: None, refcheck_rerun_hours: None, phase: None };
+    let now = watch::now(&client).await.unwrap();
+    let change = watch::check(&mut client, &s, &now).await.unwrap();
+    let failed: Vec<&String> = change.opened.iter().filter(|o| o.starts_with("Tape job for ")).collect();
+    assert_eq!(failed.len(), 2, "{:?}", change.opened);
+    assert!(failed[0].starts_with("Tape job for 2025-12-10 failed for the last time: "), "{failed:?}");
+    assert!(!change.opened.iter().any(|o| o.starts_with("Work queue paused")), "{:?}", change.opened);
+    // the nightly's tape job is still handed out while the failed ones stand
+    let nightly = work::claim_as(&mut client, Kind::Tape, &b, "tape-daily", HOUR, true).await.unwrap().unwrap();
+    assert_eq!(nightly.sessions, ["2025-12-12"]);
+    // the failed tapes hold no day block: the first two days are claimable, the third waits for its running tape
+    let day = work::claim(&mut client, Kind::DayBlock, &b, "day-1", HOUR).await.unwrap().unwrap();
+    assert_eq!(day.sessions, ["2025-12-10"]);
+    let next = work::claim(&mut client, Kind::DayBlock, &b, "day-2", HOUR).await.unwrap().unwrap();
+    assert_eq!(next.sessions, ["2025-12-11"]);
+    assert!(work::claim(&mut client, Kind::DayBlock, &b, "day-3", HOUR).await.unwrap().is_none(), "the nightly's day waits for its tape, which is running");
+
+    // a bundle core refuses: the first refusal leaves the day one more attempt
+    async fn refuse(client: &Client, token: String) -> bool {
+        let held = work::held(client, &token).await.unwrap();
+        work::bundle_refused(client, &held, "unreadable bundle: unexpected end of file").await.unwrap()
+    }
+    assert!(!refuse(&client, day.token.clone()).await, "not held at the first refusal");
+    assert!(!refuse(&client, day.token.clone()).await, "the same lease's second bundle is the same refusal");
+    assert_eq!(count(&client, "SELECT count(*) FROM core.bundle_refusal").await, 1);
+    let stop = "stop: 2025-12-10 not published: refused by vyreon-core: 422 Unprocessable Entity: unreadable bundle: unexpected end of file";
+    assert!(work::fail(&mut client, &day.token, "day 2025-12-10", stop, "").await.unwrap(), "queued once more");
+    assert_eq!(count(&client, paused).await, 0);
+    // the second attempt's bundle is refused too: the day is held and set aside, the queue goes on
+    let again = work::claim(&mut client, Kind::DayBlock, &b, "day-1", HOUR).await.unwrap().unwrap();
+    assert_eq!((again.job_id, again.sessions.clone()), (day.job_id, vec!["2025-12-10".to_owned()]));
+    assert!(refuse(&client, again.token.clone()).await, "held at the second refusal");
+    assert!(!work::fail(&mut client, &again.token, "day 2025-12-10", stop, "").await.unwrap(), "not queued again");
+    let state: String = client.query_one("SELECT state FROM core.job WHERE job_id = $1", &[&day.job_id]).await.unwrap().get(0);
+    assert_eq!(state, "FAILED");
+    assert_eq!(count(&client, paused).await, 0, "a refused bundle pauses nothing");
+    let log: Vec<String> = client
+        .query("SELECT message FROM core.notice WHERE message LIKE 'Bundle of %' ORDER BY notice_id", &[])
+        .await
+        .unwrap()
+        .iter()
+        .map(|r| r.get(0))
+        .collect();
+    assert_eq!(
+        log,
+        [
+            format!("Bundle of 2025-12-10 refused by core (job {}, day-1): unreadable bundle: unexpected end of file; the day is tried once more. Nothing is paused.", day.job_id),
+            format!(
+                "Bundle of 2025-12-10 refused by core (job {}, day-1): unreadable bundle: unexpected end of file; refused again: nothing more is tried on that day until a new build or `vyreon-core queue retry-failed`. Nothing is paused.",
+                day.job_id
+            ),
+        ]
+    );
+    let now = watch::now(&client).await.unwrap();
+    let change = watch::check(&mut client, &s, &now).await.unwrap();
+    assert!(change.opened.iter().any(|o| o.starts_with("Day 2025-12-10 failed for the last time: ")), "{:?}", change.opened);
+    // the other day's block is still running under its lease, untouched
+    assert_eq!(count(&client, "SELECT count(*) FROM core.lease WHERE ended_at IS NULL AND worker = 'day-2'").await, 1);
     scratch.drop().await;
 }

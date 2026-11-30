@@ -735,25 +735,35 @@ def events_one(d: str, obj: str, body: dict, filings: list[dict]) -> list[dict]:
         out.append({"date": d, "company": obj, "seen": seen, "item": kind, "verdict": verdict, **kw})
 
     eights = [f for f in filings if f["form"] == "8-K"]
-    by_time = {f["accepted"].replace(microsecond=0): f for f in eights}
-    # New York wall clock written as UTC: the reading the README's ZONE rule refuses
-    by_ny_clock = {f["accepted"].astimezone(NY).replace(tzinfo=timezone.utc, microsecond=0): f for f in eights}
 
-    def judge_8k(kind: str, value: str) -> None:
-        t = _instant(value).replace(microsecond=0)
-        if t > tc:
-            row(kind, "LOOKAHEAD", ours=value, reason="accepted after T's close")
-        elif t in by_time:
-            f = by_time[t]
-            row(kind, "MATCH", ours=value, accn=f["accn"], items=f["items"], item_2_02="2.02" in f["items"].split(","))
-        elif t in by_ny_clock:
-            f = by_ny_clock[t]
-            row(kind, "FAIL", ours=value, reason="ZONE: equals the New York clock of an 8-K's acceptance",
-                accn=f["accn"], edgar=_iso(f["accepted"]))
-        else:
-            near = min(eights, key=lambda f: abs((f["accepted"] - t).total_seconds()), default=None)
-            row(kind, "FAIL", ours=value, reason="no original 8-K of the filer accepted at that second",
-                nearest=near and {"accn": near["accn"], "accepted": _iso(near["accepted"]), "items": near["items"]})
+    def judge_form(form: str):
+        """Judges an instant against EDGAR's original filings of `form` (engine D-573: a foreign private issuer's
+        release anchor is a 6-K, 17 CFR 240.13a-16; a 6-K has no item numbers, so no item is reported for it)."""
+        pool = [f for f in filings if f["form"] == form]
+        by_time = {f["accepted"].replace(microsecond=0): f for f in pool}
+        # New York wall clock written as UTC: the reading the README's ZONE rule refuses
+        by_ny_clock = {f["accepted"].astimezone(NY).replace(tzinfo=timezone.utc, microsecond=0): f for f in pool}
+
+        def judge(kind: str, value: str) -> None:
+            t = _instant(value).replace(microsecond=0)
+            if t > tc:
+                row(kind, "LOOKAHEAD", ours=value, reason="accepted after T's close")
+            elif t in by_time:
+                f = by_time[t]
+                extra = {"items": f["items"], "item_2_02": "2.02" in f["items"].split(",")} if form == "8-K" else {}
+                row(kind, "MATCH", ours=value, accn=f["accn"], **extra)
+            elif t in by_ny_clock:
+                f = by_ny_clock[t]
+                row(kind, "FAIL", ours=value, reason=f"ZONE: equals the New York clock of a {form}'s acceptance",
+                    accn=f["accn"], edgar=_iso(f["accepted"]))
+            else:
+                near = min(pool, key=lambda f: abs((f["accepted"] - t).total_seconds()), default=None)
+                row(kind, "FAIL", ours=value, reason=f"no original {form} of the filer accepted at that second",
+                    nearest=near and {"accn": near["accn"], "accepted": _iso(near["accepted"]), "items": near["items"]})
+        return judge
+
+    judge_8k = judge_form("8-K")
+    judge_6k = judge_form("6-K")
 
     c = cs.get("sec_filing.earnings_release_8k_at")
     if c is None or c["support"]["state"] != "SUPPORTED" or not c.get("value"):
@@ -780,6 +790,17 @@ def events_one(d: str, obj: str, body: dict, filings: list[dict]) -> list[dict]:
                     accn=f["accn"], edgar=_iso(f["accepted"]), items=f["items"],
                     near_window_start=(ny - start).days <= 3)
 
+    # engine D-573 (plan line 4.6.6): a 20-F filer's anchor, the latest 6-K the provider flags, and its history: each
+    # instant MATCHES when an original 6-K of the filer was accepted at that second (no item says it is a release)
+    c6 = cs.get("sec_filing.earnings_release_6k_at")
+    if c6 is not None:
+        if c6["support"]["state"] != "SUPPORTED" or not c6.get("value"):
+            row("earnings_release_6k_at", "NOT_COMPARABLE", reason=f"{c6['support']['state']} {c6['support'].get('reason_code')}")
+        else:
+            judge_6k("earnings_release_6k_at", c6["value"])
+        h6 = body.get("arrays", {}).get("sec_filing.earnings_release_6k_at.history")
+        for v in (h6 or {}).get("cells", []) if (h6 or {}).get("state") == "SUPPORTED" else []:
+            judge_6k("earnings_release_6k_at.history", v)
     keys = ("report_type", "period_end", "filing_date", "accepted_at")
     pc = {k: cs.get(f"sec_filing.{k}") for k in keys}
     if any(x is None or x["support"]["state"] != "SUPPORTED" for x in pc.values()):

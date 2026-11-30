@@ -88,6 +88,22 @@ pub async fn count_uncounted(c: &mut impl GenericClient, profile: &str, now: &st
             )
             .await
             .map_err(db)?;
+            // C-117 (plan line 5.13): each tape day's bins present and capture ratio, in the same batch
+            tx.execute(crate::departure::TAPE_BINS_INSERT, &[&batch]).await.map_err(db)?;
+            // C-112 (plan line 5.2): the recorded observations beside the withholdings, in the same batch
+            tx.execute(
+                &format!(
+                    "INSERT INTO core.observation_tally (revision_id, measurement_id, grain, state, reason, n, objects)
+                     WITH m AS (SELECT m.revision_id, m.measurement_id, m.object_id, m.represented_date, m.body AS b
+                                FROM vyreon.measurement m WHERE m.revision_id = ANY($1)),
+                          r AS ({})
+                     SELECT revision_id, measurement_id, grain, state, reason, count(*)::int, array_agg(DISTINCT object_id ORDER BY object_id) FROM r GROUP BY 1, 2, 3, 4, 5",
+                    crate::census::observed("m")
+                ),
+                &[&batch],
+            )
+            .await
+            .map_err(db)?;
             tx.execute("INSERT INTO core.withheld_counted (revision_id) SELECT unnest($1::bigint[])", &[&batch]).await.map_err(db)?;
         }
         tx.commit().await.map_err(db)?;
@@ -268,12 +284,12 @@ pub struct Run {
     pub longest: Option<String>,
     /// The provider's rate refusals in the last 24 hours.
     pub refusals: i64,
-    /// (measurement, reason, assets a day): the largest withholdings of the last 24 hours' days that are not the
-    /// engine's own faults and not for history.
+    /// (measurement, commonest reason, readings a day): C-110, the scorecard's readings that count against coverage
+    /// in the revisions published in the last 24 hours, the three largest (by sensor and layer), a day.
     pub withheld: Vec<(String, String, i64)>,
 }
 
-/// The digest's run lines (C-097), at most four.
+/// The digest's run lines (C-097), at most three; `run_block` adds the coverage line (C-103).
 pub fn run_lines(r: &Run) -> Vec<String> {
     if r.published == 0 {
         return vec!["Last 24 h: no day published".to_owned()];
@@ -299,7 +315,6 @@ pub fn run_lines(r: &Run) -> Vec<String> {
 
 /// The run at `now`, read from what is stored.
 pub async fn run(c: &impl GenericClient, profile: &str, now: &str) -> Result<Run, String> {
-    let engine: Vec<&str> = crate::watch::ENGINE_REASONS.to_vec();
     let r = c
         .query_one(
             &format!(
@@ -321,32 +336,35 @@ pub async fn run(c: &impl GenericClient, profile: &str, now: &str) -> Result<Run
         )
         .await
         .map_err(db)?;
-    let withheld = c
-        .query(
-            "WITH day AS (SELECT COALESCE(d.base_revision, d.revision_id) AS base, d.revision_id FROM vyreon.day_revision d
-                          WHERE d.profile_id = $2 AND d.state = 'PUBLISHED' AND (d.base_revision IS NULL OR d.day_local)
-                            AND d.published_at > $1::text::timestamptz - interval '24 hours' AND d.published_at <= $1::text::timestamptz),
-                  a AS (SELECT day.base, w.measurement_id, w.reason, count(DISTINCT o) AS assets
-                        FROM day JOIN core.withheld_tally w USING (revision_id), unnest(w.objects) o
-                        WHERE w.reason <> ALL($3::text[]) AND w.reason NOT LIKE '%INSUFFICIENT%' AND w.reason NOT LIKE '%HISTORY%' AND w.reason <> 'DEPENDENCY_WITHHELD'
-                        GROUP BY 1, 2, 3)
-             SELECT measurement_id, reason, round(sum(assets)::numeric / (SELECT count(DISTINCT base) FROM day))::bigint
-             FROM a GROUP BY 1, 2 ORDER BY 3 DESC, 1, 2 LIMIT 3",
-            &[&now, &profile, &engine],
-        )
-        .await
-        .map_err(db)?;
+    // C-110 (plan line 5.11): the largest withholdings are the scorecard's count (every layer, the census's classes of
+    // plan line 6.0) over the revisions published in the 24 hours: the readings that count against coverage, by
+    // sensor, a day, with the commonest reason. It replaces a filter that dropped every reason containing INSUFFICIENT
+    // or HISTORY, and DEPENDENCY_WITHHELD, whatever their class.
+    let since: String = c.query_one("SELECT ($1::text::timestamptz - interval '24 hours')::text", &[&now]).await.map_err(db)?.get(0);
+    let card = crate::coverage::classify(
+        &crate::coverage::project(c, profile, crate::coverage::Revisions::Published { range: None, build: None, now: Some(now), since: Some(&since) }).await?,
+    );
+    let mut lost: Vec<(String, String, i64)> = card
+        .sensors
+        .iter()
+        .filter(|s| s.complete < s.readings && card.sessions > 0)
+        .map(|s| (s.measurement_id.clone(), s.reason.clone().unwrap_or_default(), ((s.readings - s.complete) as f64 / card.sessions as f64).round() as i64))
+        .collect();
+    lost.sort_by(|a, b| b.2.cmp(&a.2).then_with(|| a.0.cmp(&b.0)).then_with(|| a.1.cmp(&b.1)));
+    lost.truncate(3);
+    let withheld = lost;
     Ok(Run {
         published: r.get(0),
         download: r.get(1),
         compute: r.get(2),
         longest: r.get(3),
         refusals: r.get(4),
-        withheld: withheld.iter().map(|w| (w.get(0), w.get(1), w.get(2))).collect(),
+        withheld,
     })
 }
 
 /// `run` and `run_lines` under a savepoint of their own: a failure is logged and says nothing (the digest goes on).
+/// C-103: then the coverage line (`coverage::digest_block`), under a savepoint of its own the same way.
 pub async fn run_block(c: &mut impl GenericClient, profile: &str, now: &str) -> Vec<String> {
     let read = match c.transaction().await {
         Ok(tx) => {
@@ -356,13 +374,18 @@ pub async fn run_block(c: &mut impl GenericClient, profile: &str, now: &str) -> 
         }
         Err(e) => Err(db(e)),
     };
-    match read {
+    let mut lines = match read {
         Ok(r) => run_lines(&r),
         Err(e) => {
             eprintln!("vyreon-core: the digest's run lines were not read (the digest goes on without them): {e}");
             Vec::new()
         }
-    }
+    };
+    // C-103: coverage by complete readings, over every published session counted so far, read on its own
+    lines.extend(crate::coverage::digest_block(c, profile, now).await);
+    // C-117 (plan line 5.13): the newest tape session's bins present of scheduled and capture ratio
+    lines.extend(crate::departure::bins_block(c, profile).await);
+    lines
 }
 
 /// One line of the timings table: what, how many days, the median and the 90th percentile in seconds.

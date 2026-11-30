@@ -62,6 +62,25 @@
 //!                                                     queues only what is missing
 //!   vyreon-core faults <profile> <first> <last> [<build>]   C-096: what the published days withhold, by measurement,
 //!                                                     grain (slot, role, coordinate, cell, array) and stated reason (tab-separated)
+//!   vyreon-core history-census <bodies> <store-first>   C-106: BEFORE_DATA_BEGINS or ABSENT for each history reading
+//!                                     with nothing eligible in a day's derived bodies (engine D-572, H12), JSON lines
+//!   vyreon-core canary <profile> <build> <good-build> [--run | --sql | --from <b.json> <g.json>] <day>...
+//!                                                     C-111 (plan 5.7): the named days of a build against the last good
+//!                                                     build: the census's scorecard by day and by sensor, engine faults,
+//!                                                     the reference check, memory peak, download and compute time and the
+//!                                                     node-hour cost (VYREON_CORE_NODE_HOUR_USD); read-only unless --run,
+//!                                                     which queues the days as one-day blocks first
+//!   vyreon-core scorecard --from <projection.json>    C-110: the same from a projection read elsewhere (psql)
+//!   vyreon-core scorecard <profile> [<first> <last>] [<build>]   C-103, C-110: coverage by complete readings (a reading is
+//!                                                     one measurement of one object on one session), per measurement and
+//!                                                     layer over the published base, day-local and history revisions, each
+//!                                                     reading classed by plan line 6.0's census (PUBLISHED, ABSENT,
+//!                                                     UNDEFINED ON THE DAY, ENGINE FAULT in the count; NOT APPLICABLE and
+//!                                                     BEFORE DATA BEGINS outside it; the conditional and private columns
+//!                                                     beside): its sessions, objects, readings, the complete share, each
+//!                                                     class's readings, the objects under the 95% gate, the worst three
+//!                                                     objects and the commonest reason; the worst first, tab-separated.
+//!                                                     Reads the counts, never a body
 //!   vyreon-core steps <job>                           C-096: a job's steps, lease by lease, with how long each lasted
 //!   vyreon-core timings <profile> [<build>]           C-097: the published days' timings from their stored reports: the
 //!                                                     download, the compute, a worker's first day against its later
@@ -105,6 +124,13 @@
 //!   vyreon-core evidence list [<job>]                 the failure evidence workers left (C-049), newest first
 //!   vyreon-core evidence show <job> [--attempt N]     one attempt's evidence in full (the latest by default):
 //!                                                     its stop message, the input plan's refusals and its log excerpt
+//!   vyreon-core refcheck sample <profile> <first> <last> [--seed N] [--preview]
+//!                                                     C-119 (plan 5.4): the reference check's sample after the base build:
+//!                                                     60 sessions drawn across months with the seed plus every day the
+//!                                                     engine's DLM-UNUSUALNESS flags; recorded, the profile's plan becomes
+//!                                                     `sample` (nightly and canary days are always checked)
+//!   vyreon-core refcheck plan <profile> all|sample    C-119: which published days the watch expects checked: every one
+//!                                                     (C-073), or the sample, the nightly days and the canary's
 //!   vyreon-core refcheck list [<first> [<last>]]    the reference checks (C-054) of the sessions, newest first: each
 //!                                                     day's outcome, counts and cost; "superseded" when the day has been
 //!                                                     published again since
@@ -361,7 +387,137 @@ async fn faults(profile: &str, first: &str, last: &str, engine_build: Option<&st
         let class = if l.engine { "ENGINE" } else { "STATED" };
         println!("{class}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}", l.measurement_id, l.grain, l.reason, l.count, l.assets, l.days, l.first, l.last, l.examples.join(","));
     }
+    // C-112 (plan line 5.2): the recorded observations beside the withheld tally (every build's revisions of the range)
+    let (uncounted, observed) = core_db::census::observed_tally(&client, profile, first, last).await?;
+    println!("# recorded observations (what a check measured, served EXPORT_OBSERVATION; outside coverage){}", if uncounted > 0 { format!(", {uncounted} revisions not counted yet") } else { String::new() });
+    println!("measurement\tgrain\tstate\treason\tcount\tassets\tdays");
+    for o in observed {
+        println!("{}\t{}\t{}\t{}\t{}\t{}\t{}", o.measurement_id, o.grain, o.state, if o.reason.is_empty() { "-" } else { &o.reason }, o.count, o.assets, o.days);
+    }
     Ok(())
+}
+
+/// C-106 (engine D-572, plan line 4.7.2; H12): the census class of every history reading with nothing eligible in
+/// a day's derived bodies (a replay's output directory or a JSONL of bodies), BEFORE_DATA_BEGINS or ABSENT, one
+/// JSON line each (`owner`, `object`, `role`, `class`, `members`). Reads the calendar, the ticker spans and the
+/// option listings; writes nothing.
+async fn history_census(bodies: &str, store_first: &str) -> Result<(), String> {
+    let starts = core_db::history_census::starts(&connect().await?, store_first).await?;
+    for body in core_db::history_census::read_bodies(std::path::Path::new(bodies))? {
+        for r in core_db::history_census::classes(&body, &starts)? {
+            println!("{}", r.line());
+        }
+    }
+    Ok(())
+}
+
+/// C-111 (plan line 5.7): the canary. Without a flag it reports the named days of `build` against the last good build
+/// `good` (read-only); `--run` first queues the days as one-day blocks of `build` (and reports what stands now);
+/// `--sql` prints the two read statements for psql instead; `--from <build.json> <good.json>` reports from their
+/// answers. The worker's list price VYREON_CORE_NODE_HOUR_USD prices the days, when set.
+async fn canary(profile: &str, build: &str, good: &str, rest: &[&str]) -> Result<(), String> {
+    let (mut run, mut sql, mut from, mut days) = (false, false, None, Vec::new());
+    let mut it = rest.iter();
+    while let Some(a) = it.next() {
+        match *a {
+            "--run" => run = true,
+            "--sql" => sql = true,
+            "--from" => from = Some((it.next().ok_or("--from needs two files")?.to_string(), it.next().ok_or("--from needs two files")?.to_string())),
+            d if core_contract::is_date(d) => days.push(d.to_owned()),
+            other => return Err(format!("{other} is neither a day (YYYY-MM-DD) nor --run, --sql or --from <build.json> <good.json>")),
+        }
+    }
+    if days.is_empty() {
+        return Err("name the canary's days".into());
+    }
+    days.sort();
+    days.dedup();
+    let price = usd_setting("VYREON_CORE_NODE_HOUR_USD")?.filter(|p| *p > 0.0);
+    if sql {
+        print!("{}", core_db::canary::psql(profile, build, &days)?);
+        print!("{}", core_db::canary::psql(profile, good, &days)?);
+        return Ok(());
+    }
+    let (b, g) = match from {
+        Some((fb, fg)) => {
+            let read = |f: &str| std::fs::read_to_string(f).map_err(|e| format!("{f}: {e}"));
+            (core_db::canary::parse(build, &read(&fb)?)?, core_db::canary::parse(good, &read(&fg)?)?)
+        }
+        None => {
+            let mut client = connect().await?;
+            if run {
+                let n = core_db::canary::run(&mut client, profile, build, &days).await?;
+                println!("queued {n} one-day blocks of {build}; the report below is what stands now");
+            }
+            core_db::canary::read_both(&client, profile, build, good, &days).await?
+        }
+    };
+    for line in core_db::canary::report(profile, &b, &g, &days, price) {
+        println!("{line}");
+    }
+    Ok(())
+}
+
+/// C-110: the scorecard of a projection read elsewhere (`coverage::PROJECTION`'s answer, as psql prints it).
+fn scorecard_from(file: &str) -> Result<(), String> {
+    let text = std::fs::read_to_string(file).map_err(|e| format!("{file}: {e}"))?;
+    let p: core_db::coverage::Projection = serde_json::from_str(text.trim()).map_err(|e| format!("{file}: {e}"))?;
+    print_card(&core_db::coverage::classify(&p), None, None);
+    Ok(())
+}
+
+/// C-119 (plan line 5.4): the full build's reference-check sample: `refcheck::SAMPLE_RANDOM` published sessions of
+/// `first..=last` drawn across months with the seed (`--seed N`, else the time's seconds, printed), plus every day the
+/// engine's DLM-UNUSUALNESS flags; `--preview` prints them and records nothing, else they are recorded and the profile's
+/// plan becomes `sample` (the watch's re-runs then check those days, every nightly day and the canary's).
+async fn refcheck_sample(profile: &str, first: &str, last: &str, flags: &[&str]) -> Result<(), String> {
+    let (mut preview, mut seed) = (false, None);
+    let mut it = flags.iter();
+    while let Some(f) = it.next() {
+        match *f {
+            "--preview" => preview = true,
+            "--seed" => seed = Some(it.next().and_then(|s| s.parse::<i64>().ok()).ok_or("--seed needs a whole number")?),
+            other => return Err(format!("{other} is neither --preview nor --seed N")),
+        }
+    }
+    let seed = seed.unwrap_or_else(|| std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0));
+    let mut client = connect().await?;
+    let (days, unusual) = core_db::refcheck::sample_inputs(&client, profile, first, last).await?;
+    let random = core_db::refcheck::choose(&days, core_db::refcheck::SAMPLE_RANDOM, seed);
+    println!("seed {seed}: {} of {} published sessions drawn across months; {} unusual days", random.len(), days.len(), unusual.len());
+    for d in &random {
+        println!("random\t{d}");
+    }
+    for d in &unusual {
+        println!("unusual\t{d}");
+    }
+    if !preview {
+        let n = core_db::refcheck::record_sample(&mut client, profile, &random, &unusual, seed).await?;
+        println!("recorded {n}; the profile's reference-check plan is now the sample");
+    }
+    Ok(())
+}
+
+/// C-103: coverage by complete readings, per measurement, the worst first.
+async fn scorecard(profile: &str, range: Option<(&str, &str)>, engine_build: Option<&str>) -> Result<(), String> {
+    let client = connect().await?;
+    let card = core_db::coverage::scorecard(&client, profile, range, engine_build).await?;
+    print_card(&card, range, engine_build);
+    Ok(())
+}
+
+fn print_card(card: &core_db::coverage::Scorecard, range: Option<(&str, &str)>, engine_build: Option<&str>) {
+    println!("{}", core_db::coverage::header(card, range, engine_build));
+    println!("{}", core_db::coverage::COLUMNS);
+    for s in &card.sensors {
+        println!("{}", core_db::coverage::sensor_line(s));
+    }
+    if !card.private.is_empty() {
+        println!("{}", core_db::coverage::PRIVATE_HEADING);
+        for s in &card.private {
+            println!("{}", core_db::coverage::sensor_line(s));
+        }
+    }
 }
 
 /// C-097: the published days' timings from their stored reports.
@@ -1465,6 +1621,13 @@ async fn main() -> ExitCode {
         ["tape", "recapture", profile, engine_build, first, last] => tape_recapture(profile, engine_build, Some((first, last))).await,
         ["faults", profile, first, last] => faults(profile, first, last, None).await,
         ["faults", profile, first, last, engine_build] => faults(profile, first, last, Some(engine_build)).await,
+        ["history-census", bodies, store_first] => history_census(bodies, store_first).await,
+        ["canary", profile, engine_build, good, ref rest @ ..] => canary(profile, engine_build, good, rest).await,
+        ["scorecard", "--from", file] => scorecard_from(file),
+        ["scorecard", profile] => scorecard(profile, None, None).await,
+        ["scorecard", profile, engine_build] => scorecard(profile, None, Some(engine_build)).await,
+        ["scorecard", profile, first, last] => scorecard(profile, Some((first, last)), None).await,
+        ["scorecard", profile, first, last, engine_build] => scorecard(profile, Some((first, last)), Some(engine_build)).await,
         ["steps", job] => steps(job).await,
         ["timings", profile] => timings(profile, None).await,
         ["timings", profile, engine_build] => timings(profile, Some(engine_build)).await,
@@ -1486,6 +1649,11 @@ async fn main() -> ExitCode {
         ["evidence", "list", job] => evidence_list(Some(job)).await,
         ["evidence", "show", job] => evidence_show(job, None).await,
         ["evidence", "show", job, "--attempt", attempt] => evidence_show(job, Some(attempt)).await,
+        ["refcheck", "sample", profile, first, last, ref flags @ ..] => refcheck_sample(profile, first, last, flags).await,
+        ["refcheck", "plan", profile, mode] => match connect().await {
+            Ok(client) => core_db::refcheck::set_plan(&client, profile, mode).await.map(|()| println!("{profile}: the reference-check plan is {mode}")),
+            Err(e) => Err(e),
+        },
         ["refcheck", "list"] => refcheck_list(None, None).await,
         ["refcheck", "list", from] => refcheck_list(Some(from), None).await,
         ["refcheck", "list", from, to] => refcheck_list(Some(from), Some(to)).await,

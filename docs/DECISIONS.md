@@ -44,6 +44,7 @@ of a day's derive inputs, a day on 4 vCPU) is measured on the cluster's first bl
 path that will actually run, leaving the droplet to its daily capture.
 
 ## C-007 vyreon-core is written in Rust (2026-11-10; ARCHITECTURE D9)
+*Status (2026-11-29): superseded in part by C-012 (plan line 5.12, from `checks/decision-audit/remaining-2026-11-28.md` 3.3 (c) row 11, PROVEN texts).*
 It reuses the engine's crates (sensor registry, coordinates, store logic) as pinned git dependencies
 and the engine API's stack (axum, tokio-postgres), so the store's types and checks are shared, not
 re-implemented. Rust is the default; Python only where necessary (owner, 2026-11-10).
@@ -54,6 +55,7 @@ bar: daily bars alone go from ~48.6k requests per cold block to ~64. It changes 
 binding `INTRINIO-CI-DAILY-BAR-1@1`; values must be identical, checked on the golden days.
 
 ## C-009 The reader API follows telemetry-backend's shape (owner, 2026-11-10)
+*Status (2026-11-29): the "report context" route (a session with the previous one) is DECIDED, NOT BUILT: not among the routes (`core-api/src/reader.rs`) (plan line 5.12; the audit's row (d) 1, PROVEN).*
 Core stores the final measurements with their provenance and serves them to vyreon-reporter (and
 later vyreon-web) by API. The prototype `/home/diggz/telemetry-backend` (Financial Telemetry V1) is a
 guide to the shape, not a 1:1 template: it stores far less (24 assets x 15 scalars a day; core keeps
@@ -82,6 +84,7 @@ only the database. Rejected: staging those inputs in Spaces until the ordered pa
 second, unreliable hand-off). Recomputing one of these families later re-downloads the day.
 
 ## C-012 Core is generic; engine code runs only from the engine's image (owner, 2026-11-10)
+*Status (2026-11-29): its ownership note superseded by C-019 (plan line 5.12, from `checks/decision-audit/remaining-2026-11-28.md` 3.3 (c) row 11, PROVEN texts).*
 Workers, the publisher (stage, verify, publish, readback) and the ordered pass are the same engine
 image at the same build. Core holds no engine code, so it is not rebuilt per engine version and
 cannot drift from the workers; a rebuild attempt with a new engine is a new image. The publisher and
@@ -94,6 +97,7 @@ Amended (owner, 2026-11-17 and 11-21): backups start as soon as the test block i
 acceptance; how, in C-067.
 
 ## C-014 Robustness built in from the start (owner, 2026-11-10)
+*Status (2026-11-29): (b) is PARTLY BUILT: core checks only that the admission evidence is a non-empty JSON object (`core-db/src/build.rs`); the golden days and the block-start test are the operator's word until the canary job reads them (C-111 gives the report; admission does not read it) (plan line 5.12; the audit's row (d) 3, PROVEN).*
 (a) Measurement tables partitioned by month (PostgreSQL declarative partitioning). (b) A build is
 admitted to the queue only after its golden days and block-start test pass on the cluster. (c) A
 missing input withholds the assets it touches, not the day (engine E11). (d) One declared list of
@@ -103,6 +107,7 @@ high-availability database, a message queue, several regions, several core servi
 intermediates.
 
 ## C-015 Derived sensors split between the worker and the ordered pass (owner, 2026-11-10)
+*Status (2026-11-29): the split of the derived sensors superseded by C-031 (the day-local and history layers) (plan line 5.12, from `checks/decision-audit/remaining-2026-11-28.md` 3.3 (c) row 11, PROVEN texts).*
 The 18 day-local derived sensors are computed by the worker and published with the base layer in one
 all-or-nothing step; the 12 history sensors are published by the ordered pass, which reads only the
 database (ARCHITECTURE §2.1; engine E10). Measurement ids do not change. No value may change; the
@@ -120,6 +125,7 @@ Each asset has a permanent key; core maps it to the Intrinio security id and the
 Tickers are reused (FB, META), so history is never keyed by ticker. The 64's keys are today's tickers.
 
 ## C-018 A rebuild attempt is a new database (owner, 2026-11-10)
+*Status (2026-11-29): DECIDED, NOT BUILT: no accept or switch exists; a PUBLISHED revision is served at once (`core-api/src/reader.rs`, the sessions and history routes). Rebuilds in place are C-062's retirements and C-074's republishes (a supersession, HYPOTHESIS) (plan line 5.12, from `checks/decision-audit/remaining-2026-11-28.md` 3.3 (c) row 11, PROVEN texts), row (d) 2.*
 An attempt fills a fresh database beside the current one; readers switch when the owner accepts it.
 Tape caches are copied. There is no database yet: the first attempt is simply the first one.
 
@@ -465,6 +471,7 @@ this because its disk held 131 chains, all after the listing.
 - Tested on ETHA's real captures of 2025-04-09 to 04-14 (fixture `etha-first-chain`).
 
 ## C-035 A day that fails for the last time is set aside; the build goes on (2026-11-12)
+*Status (2026-11-29): its pause on failed days superseded by C-094 (nothing pauses the queue by itself; C-101) (plan line 5.12, from `checks/decision-audit/remaining-2026-11-28.md` 3.3 (c) row 11, PROVEN texts).*
 
 A day block out of attempts used to stay FAILED whole and pause the queue, so one bad date stopped
 every node. Now the job keeps only the day it stopped on (FAILED, with its leases and logs), the
@@ -1636,6 +1643,7 @@ Migration 0028; `crates/core-db/src/tape.rs`, `refcheck.rs`.
   and PASS 1768, the two builds at their recorded admission times), and the round-cc steps of
   `a_sample_check_keeps_the_verdict_only_beside_an_equal_cache_and_a_difference_is_a_problem`.
 ## C-059 The tape caches stored before the verdicts are verified by a sample of their sessions, downloaded again and recomputed; a verdict is kept beside a stored cache only when the recomputation equals it (owner decision, 2026-11-20; engine D-370 amended 2026-11-20)
+*Status (2026-11-29): its round-cc 6 superseded by C-058's amendment (plan line 5.12, from `checks/decision-audit/remaining-2026-11-28.md` 3.3 (c) row 11, PROVEN texts).*
 The caches stored before C-058 never get a verdict: their raw tapes are gone. The owner: verify a
 sample instead, about twenty sessions spread over the tape history, each downloaded again and
 recomputed with the current build. Tape jobs keep their default: they never recapture a cache core
@@ -1735,6 +1743,7 @@ mechanism the smallest the queue allows.* Migration 0029; `crates/core-db/src/ta
     method version's cache superseding the checked one), `tape::tests`.
 
 ## C-060 Phase 1 starts where today's values are final: 2024-07-09..2026-11-20, a warm-up chain of 596 sessions (owner, 2026-11-21)
+*Status (2026-11-29): the weekly flag baseline as "a fixed window of 252 sessions" is DECIDED, NOT BUILT: the engine still uses every earlier calibrated week (`vyreon-engine-worker/crates/vyreon-api/src/main.rs`) and no engine decision records it (plan line 5.12; the audit's row (d) 4, PROVEN).*
 *Standard:* the warm-up period of history-dependent calculations: TA-Lib gives every function a
 lookback (bars before its first valid output) and an unstable period for those that carry memory,
 whose outputs depend on where the data starts and are discarded. Product intent: Reporter's window is
@@ -1938,6 +1947,7 @@ gap the triage found in C-061 (finding 5). Migrations 0032–0034.
   computed a body.
 
 ## C-063 Queue fixes from the prebuild audit of C-061 and C-062 (2026-11-22)
+*Status (2026-11-29): the take-down of a base without its day-local revision (C-063 amended, C-064 1) is SUPERSEDED by C-109 on `core-s16`.*
 Audit 2026-11-22 prebuild (`changes-core.md`), its triage and the triage's own findings; migrations
 0035–0038. Every verified finding is fixed (C-041); #3, #5, #14, #15, #17 and #19 (the flag gate) were
 fixed on main, #4 and #16 are by decision, #20 is not real.
@@ -2009,6 +2019,7 @@ fixed on main, #4 and #16 are by decision, #20 is not real.
   withdraw` takes the publish lock.
 
 ## C-064 Prebuild audit round 2 of C-061 to C-063: a missing day is missing everywhere (2026-11-22)
+*Status (2026-11-29): its first item (a base left without its day-local revision is superseded) is SUPERSEDED by C-109 (plan line 5.8, owner decision 2.10c) on `core-s16`: the base stays published and the day is marked incomplete; built, not released.*
 Audit 2026-11-22 prebuild round 2 (`round2/core-r2.md`, bf808f3...4e784e1), 11 findings, each
 re-verified against the code before it was fixed (no separate triage this round); all 11 are real and
 fixed. Migrations 0039–0041.
@@ -2121,6 +2132,7 @@ fixed. Migrations 0039–0041.
   live when it comes back), `a_pause_during_a_claim_hands_out_no_lease_after_it`.
 
 ## C-065 The watch takes over the operator's health checks; the claim no longer loses its race; a progress channel (owner, 2026-11-22; MILESTONES "Before the full build" items 1 and 3)
+*Status (2026-11-29): "spend: not in core" superseded by C-078 (plan line 5.12, from `checks/decision-audit/remaining-2026-11-28.md` 3.3 (c) row 11, PROVEN texts).*
 The test block's tapes needed an operator watching `deploy/k8s/ops/health.sh`. Three of its checks
 move into core; the fourth (spend) cannot. Migration 0042.
 - **The claim race (item 1).** With 24 tape pods claiming at once about half got "no job to claim"
@@ -2288,6 +2300,7 @@ move into core; the fourth (spend) cannot. Migration 0042.
     `progress::tests::a_line_longer_than_a_post_is_cut_and_counted`, `vyreon-core` `tests::a_setting_that_cannot_be_read_is_named_never_printed`.
 
 ## C-066 KEDA starts the workers from the queue; pool `day` autoscales; caps instead of judgement (2026-11-22; MILESTONES "Before the full build" items 2 and 4)
+*Status (2026-11-29): its pool names, memory and priority superseded by C-068 (plan line 5.12, from `checks/decision-audit/remaining-2026-11-28.md` 3.3 (c) row 11, PROVEN texts).*
 The test block's tapes needed an operator to size Jobs, count completions and delete idle nodes
 (8 idle nodes on 2026-11-22). Written, not applied: `deploy/k8s/50-keda.yaml`, migration 0046,
 runbook `deploy/k8s/README.md` "Workers from the queue".
@@ -2928,6 +2941,7 @@ Three things broke that during the hand-overs of 2026-11-23/24.
   is not restarted; the admit instruction), `progress.rs` unit tests.
 
 ## C-073 The automation debts ride the next release: one release command, re-runnable reference checks, a budget-aware scaler, JOB_THRASHING (owner, 2026-11-24: "if we have to restart phase 1 or otherwise produce a new image, build the automation debt bits into the new release"; budget-aware KEDA approved 2026-11-23)
+*Status (2026-11-29): its scaler superseded by C-092; its re-runs every 6 hours stand "off" in the manifest (`deploy/k8s/20-core.yaml` VYREON_CORE_REFCHECK_RERUN_HOURS, owner 2026-11-25/26), the log's "6" is the value when the backfill resumes (plan line 5.12, from `checks/decision-audit/remaining-2026-11-28.md` 3.3 (c) row 11, PROVEN texts), row 12.*
 Four steps done by hand or noticed only by an agent looking (AGENTS.md: a step done by hand a second
 time is missing automation; an observability gap becomes a notification), from MILESTONES' "Listed,
 not fixed".
@@ -3408,6 +3422,8 @@ copied forward byte for byte. This is that mechanism on the cluster.
   cluster test plan (deploy/k8s/README.md §11) should take DLM-TECHNICAL as its first scoped day. Suite: 231.
 
 ## C-075 A day the input plan refused is held and alerted at once (coordinator, 2026-11-24; AGENTS.md: an observability gap becomes a notification)
+*Status (2026-11-30): a held day is now queued again by itself once (C-116, `core-s16`); refused again it stays held.*
+*Status (2026-11-29): "FAILED_DAYS_PAUSE as ever" superseded by C-094 (no pause at any count); the parked day is plan line 5.10's, not built (plan line 5.12, from `checks/decision-audit/remaining-2026-11-28.md` 3.3 (c) row 11, PROVEN texts).*
 Live, 2024-07-23 was refused by the engine's input plan (ETHA's ACT01 gap; engine side on eng-scope's sibling
 eng-etha) and core said nothing: the worker's `POST /lease/fail` (`stop: D not published: D refused by the
 input plan (plan.json)`, its evidence with the plan's refusing entries stored just before) queued the job
@@ -3433,6 +3449,7 @@ then held; the one-line inputs). `watch.rs`'s and `job_evidence.rs`'s failures t
 their wording now use another failure (a refusal is DAY_REFUSED's). Suite: 234.
 
 ## C-076 The request ceiling holds over every rolling 60 s window, a release counted with its requests' way; a throttled carry refusal is transient (coordinator, 2026-11-24)
+*Status (2026-11-29): the deployed ceiling is 1,800 a minute, not 1,900 (owner, 2026-11-26: the droplet's capture uses the same key outside this count; `deploy/k8s/20-core.yaml` VYREON_CORE_INTRINIO_PER_MINUTE); its "fixed minute window" stands beside C-099's shorter window, both live (plan line 5.12, from `checks/decision-audit/remaining-2026-11-28.md` 3.3 (c) row 11, PROVEN texts), rows 9 and 12.*
 **Finding.** Phase 1's 2024-07-23 was refused after Intrinio answered HTTP 429 (2026-11-24 ~22:55 UTC: the
 carry capture's `dividends/SPY`, company captures in the same minute; evidence 105) while the usage
 ledger's calendar minutes held 1,589-1,845 of the 1,900 ceiling (Intrinio's limit 2,000 a minute); the
@@ -3519,6 +3536,7 @@ carried; the successor runs the rest and every pass in date order; no drain wher
 the day), the hand-over lines in `work.rs` and `digest_format.rs`, `progress.rs`'s line.
 
 ## C-078 The spend is watched against the owner's ceiling (owner, 2026-11-24: automation debt 3)
+*Status (2026-11-29): the ceiling is $1,000 (owner, 2026-11-28 night, plan 2.10; `main`'s manifest), after $500 and $750; the core-s7..s16 chain's manifest still says 750 until it merges (plan line 5.12, from `checks/decision-audit/remaining-2026-11-28.md` 3.3 (c) row 11, PROVEN texts), row 12.*
 - **Figures.** DigitalOcean's own: `GET /v2/customers/my/balance` (`month_to_date_usage`, `generated_at`)
   and `GET /v2/customers/my/invoices` (finished months), read every hour by core (`core_api::spend`) and kept
   (`core.spend_reading`, 0060; a read that failed kept with why). The spend since the owner's start
@@ -3542,6 +3560,7 @@ invoice), `core-api/tests/spend.rs` (a simulated DigitalOcean: no setting, no se
 token, a reading with the bearer sent), the line's unit tests.
 
 ## C-079 Recompute after a method change is planned and scheduled by core (owner, 2026-11-24: automation debt 5)
+*Status (2026-11-29): the watch's recompute is "off" for phase 1 (C-094 1; `deploy/k8s/20-core.yaml` VYREON_CORE_RECOMPUTE), not "each minute" (plan line 5.12, from `checks/decision-audit/remaining-2026-11-28.md` 3.3 (c) row 11, PROVEN texts), rows 11 and 12.*
 - **A build's methods** are what it publishes: every row carries its measurement's science and method
   version (engine D-273); the engine keeps no list of them, and the inventory has none. So core reads a
   build's own labels per layer from its newest ordinary revision of each (a day block's base and
@@ -3750,6 +3769,7 @@ block does (its tapes window reads every earlier session's tape). Test `freeze.r
 new_reader_and_the_backfill_waits_for_it`.
 
 ## C-084 The owner's phase-1 stop rule, the part core counts (owner, 2026-11-25: MILESTONES "PHASE-1 RUN RULE")
+*Status (2026-11-29): superseded by C-090 (the stop rule stops only for systematic breakage) (plan line 5.12, from `checks/decision-audit/remaining-2026-11-28.md` 3.3 (c) row 11, PROVEN texts).*
 For the newest running build, over its first 20 published days and then continuously (`stoprule.rs`), a day looks bad
 when an attempt of the build failed on it and the build has not published it (a failed day-block lease naming the day,
 after the build's admission; an input-plan refusal is the provider's inputs, C-075's DAY_REFUSED, not counted), or its
@@ -3791,6 +3811,7 @@ compute time per day. This applies to new block pods; running ones keep their sp
 The pass-1 data decides it: whether blocks still die at 12 GiB, and the extra time per day.
 
 ## C-086 The backfill's day blocks ramp up, one at a time until a build has proven itself (owner, 2026-11-26: approved)
+*Status (2026-11-29): amended by C-094 (plan line 5.12, from `checks/decision-audit/remaining-2026-11-28.md` 3.3 (c) row 11, PROVEN texts).*
 On 2026-11-26 seven backfill blocks started at once and shared the 1,900-a-minute request budget from their first minute:
 their first days downloaded in about 3.5 h instead of about 1.75 h. And the one-real-day gate (a build runs one block until
 it has published a real day clean) was kept by hand. **Decided** (migration 0064): KEDA's count for the backfill's day blocks
@@ -3843,6 +3864,7 @@ by C-091:** the post is now the general worker-stop alert (every worker's stop, 
 the pod's cause), said within a minute by the service rather than in the lease's transaction.
 
 ## C-090 The stop rule stops only for systematic breakage (owner, 2026-11-26; amends C-084)
+*Status (2026-11-29): amended by C-094 (plan line 5.12, from `checks/decision-audit/remaining-2026-11-28.md` 3.3 (c) row 11, PROVEN texts).*
 C-084 counted unexplained reference failures toward the stop. **Decided:** STOP_RULE is raised for systematic breakage only:
 (1) days not published after a failure of the newest running build (an input-plan refusal not counted, as before), past half
 of the days the build attempted (published, or not published after a failure) from its 20th published day; the denominator
@@ -3972,6 +3994,7 @@ is engine D-565. Tests: `budget_tape.rs::a_refusal_halves_the_ceiling_and_the_da
 `watch.rs::the_providers_rate_refusals_are_said`, `worker_api.rs`, `budget::tests`. Not yet seen on a real refusal.
 
 ## C-096 What the phase-1 run leaves behind for the catalog: logs, step history, the census (owner, 2026-11-26)
+*Status (C-105, engine D-571; built, not verified on a real day): a FIELD body's reading here is amended: an array of visibility OBSERVATION states nothing, and each FIELD group's coordinates and arrays' cells are read.*
 The owner, on instrumentation for the run ("recording ALL faults"): keep every pod's logs, record what the per-day
 report lacks, keep the step history, a fault census, a provider-anomaly ledger. Core's side:
 1. **A day's logs are kept** (`archive::RUN_LOGS`, category `run-logs`, the perishables' own path through a signed
@@ -3993,6 +4016,7 @@ report as sent. Tests: `perishable_archive.rs` (logs before publication, a sessi
 step history, the census on the real slice).
 
 ## C-097 The run says itself: its timings and withholdings, without anyone looking (owner, 2026-11-26)
+*Status (2026-11-29): the digest's "Most withheld" filter (reasons with INSUFFICIENT or HISTORY, DEPENDENCY_WITHHELD) is SUPERSEDED by C-110 on `core-s16`: the scorecard's count over the revisions of the last 24 hours (plan line 5.11).*
 The owner, after an evening in which the nightly's idle hour and its ACT01 refusals were found only by reading a
 pod's logs: "In general, you shouldn't have to go looking." Built before the canary, from stored data only (it
 schedules, leases and publishes nothing; a failure of any part is logged and never stops a post):
@@ -4023,6 +4047,7 @@ day carries them yet). Tests: `runview::tests`, `perishable_archive.rs`, `digest
 the digest's three lines stand), `watch.rs`, `daily.rs`.
 
 ## C-098 Audit of the evening batch (Codex and Gemini, 2026-11-26): every real finding fixed (owner's standing rule)
+*Status (C-105, engine D-571; built, not verified on a real day): a FIELD body's reading here is amended: an array of visibility OBSERVATION states nothing, and each FIELD group's coordinates and arrays' cells are read.*
 Reports and triage: `~/claude-artifacts/audits/2026-11-26-evening/` (`core-evening.md`, `agy/core-evening.agy.md`,
 `triage/core-evening.triage.md`; its row numbers below). 17 findings: 14 real, 2 by decision, 1 uncertain; none a
 blocker, none a wrong number in `vyreon.*`. The owner, the same evening: "as a standing rule, fix anything you find
@@ -4078,6 +4103,7 @@ refused, `the_census_reads_every_schemas_withholdings` on seven real bodies of t
 recount's time over the built days.
 
 ## C-099 The grants of any rolling second are bounded (2026-11-27; off unless set)
+*Status (2026-11-29): `main`'s manifest sets VYREON_CORE_INTRINIO_PER_SECOND to 30 (`deploy/k8s/20-core.yaml`), so the bound is on wherever that manifest is applied; the heading's "off unless set" is the code's default (plan line 5.12, from `checks/decision-audit/remaining-2026-11-28.md` 3.3 (c) row 11, PROVEN texts), row 12.*
 2026-11-27 10:01 and 10:07 MT, eight phase-1 blocks running: Intrinio refused 228 requests (HTTP 429, "You have
 exceeded the limits for how frequently you can make API calls", no headers) on 3 workers, while core had counted
 1,340 to 1,599 requests in the minutes before and 753 in the minute of the first burst; Intrinio's own usage
@@ -4093,3 +4119,577 @@ lease than it asked and waits when told to (at least 100 ms), so nothing changes
 bounds the sends a little late, never early; one grant may still be sent at once (30 in an instant at most).
 Cost: more draws (a worker comes back about once a second while downloading). Test
 `budget_tape.rs::the_grants_of_a_second_are_bounded`. Not run on the cluster.
+
+## C-100 What the channels said wrongly or left out on 2026-11-26/27 (owner, 2026-11-27; words and reads only)
+*Status (2026-11-29): item 5 ("% of readings measured" and the whole readings withheld a day) is SUPERSEDED by C-110 on `core-s16`: the database line says the scorecard's share of complete readings (plan line 5.11).*
+The owner pasted the two channels of the first night of the run. Five things read wrongly or were missing; each is
+fixed in the words, with the real text as its test. Nothing in scheduling, leases, publishing or the budget.
+1. **Sentences with holes** (`plain.rs`). "release: (owner): the date gate…", "release:: the evening audit's…",
+   "Daily runs stopped: was withdrawn". The plain-words net took a code or a build's name and left its punctuation
+   and the sentence without its subject. Now a removed code takes its own punctuation; "build <name>" reads "the
+   build" (in a parenthesis of its own it still goes whole); a bare name after a preposition or beside an arrow reads
+   "another build", "the old build → the new build"; "<name>'s" reads "that build's"; code ranges ("D-515..D-522",
+   "C-069/C-070") go as one; "hand-over 25" keeps its word; a number after "jobs:" is a quantity and stays. Run over
+   every problem and log text of the last seven days in production: none left reading broken by the patterns
+   searched.
+2. **A worker's stop** (`deaths.rs`). "about 52 min of work to redo; nothing left to redo" (a worker killed in its
+   reference check after its only day had published). The time to redo is said only when the job is redone; a day
+   block whose job was done says "its day had published; only what ran after it (its reference check) is lost".
+3. **Days published** (`progress.rs`). The progress channel said blocks starting and finishing, not days landing.
+   Each window's post gains one line before "Running now" when days published in it: "Published: 3 days (Sep 18,
+   2026; …) · 5 of 597 kept", six by name, then counted; on the morning's post without the count (its first line
+   states it). It is news: a window with nothing but published days posts. Not one line a day (C-091 stands).
+4. **The spend line** (`spend.rs`). "-$1.62 a day over the last 23 h": DigitalOcean's month-to-date had fallen
+   between two readings of one figure 13 hours old. A rate below nothing reads "rate not known (DigitalOcean's
+   figure fell between its readings)", and a figure over 3 hours old has its age beside it. Words only: the spend
+   the alerts watch is computed as before (a negative rate already added nothing). Core holds no price, so no
+   estimate of its own is said.
+5. **"% of readings measured"** (`progress::database_line`, the digest's second line). The share counts a reading
+   as withheld only when it carries the engine's fault marker, so a day read 100% with whole sensors absent. The
+   owner's number stays as it is; beside it, from C-097's counts (`core.withheld_tally`, slot grain, the engine's own
+   reasons left out), over the kept days whose withholdings are counted: "· 131 whole readings withheld a day for
+   stated reasons". Read apart and only where its tables are, so it can never fail the line. On production: the
+   canary day's revisions 259/260 hold 128 (SAI-EXQ01 and M0-PRINT-SIZE on 64 each); the new build's first two
+   days 129 and 132.
+
+## C-101 Nothing pauses the queue by itself (owner, 2026-11-26 and 2026-11-27; on a branch, not released)
+The owner, 2026-11-26: "the nightly should never get paused. that is a essential thing to keep going"; 2026-11-27:
+"the system needs to eventually function without you". C-094's amendment took the pause off failed day blocks; the
+decided-not-built sweep (2026-11-27) found two paths left that paused the whole queue, the nightly included, until
+someone ran `queue resume`. Both are now contained to their job and day, by rules already in force (no new rule):
+1. **A tape job out of attempts** (`work::requeue`): no pause. It stands FAILED, is logged ("Tape job for D failed
+   for the last time (job J): why. Nothing is paused: the day blocks capture that session's tapes themselves.") and
+   alerted (JOB_FAILED, as before). The day blocks no longer wait on a FAILED tape job (`core.claimable_job`,
+   0071: they wait while it is queued or running): the worker fetches the caches core holds and its fill captures
+   the rest from the provider (engine D-358, `vyreon-worker` `tape_caches_of`: "what core lacks, the fill captures
+   from the provider as it always has"). A day whose tape cannot be had then stops with its own cause and is set
+   aside and alerted like any day (C-094). Before, the day blocks of that session and every later one waited
+   without end behind the FAILED job, even after a resume.
+2. **A bundle core refused** (`publish::Error::Refused`, HTTP 422 on `POST /days`): no pause. Recorded in
+   `core.bundle_refusal` (0071) and handled as C-075 handles a day its input plan refused: the first refusal of a
+   job's day leaves the job one more attempt (a body changed on the way is refused too: the worker API test's
+   truncated upload); a second refusal spends its attempts, so the attempt's end sets the day aside (FAILED,
+   JOB_FAILED with the worker's stop message, the rest of its block queued again, the build going on; `queue
+   retry-failed` or a new build tries it again). The worker is answered 422 as before and stops its day
+   (`stop: D not published: refused by vyreon-core: …`), then reports the failure: no engine change.
+Systematic breakage is said by the problems that exist (JOB_FAILED per job, DAY_REFUSED, the stop rule C-090's
+count of days not published), not by a pause. **After this no automatic path pauses the queue:** `work::pause` is
+called only by `vyreon-core queue pause` (an operator, or `release.sh`, which resumes its own pause).
+QUEUE_PAUSED stays for those. Decided by: the owner's rulings above and C-094; C-075's precedent; PRODUCT_INTENT
+("continuous measurements"; a miss is diagnosed, not a stop). Tests: `work.rs::nothing_pauses_the_queue_by_itself`
+(two tape jobs failing in a row alert and pause nothing, the nightly's tape is still handed out, the failed tapes
+hold no day block, a bundle refused twice sets its day aside), `work.rs::a_failure_message_with_a_credential_is_
+never_kept`, `worker_api.rs` (a truncated bundle: refused, recorded, nothing paused, the other day handed out).
+Not run on the cluster; a day block capturing a whole session's tapes itself after a failed tape job has not been
+watched on a real day.
+
+## C-102 — The reference suite runs 6 processes on a worker, not the node's 8 (2026-11-28; owner: "set to 6")
+*State: built (deploy commit on `core-s9`, `50-keda.yaml`: `VYREON_REFCHECK_JOBS=6` on `day-block`, `day-block-daily`
+and `refcheck`). Not released; not verified on a real day.*
+Evidence (PHASE1_CATALOG, 2026-11-27/28): four day-block workers were OOMKilled 11 to 21 min into a reference
+check that had started after its day ended. Read on a live pod (check of 2025-02-14): suite processes of about
+1.53 GiB resident each, the worker process about 1.7 GiB, the pod's `memory.peak` at its 12 GiB limit. 8 × 1.53 +
+1.7 = 13.9 GiB; 7 gives 12.4; 6 gives 10.9. On quicker dates the processes were 0.6 GiB. The basis is one sample
+of five processes. A worker reads the setting at start, so it reaches new workers only. Better, not built: the
+worker sizes the count from the memory it has (engine side).
+
+## C-103 — Coverage is counted by complete readings, per sensor for every asset; a sensor that goes dark is said (owner, 2026-11-28)
+*Status (2026-11-29): the counting rule stands; its base-only read, the 80/90% floor and the alert's base-only comparison are SUPERSEDED by C-110 on `core-s16` (every layer, the census's classes, the 95% gate, quiet during a backfill); built, not released.*
+*State: built (code `b57b65c`, tests `1d3c270`, on `core-s10`; migration 0072). Not released; not verified on a
+real day: no production row has been read by either part.*
+
+**1. The counting rule (the owner's).** A reading is one measurement of one object on one session. It is complete
+when nothing in it is withheld: `core.withheld_tally` (C-097) has no entry for it at any grain. Coverage is counted
+per sensor for every asset, never as an average; the floor is 80% of the sessions a sensor published for an asset
+("one day per week"), 90% preferred (`coverage::FLOOR_PCT`, `PREFERRED_PCT`). What does not apply is left out:
+`coverage::NOT_APPLICABLE_REASONS` (today `NOT_APPLICABLE` alone) names the reasons; a piece stating one does not
+make its reading incomplete, and a reading withheld whole for one is not counted at all. A share is cut, never
+rounded up (79.96% reads 79.9). This replaces how the 80% coverage goal was read until now (MILESTONES' Terms say
+"per sensor over its asset-days"); the goal stays measured, not enforced.
+- `vyreon-core scorecard <profile> [<first> <last>] [<build>]`: one line a measurement over the published base
+  revisions: sessions, objects, readings, complete readings and their share, the objects under 80% and under 90%,
+  the three worst objects, the commonest reason; the worst first (the largest share of objects under the floor,
+  then the lowest share of complete readings). Tab-separated, like `faults`; no command here has a JSON form.
+- It reads the counts and the key columns of `vyreon.measurement`; no body is read. A published revision not
+  counted yet is left out and said in the first line, never read as complete. With a build, a carried row is the
+  build's that computed it (as C-098 13).
+- The digest (`runview::run_block`, both the posted and the full one) ends with one line over every counted
+  session: "Coverage, complete readings: N of M sensors at 80% or more on every asset; worst: X (a%, n of m assets
+  under), …" (a% is X's share of complete readings; up to three; "(k published days not counted yet)" when so).
+  Read in a savepoint of its own under the counting limits; a failure is logged and the digest goes on without it.
+- Cost, measured on the laptop's test database only, on rows copied out to 597 sessions (1.66 million readings,
+  1.35 million counted withholdings; not production): the whole range 10 s, 23 sessions 0.35 s (`faults` took
+  121 s over 23 days on production, reading bodies). Production's cost is not measured.
+
+**2. SENSOR_WENT_DARK.** The gap: on 2026-11-24 the macro sensor's industrial-production input changed base at
+the source and part of CDD-MACRO01 was withheld on all 64 assets, every day for four days, and nothing said so.
+The rule (`coverage::dark`):
+- Sessions are compared by the date they represent, never by publish time: a session with the trading session
+  before it in the calendar, only when both have a published base revision whose withholdings are counted. A
+  block's first session waits until the session before it is published; the store's first session is compared
+  with nothing. Base revisions only, so no history window is in play. The build is not compared (see the open
+  questions in the hand-back: the owner's wording was "the same build line").
+- A sensor went dark on T when it was complete on at least 16 objects the session before
+  (`DARK_MIN_OBJECTS`) and at least 90% of those objects state one same reason on T (`DARK_SHARE_PCT`). Sixteen
+  is `runview::UNUSUAL_ASSETS`' figure, a quarter of the 64: a sensor that is routinely partial, or that lives on
+  one object, is not judged. Nine in ten leaves room for a few assets with a state of their own and still needs a
+  common cause. Both are ours, to be tuned on real days.
+- It stays open while, on the last published session of the unbroken run of published sessions from T, 90% of
+  those objects are still not complete (for any reason); it resolves when the sensor publishes again on more than
+  the rest. One alert, one "Resolved"; the summary is restated silently as sessions are added (C-050). Key: the
+  measurement and T. The alert: "Sensor went dark: X is withheld (reason) on n of the m assets it was complete on
+  the session before, since <date> (k sessions so far, the latest <date>)", on the alerts channel like any
+  problem; published numbers: affected.
+- The counts do not name a role or a coordinate, so "the same piece" is read as "the same reason".
+- Where it runs: the read uses `vyreon.measurement`'s keys, and no measurement is read under the problems' lock
+  (round w, 4), so the watch reads it each minute after its counting (`refresh_dark`, a part of the tick: a
+  failing read is WATCH_FAILING) and keeps the result in `core.sensor_dark`; the check reads only that, so a dark
+  sensor is said the minute after its day is counted. The read is skipped while the published base revisions,
+  the counted revisions and the calendar stand as at the last read (`core.sensor_dark_read`). Measured on the same
+  copied rows: 0.65 s when something changed, 6 ms when nothing did.
+
+Decided by: the owner's rulings of 2026-11-28 (the counting rule; the alert) and AGENTS "an observability gap
+becomes a notification". Tests: `coverage.rs` (two, on the real slice of 2025-12-10 and three real bodies of the
+2026-11-24/25 nightlies stored under the members and sessions each test names) and three unit tests in
+`coverage`. Not tested with real data, for no frozen body shows it: a reading whose only stated pieces are
+NOT_APPLICABLE, and a reading withheld whole for NOT_APPLICABLE. CDD-MACRO01's own days of 2026-11-24..27 have
+not been read by this check.
+
+## C-104 — An observation is not counted; BELOW_75_COMPLETE is (engine D-570, plan line 4.12.4; owner, 2026-11-28)
+*Status (2026-11-29): §3's DLM-VWAP under the layers waits no longer: the scorecard reads the day-local and history layers (C-110); the observations are tallied apart (C-112). Both on `core-s16`, built, not released.*
+*State: built (code `892f609`, tests `6bcb7f6`, on `core-s11` from `core-s10`; migration 0073). Not released; not verified on a real day.*
+
+Plan line 4.12.4, verbatim: "(a) The figures a check measured are roles marked as observations (as D-569 did: tape
+count, official, ratio): outside coverage and the unusualness score. (b) Each value role carries `qualifiers`, a
+list of codes, empty for most. ... No code besides BELOW_75_COMPLETE keeps a value out of coverage." Core's part is
+the assertion's D5 and A5 (`~/claude-artifacts/evidence/phase1-rebuild/4.12.4/assertion.md`, v3).
+
+**1. The counts (D5).** `census::stated`, which the census and the watch's counts (C-097, and through them C-103's
+scorecard) share:
+- a role, array reference or coordinate of visibility `OBSERVATION` states nothing: an absent observation never
+  makes a reading incomplete;
+- a SUPPORTED value role (or coordinate) carrying a code of `census::INCOMPLETE_QUALIFIERS` (BELOW_75_COMPLETE alone)
+  is stated at the new grain `qualifier`, the code as its reason. The scorecard counts the reading incomplete, as it
+  does any stated piece; the census lists it on a line of its own (a published value, not a withholding). No other
+  code changes a count.
+- Migration 0073 admits the grain (`withheld_tally_grain_check`). Additive: no revision counted before carries an
+  observation role or a qualifier, so nothing is counted again.
+- The watch's "unusual withholdings" and day lines read the same counts, so a BELOW_75_COMPLETE value appears there
+  under its code (a line said, not a problem raised). Stated, not changed.
+
+**2. The routes (A5).** No code change: core serves what the engine published. `detail=full` is the stored body (no
+`qualifiers` where empty); `detail=coordinates` is the view the engine projected at publication (from engine D-570,
+`"qualifiers": []` on every value role, observations `EXPORT_OBSERVATION`, an absent one with its reason);
+`detail=headline` is `vyreon.reader_scalar`, which from D-570 carries an owner's supported numeric observations beside
+its values (the engine's bundle index, `h5_derived::headline_scalars`). The reader module's contract text says so.
+
+**3. Not done here.** DLM-VWAP's coverage under this rule is read when plan line 5.3 (the scorecard on the
+day-local and history layers) lands (assertion A7): the scorecard reads base revisions only. PCR-UACT-I01's is read
+on the canary day (V2).
+
+Tests: `core-db/tests/coverage.rs` `an_absent_observation_leaves_a_reading_complete_and_below_75_complete_does_not`
+on the engine's real stored PCR-UACT-I01 body of SPY 2025-04-11 (`test_support::UACT_OBSERVATION_BODIES_2025_04_11`;
+five members, each one field of the real body altered: as published, the official volume absent, BELOW_75_COMPLETE
+and THIN_INPUT on `volume.total`, and the positive control with the two absent figures set back to EXPORT): three of
+five complete; the counts and the census, from the counts and from the bodies, agree.
+
+## C-105 — FIELD's member state arrays are observations; FIELD groups are counted; DIM01 and SUB01 in a private column (engine D-571, plan line 4.8.3; S6, S15; owner, 2026-11-28)
+*Status (2026-11-29): the private column on the day-local and history layers is built (C-110, `core-s16`).*
+*State: built (code `61221fa`, tests `bf4b883`, on `core-s12` from `core-s11`). Not released; not verified on a real day.*
+
+Plan line 4.8.3, verbatim: "What makes a FIELD reading complete: matrix diagonals and SUB01's k3/k5 are NOT APPLICABLE,
+not withheld ... Mostly a counting fix; pairs with 5.3." Core's part is the assertion's D5 and D6
+(`~/claude-artifacts/evidence/phase1-rebuild/4.8.3/assertion.md`, v3) and settlements S6 and S15 (`4.8/SETTLEMENTS.md`).
+
+**1. The counts (D5, S15).** `census::stated` (the census and the watch's counts, and through them C-103's scorecard):
+- a FIELD body's (no schema) array cells are read except in an array of visibility `OBSERVATION`: the member state
+  arrays (DIST01 `object_return_state`, OPTBR01's `*.object_value_state`, SUP01 `support_tensor`) describe the input
+  population (engine D-571; S7 as narrowed by S21) and state nothing; a top-level coordinate of that visibility likewise;
+- each FIELD group's coordinates (grain `coordinate`) and its arrays' cells (grain `cell`) are read: M0-FIELD-ANALYTICS
+  states its statistics per carry branch, which the first version never read. Its `iv.*.object_value` arrays are values
+  (S21) and are counted.
+On revision 268 (2024-07-09) this moves the first build's DIST01 (1 cell), OPTBR01 (16) and SUP01 (18) out of the counts
+once the engine writes the visibility, and counts M0's 4 group cells.
+
+**2. The scorecard (D6, S6).** `coverage::PRIVATE_SENSORS` (FIELD-DIM01, FIELD-SUB01: the engine's sensor table serves
+them to no reader, `vyreon-sensors/src/lib.rs:248-249`, `Reader::Other`) are outside the coverage count: `Scorecard::private`
+holds them, the header names them, the command prints them under a heading of their own after the counted sensors; the
+digest's line and the floor do not read them. NOT_APPLICABLE pieces (k3/k5, the diagonals) leave a reading complete, as
+`NOT_APPLICABLE_REASONS` already says; an observation states nothing (C-104).
+
+Line 5.3 carries the private column to the day-local and history layers (the assertion's note). Tests:
+`core-db/tests/coverage.rs` `field_observations_state_nothing_and_groups_are_read` on the first build's real FIELD bodies of
+2024-07-09 (`test_support::FIELD_BODIES_2024_07_09`, each with one stated field altered).
+
+## C-106 — A history reading with nothing eligible is BEFORE_DATA_BEGINS or ABSENT (engine D-572, plan line 4.7.2; settlements H1, H12, H22; owner, 2026-11-28)
+*Status (2026-11-29): §3's folding of the classes into the scorecard is built (C-110, `core-s16`: the window-member rule on the counted pieces); `history_census::starts` now keys listings by asset (it never matched).*
+*State: built (code `676c376`, tests `2e6196e`, on `core-s13` from `core-s12`). Not released; not verified on a real day.*
+
+Plan line 4.7.2, as widened by the coordinator's settlement H1: "ONE rule for every window: its members are the sessions
+on which the series exists on its current basis. Sessions before the store's first published day, before the asset's
+listing (D-422), and before a break in the series ... are not yet observed, not ineligible." H12: "a statistic with
+nothing eligible because the series has no earlier observed session on its basis (H1) is BEFORE DATA BEGINS for that
+statistic; with earlier sessions that exist but are missing or withheld, it is ABSENT." H22: "A reading before an asset's
+own series begins (IBIT's options before 2024-11-19) is BEFORE DATA BEGINS by H12, not ABSENT." Core's part is the
+assertion's B5 (`~/claude-artifacts/evidence/phase1-rebuild/4.7.2/assertion.md`, v3).
+
+**1. The classes (`core_db::history_census`).** A derived history statistic (a level percentile against its own 126 or
+252 sessions, DLM-OPTIONS-VOLUME's prior 21-session mean, a robust z over 63 sessions) withheld for its history (its
+stated reason INSUFFICIENT_LEVEL_HISTORY, INSUFFICIENT_WINDOW_SUPPORT, INSUFFICIENT_HISTORY or D-273's
+HISTORY_OF_ANOTHER_METHOD_VERSION) with a count of 0 beside it is classed by its window's members M: the calendar sessions
+of the window on or after the latest of the store's first published session, the asset's first listed session (the
+earliest of its ticker spans) and, for the readings of options (DLM-PCR-OI, -PCR-VOLUME, -OPTIONS-VOLUME, -PCR-HISTORY,
+-IV-CONTEXT), its first option session (`core.option_listing`, C-057). M = 0: BEFORE_DATA_BEGINS; M >= 1: ABSENT. A reading
+withheld for today's own value (DEPENDENCY_WITHHELD) is not a history reading and is not classed. A D-170 contract-basis
+restart is not a break (H1 leaves it to plan lines 4.1 and 4.10): AVGO's prior mean on its 2024-07-15 ex-date is ABSENT.
+
+**2. The command.** `vyreon-core history-census <bodies> <store-first>`: one JSON line per classed reading (`owner`,
+`object`, `role`, `class`, `members`), the form `hist_assert.py census` reads, from a day's derived bodies (a replay's
+output directory, `vyreon-worker ordered-day`, or a JSONL of bodies). It reads `core.session`, `core.ticker_span` and
+`core.option_listing`; it writes nothing. The store's first session is given (the replay names its store).
+
+**3. Not done here.** The census report and the scorecard (C-096, C-103) still count the published days' withholdings by
+reason; folding these classes into them waits for plan line 6.4 (the per-reading export's format) and 5.3 (the
+history layer in the scorecard).
+
+Tests: `core-db/tests/history_census.rs` on the first build's real derived bodies of 2024-07-09..07-15
+(`test_support/fixtures/history-census`, frozen from `4.7/first-build/derived-<rev>.jsonl.gz`): every class of
+2024-07-09 BEFORE_DATA_BEGINS; IBIT's prior mean BEFORE_DATA_BEGINS on each later day; AVGO's ABSENT on 2024-07-15; ABSENT
+exactly where M >= 1. Its output passes `hist_assert.py census` against `4.7.2/expect-derived-<T>.json` on all five days
+(`built-census-<T>.out` beside the assertion).
+
+## C-107 — Core serves the previous macro reading's reference year; the earliest kept capture is the revision's reference; NOT_REPORTED_BY_FILER is ABSENT; the 6-K anchor checked against EDGAR (engine D-573, plan lines 4.6.1, 4.6.2, 4.6.6 and census rule 6.0 (f); settlements C1, C4; owner, 2026-11-28)
+*Status (2026-11-29): §3's classes are applied by the scorecard (C-110, `core-s16`).*
+*Status (2026-11-30): a 20-F filer's public float, stated NOT_REPORTED_BY_FILER, is NOT APPLICABLE on its dated filing-regime span (C-120); NOT_REPORTED_BY_FILER stays ABSENT everywhere else.*
+*State: built (code `4ec3119`, tests `b90d87d`, `d449f86`, on `core-s14` from `core-s13`). Not released; not verified on a
+real day.*
+
+Settlement C1: "The base worker marks INDPRO's break by comparing the capture's reference year (derived from the
+observations) with the reference year of the last published reading, which core serves to the worker; the earlier
+reading is recorded as an observation. Core alters no measurement." C4: "The revision record is computed in the base
+worker against the earliest capture core kept for the session." Census rule 6.0 (f): "A concept the filer did not
+report (CDD-FND01 NOT_REPORTED_BY_FILER) is ABSENT, not NOT APPLICABLE: the input did not arrive. Filing regimes are
+outside facts ... an FPI's earnings release is a 6-K, not an 8-K (line 4.6.6)."
+
+**1. The previous reading (C1).** `GET /worker/v1/macro/{session}/previous` (a lease's token; the lease's profile) answers
+`{session, previous: {represented_date, indpro_reference_year} | null}`: the latest published CDD-MACRO01 reading before the
+session, by represented date (the served order), whose `INDPRO.reference_year` observation is published
+(`core_db::macro_context::previous`; one body per day is read, newest first, the day's 64 bodies being one capture's).
+Bodies that state no year (every body before D-573, the first build's) are passed over; a superseded revision is never
+served. Read-only. The engine's worker writes the answer beside the session's macro capture and records it in the
+readings (D-573: `INDPRO.previous_reference_year`, `INDPRO.previous_reading_date`, and BREAK_IN_SERIES where the years
+differ). In a parallel rebuild the answer depends on which days were already published: the observation states what was
+compared, so a scheduling effect is visible (the draft's O-1.1 (a)).
+
+**2. The revision's reference (C4).** Served by C-043's routes as they stand: `GET /worker/v1/input-captures/{session}`
+lists every kept version with its `captured_at`, `GET .../{kind}/{identity}` returns one archive; the worker reads the
+earliest kept macro capture (by `captured_at`) where it is not the one the day reads and records the revision (D-573:
+`<S>.revised_from`). No new route.
+
+**3. 6.0 (f) (`core_db::coverage`).** `FILER_ABSENCE_REASONS` = [NOT_REPORTED_BY_FILER], class `FILER_ABSENCE_CLASS` =
+ABSENT (6.0's word, `history_census::ABSENT`); a unit test fails if it is ever added to `NOT_APPLICABLE_REASONS`, so a piece
+stating it always makes its reading incomplete (as it already did: 6.0 (f) was met in effect, now it is stated and kept).
+`FILING_REGIMES`: BABA and TSM report on Form 20-F (their latest periodic reports in the kept company captures of
+2024-07-09 and 2026-11-27; one span over the first build's days, as the census draft `4.6/census-6.0f.md` found), so their
+quarterly-only pieces and the 8-K anchor are NOT APPLICABLE by that outside fact and the 6-K anchor applies; every other
+company filer the converse. Applying the classes to the scorecard's per-piece output is plan line 6.4's (with 5.3,
+settlement C12).
+
+**4. The EDGAR check (`tools/external/edgar.py events`, README item 4).** `sec_filing.earnings_release_6k_at` and its
+history are judged against EDGAR's original 6-Ks, to the second (no item numbers: no completeness). Beside the product.
+On the engine's eng-s8 bodies of TSM (2026-11-27, 2026-02-12) and BABA (2026-11-27) against the cached submissions of
+2026-11-18: TSM's two anchors and 60 history cells MATCH; BABA's 6-Ks of 2026-11-19 and 11-23 are later than the cache
+(FAIL by the cache's date, not judged).
+
+Tests: `core-db/tests/macro_context.rs` (real bodies: the engine's eng-s8 CDD-MACRO01 from the kept captures 317 and 322
+and the first build's of 2024-09-04, stored as published sessions), `core-db` `macro_context::tests`,
+`coverage::tests::a_concept_the_filer_did_not_report_is_absent`, `tests/coverage.rs`
+`a_concept_the_filer_did_not_report_counts_against_coverage` (TSM's eng-s8 CDD-CAPVAL01 of 2026-11-27: incomplete for
+NOT_REPORTED_BY_FILER alone; its absent observation is no piece), `core-api/tests/worker_api.rs` (the route, for the
+lease's profile; refused without a lease).
+
+## C-108 — The tape's and the option certificates' new readings in core's census and map (engine D-574, plan lines 4.2.2-4.2.8, 4.5.1, 4.5.2; settlements T1-T11; owner, 2026-11-28)
+*Status (2026-11-29): §1's own scorecard column is built (C-110, `core-s16`: UNDEFINED ON THE DAY, with the zero denominators).*
+**State (decided is not built): BUILT, NOT VERIFIED ON A REAL DAY.** On `core-s15` from `core-s14`. Engine side: D-574
+on `eng-s9`.
+
+**1. NO_QUALIFYING_COHORT is UNDEFINED ON THE DAY (plan line 4.5.2 B3, settlement T7; plan 6.0 (d)).**
+`core_db::coverage::UNDEFINED_ON_THE_DAY_REASONS` = [NO_QUALIFYING_COHORT], class `UNDEFINED_ON_THE_DAY_CLASS`: the asset
+has options and there was nothing to compute that day; a piece stating it makes its reading incomplete (it counts against
+coverage) and it is never added to `NOT_APPLICABLE_REASONS` (unit test
+`coverage::tests::no_qualifying_cohort_is_undefined_on_the_day`). NOT APPLICABLE would need a dated outside fact (a listing
+table stating fewer than two expiries listed at all); `core.option_listing` holds first listing sessions only, so every
+case is UNDEFINED ON THE DAY. Giving the class its own scorecard column is plan line 6.4's (with 5.3), as C-107's classes.
+
+**2. The tape's observations are skipped by the census as every OBSERVATION role (plan line 4.2.4b B4).** No change:
+`census.rs` reads a role, array reference or coordinate of visibility OBSERVATION as stating nothing (C-104,
+`census.rs:128-129`), so PCR-UACT-I01's seven tape-record roles, PCR-UPATH-I01's nine gate-2 roles and the `bins_present`
+roles never make a reading incomplete. PROVEN by the code read; no test of the new bodies (they reach core at the canary).
+
+**3. `docs/SENSORS.md`** states the readings of section 2.7 (D111, UPATH, UACT, UQTR, EVC01) and DLM-VWAP as D-574 makes
+them: their labels, the presence rule, the labels on summaries, the observations, a failed restatement, the book read as
+quoted and the earlier reader's caches served as they are (the definition of record 4.2.8 D3 names), BREAK_IN_SERIES on the
+first session under the new reader.
+
+**Not core's, recorded:** the engine fetches an earlier reader's caches under that reader's method version where core holds
+none of the new one's (`tape_cache::fetch_missing`; the route takes the method version already). Whether core's tape-job
+planning would schedule new captures of historical sessions under the new method version is not established here
+(HYPOTHESIS: it keys on the method version; T5's "no recapture" stands until the owner's pre-canary evaluation).
+
+## C-109 — A base left without its day-local revision stays published; the day is marked incomplete and computed again (plan line 5.8; owner decision 2.10c, 2026-11-28)
+**State (decided is not built): BUILT, NOT VERIFIED ON A REAL DAY.** On `core-s16` from `core-s15` (code `239f2d6`, `21f9dfd`;
+test `e2a1453`; migration 0074). Supersedes C-063 amended / C-064 1 (the take-down) and the `core.dropped_base` path of 0039.
+
+Plan line 5.8, verbatim: "The automatic take-down of a published base without a day-local revision ... is removed: the base
+stays published, marked incomplete, the second part queued again. DECIDED (2.10c)." Wrong against what: the base is the day's
+own data; superseding it withheld a published, measured day for a failure of a later stage.
+- `publish::keep_base_incomplete` (replaces `drop_base_without_day_local`): when a day block ends on a day whose base is
+  PUBLISHED with no PUBLISHED day-local revision on it, the base stays published and `core.incomplete_base` records the end
+  (`FAILED`, `CANCELLED`, `DRAINED`), one row each time. FAILED: the set-aside block is queued again once (as `queue
+  retry-failed` would, attempts afresh); a block already queued again once stays FAILED and the day stands incomplete for the
+  operator (JOB_FAILED). DRAINED: the successor's carried block computes the day (named). CANCELLED: an operator's
+  cancellation is not undone; nothing is queued. Nothing that read the base is superseded any more (no rederive).
+- "The second part" is the day's block: the engine's republish refuses a day with no day-local revision to carry forward
+  (`vyreon-worker` `run republish`: "the day has no day-local revision to carry forward"), so a day-local-only job would need
+  an engine change. Recorded, not built.
+- Readers: `/v1/sessions`, `/v1/sessions/{date}` and an asset's history carry `incomplete: {code: DAY_LOCAL_NOT_PUBLISHED,
+  detail}` on a published session whose base has no published day-local revision on it (`core.session_incomplete`), naming
+  the job that computes the day again when one is queued or running. A failed day's cause opens "base revision N published,
+  its day-local revision not: the day stands incomplete".
+- The passes: unchanged rules (0035, 0040): the day's own pass waits for a day-local revision; a queued block of the day
+  holds the later passes; once it ends for good the later passes run, reading the published base.
+Witness: none on real data (`core.dropped_base` 0 rows on the cluster; no base of any build was ever published without its
+day-local revision, read-only 2026-11-29). Test: the audit's scenario (changes-core 2) on the real slice, rewritten
+(`work.rs` a_day_whose_block_failed_after_its_base_stays_published_incomplete_and_is_queued_again_once); the take-down's own
+test deleted. The CANCELLED and DRAINED paths are untested (no real case). Evidence `evidence/phase1-rebuild/5.8/`.
+
+## C-110 — The scorecard reads every layer and classes every reading by the census of plan 6.0; the owner-facing numbers are its count (plan lines 5.3, 5.11; census 6.0 (a)-(h); gate 6.4)
+**State (decided is not built): BUILT, NOT VERIFIED ON A REAL DAY.** On `core-s16` (code `525412f`, `d0099ee` for `scorecard
+--from`; tests `a9094fb`; migration 0075). Supersedes C-103's base-only read and its 80/90% floor, C-100 5's "% of readings
+measured" and the digest's INSUFFICIENT/HISTORY filter (C-097).
+
+**1. The classes, in code (`coverage::piece_class`, `before`, `classify`).** Every reading of the base, day-local and history
+revisions (one statement, `coverage::PROJECTION`: the readings' keys counted per layer, sensor and object, and every counted
+piece of `core.withheld_tally`) is: ENGINE FAULT (`watch::ENGINE_REASONS`, PARENT_ENGINE_FAULT among them: 6.0 (a)); BEFORE DATA
+BEGINS (outside the count) by declared first dates: the asset's first listed session (core's ticker spans, by asset key), the
+option sensors' first option session (`core.option_listing`) and option EOD, the prints' first capture 2026-10-23 (6.0 (g)), the
+replay files' start for the tape sensors (`core.source_coverage`), and a history statistic with nothing eligible whose window has
+no member (C-106: no calendar session from the latest of the store's first published session, the listing and the option
+listing to before the day); CONDITIONAL (6.0 (h), the owner's decision; outside the count, own column): DLM-UNUSUAL-CONTRACTS
+NO_FLAGGED_CONTRACTS, SAI-ACT01 ZERO_DENOMINATOR (its 14 shares), SAI-ACT01-INTRADAY ZERO_DENOMINATOR (its shares; added by the
+coordinator 2026-11-29 by (h)'s own definition, "a share of a set that can be empty": the engine states it exactly when the
+qualifying-trade total is 0, `h3-act01/src/intraday.rs:104-110`, and the qualified count, 0, is published; the same 72 readings
+as SAI-ACT01's on the first build), PATH-L03-L07 ZERO_DENOMINATOR (its continuation ratios),
+CDD-EVENTS01 NOT_APPLICABLE (its event anchors) — the tally names no role; on the first build these reasons are stated by
+exactly those roles (read 2026-11-29); PRIVATE (6.0 (c); own column): a withheld piece of visibility PRIVATE, PERSIST or
+PERSIST_SUPPORT, stated by the count at the new grain `private` (migration 0075; revisions counted before keep their counts);
+UNDEFINED ON THE DAY: NO_QUALIFYING_COHORT and the zero denominators (ZERO_DENOMINATOR, ZERO_TOTAL_VOLUME,
+ZERO_POST_SESSION_EXPIRY_VOLUME); NOT APPLICABLE (outside the count) only where a declared outside fact stands behind the engine's
+NOT_APPLICABLE (`NOT_APPLICABLE_FACTS`: FIELD-DEP01 and FIELD-MHDEP01 diagonals, FIELD-SUB01 k3/k5, CDD-FND01 and CDD-CAPVAL01 by
+template and filing regime, census Table A): anywhere else it is ABSENT (6.0 (d)); ABSENT: every other reason
+(NOT_REPORTED_BY_FILER, 6.0 (f)). A reading withheld whole for NOT APPLICABLE or BEFORE DATA BEGINS is not counted; a reading
+with several causes counts once and appears in each column (6.0 (c)). The gate is `GATE_PCT` = 95 (plan 6.4, owner
+2026-11-29), replacing 80/90.
+**2. What reads it.** `vyreon-core scorecard` (columns by class and layer; `--from` a projection read elsewhere); the digest's
+line ("Coverage (census, plan 6.0): N of M sensors at the 95% gate on every asset (plan 6.4); worst: …"); the database line
+("complete readings P% (census, plan 6.0), N of M sensors at the 95% gate", read under the counting limits, left out on a failure),
+replacing "x% of readings measured" (whole-slot engine faults only) and C-100's "whole readings withheld a day"; the digest's
+"Most withheld" from the scorecard over the revisions of the last 24 hours, replacing the filter that dropped every reason with
+INSUFFICIENT or HISTORY in it. The progress module's `day_line` ("New: … — x% of readings"), posted nowhere, is retired.
+**3. SENSOR_WENT_DARK** reads every layer and leaves out pieces outside the count (NOT_APPLICABLE, conditional, private), and is
+said only for a run that reaches the store's newest counted session: an episode inside history a backfill publishes is the
+scorecard's to show, not an alert (5.3: "the went-dark alert quiet during a backfill of history"). Its 16 objects and 90% stay
+ours, untuned (an alert's threshold, not a withholding).
+**4. Found and fixed:** `history_census::starts` keyed the listings by the provider's security id, which is not the asset key a
+body names, so `vyreon-core history-census` never applied a listing start; now keyed by asset (`core.member`).
+Witness: the first build's three layers of 2024-07-09, 2024-07-10, 2026-11-27 (frozen projection); the whole store read-only
+before (core-s15's SQL: base only, 64 sensors, 84.7% complete, 15 at 80%) and after (92 sensors by layer, 89.9% of 414,361
+readings complete, 18 at the 95% gate; SAI-EXQ01's 6,582 readings before 2026-10-23 BEFORE DATA BEGINS; PATH-L03-L07 99.7%). An
+independent oracle (`evidence/phase1-rebuild/5.3/oracle.py`) gives identical lines on all three projections. Not built: 6.0 (b)'s
+role-level first dates (Table B's lookbacks MISSING; the trade counts' 2024-11-26 is role-level and the tally names no role); the
+engine's `private_roles` table (core does not hold it).
+**5. Its cost (measured read-only on production, 2026-11-29).** The planner's cost estimate sent the statement to JIT
+compilation: with a build (the computing-build filter) 14 sessions took 9.3 s, of which JIT 7.9 s (optimization 4.9 s, emission
+2.9 s), the whole store 11.8 s. `coverage::project` (and the canary's read) now set `jit = off` for their transaction: 1 day 0.7 s,
+14 sessions 1.2 s, the whole store 3.6 s with the build and 2.6 s without. No index was needed (the remaining time is the
+measurement partitions' sequential scan for the keys, 0.7 s).
+
+## C-111 — The canary as one command (plan line 5.7; 5.6's canary cost per day)
+**State (decided is not built): BUILT, NOT VERIFIED ON A REAL DAY** (its report proven on stored data read-only; `--run` never
+run). On `core-s16` (code `f2c7721`). `vyreon-core canary <profile> <build> <good-build> [--run | --sql | --from <b.json>
+<g.json>] <day>...`: for the named days, each build's latest revision of each layer (PUBLISHED or SUPERSEDED: a canary's days
+supersede the last good build's, read then as they stood), one read-only statement per build (`canary::statement`): the
+census's scorecard of each build and by day (`coverage::by_day`), the engine-fault readings, the reference check of the day's
+base revision (outcome, comparisons, failures, unexplained), the memory peaks of the run report, the download and compute time and
+the day's node-hours at VYREON_CORE_NODE_HOUR_USD; then every sensor (by layer) whose census differs between the two builds.
+`--run` first queues the days as one-day blocks of the build (`work::schedule`, as `vyreon-core schedule` does; scaling stays
+core's). `--sql` prints the two statements for psql; `--from` reports from their answers (how it was proven: 760a8760 against
+914ffed7 on 2024-07-09..07-22, `evidence/phase1-rebuild/5.7/canary-report.tsv`). The cost is a list-price estimate of the node
+time a day's report states, not the spend line's billing figure. Its statement, read-only on production for 760a8760: 1 day 64 to
+92 ms, 14 days 410 to 435 ms (with or without JIT; it sets `jit = off` as C-110 5 does).
+**Plan line 5.6 is complete with this entry** (the coordinator, 2026-11-29): its rate defect was C-100 4's (the spend line's age
+said, and no negative rate, on `core-s7`); its other half, the canary's cost per day, is this report's cost column.
+
+## C-112 — The recorded observations are tallied beside the withholdings (plan line 5.2, reads 4.12.4)
+**State (decided is not built): BUILT, NOT VERIFIED ON A REAL DAY.** On `core-s16` (code `d0099ee`, test `08331d6`; migration
+0076). The watch's count (`runview::count_uncounted`) writes `core.observation_tally` (revision, measurement, grain, state,
+reason; n and objects) in the same batch as `core.withheld_tally`, from `census::observed` (every role, array reference,
+coordinate and FIELD array of visibility OBSERVATION, where each schema keeps it; reason '' for a recorded one).
+`vyreon-core faults` prints the tally under "# recorded observations". Observations stay outside coverage (C-104). Witness: the
+engine's eng-s8 CDD-MACRO01 of SPY (captures 317, 322) and CDD-CAPVAL01 of TSM (2026-11-27) on their own sessions. Revisions
+counted before 0076 have no rows (none carries an observation role).
+
+## C-113 — Core's log reconciled with its code and manifest (plan line 5.12)
+**State: records only (no code).** On `core-s16`. Status lines added, each citing its source: the supersessions the audit
+found without a line (`checks/decision-audit/remaining-2026-11-28.md` 3.3 (c) row 11: C-007, C-012, C-015, C-018, C-035, C-059,
+C-065, C-066, C-073, C-075, C-084, C-086, C-090; and the line 5.8/5.3 ones on C-063, C-064, C-097, C-100, C-103..C-108); the
+manifest's values against the log (row 12: C-076's ceiling 1,800, not 1,900; C-099's per-second bound 30 on `main`'s manifest;
+C-079's recompute and C-073's re-runs "off"; C-078's ceiling now $1,000); decided, not built (row (d)): C-009's report-context
+route, C-018's accept-and-switch, C-014 (b)'s admission gate (partly built), C-060's 252-session baseline. "Seven entries'
+progress lines superseded by C-091" are not lined one by one (the audit names no ids).
+**Open, unchanged (recorded, as the line asks):** core's two whole-day refusals. (1) A reader scalar that is not a finite number
+refuses the whole bundle (`core-db/src/publish.rs:1203-1208`: "reader scalar ... is not a finite number", and an unusual score likewise), so one non-finite scalar
+withholds a whole day; wrong against what: a non-finite headline is arithmetically undefined, which would withhold that scalar,
+not the day. (2) The 256 MiB entry limit of a bundle (`core-contract/src/lib.rs:45`, `MAX_ENTRY_BYTES`) refuses a day whose one entry is larger. Neither has
+a stated basis for withholding the whole day; both stay as they are until decided.
+**Not done here:** C-100 to C-103 reach `main` with line 5.1's release (merging is not this branch's to do).
+
+## C-114 — CONTROL_FAILED is an engine fault (engine D-577, plan line 4.0.5; census 6.0 (a))
+**State (decided is not built): BUILT, NOT VERIFIED ON A REAL DAY.** On `core-s16` (code `ce63b55`, test `ce94519`).
+`watch::ENGINE_REASONS` gains CONTROL_FAILED (a FAILED control of ours, which engine D-577 now stages and counts with the
+engine's faults), so the census classes it ENGINE FAULT, never ABSENT; `watch::FAULT` lists it and reads a company body's
+top-level `terminal_reason` (no `measurement.value`; C-098 10's open point for that schema). Witness: the engine's real
+FAILED body, AAPL's CDD-FND01 of 2022-06-13 (a real capture of 2026-11-17, the engine's `h5-company` fixture at eb3fafbd):
+one reading, ENGINE FAULT, no absence. The store holds no CONTROL_FAILED piece (read-only 2026-11-29).
+
+## C-115 — A day whose final-slot shares depart from the record is said and queued again once (plan line 5.9; engine D-577; owner 2.10b)
+**State (decided is not built): BUILT, NOT VERIFIED ON A REAL DAY; untested** (no stored report carries `final_slots`; the
+canary's days will). On `core-s16` (code `ce63b55`, migration 0077). Each published base revision whose report carries
+`final_slots` (VYREON-FINAL-SLOTS@1) is judged once (`departure::judge_shares`, a part of the watch's tick,
+`core.share_judged`): its engine-fault share and its provider-input-missing share (never merged) against the latest
+`RECORD_SESSIONS` (20) published base revisions before it that carry the record; a share above every share of that record
+departs. Then SHARE_DEPARTED (alerts channel, `departure::shares_found`) while that revision is the day's published base,
+and the day is queued again once (a one-day block of the revision's build), unless a block of the day is pending, the build
+does not run or the backfill is stopped. A retry's new base is judged again; a second departure is said, not queued.
+Wrong against what: nothing is withheld; the day is published with its absences stated (2.10b). The record's length is an
+operations setting (how far "its own record" reaches), not science: no share is fixed.
+
+## C-116 — A held refused day is queued again by itself once (plan line 5.10; C-075)
+**State (decided is not built): BUILT, NOT VERIFIED ON A REAL DAY.** On `core-s16` (code `ce63b55`, test `ce94519`,
+migration 0077). `departure::retry_refused` (a part of the watch's tick): a day C-075 held whose block stands FAILED is
+queued again (attempts afresh, as `queue retry-failed` does for it) `REFUSAL_RETRY_HOURS` (24, an operations setting: a
+provider's late delivery is the cause a later attempt can find changed, and it shows by the next day's capture) after its
+last refusal, once per day and profile (`core.refusal_retry`), on a build that runs, never while the backfill is stopped;
+refused again, it stays held (DAY_REFUSED). Witness: the real refused day of 2024-07-16 (close_quotes; `day_refusal.rs`).
+**The asset half is the engine's, and partly stands:** after eng-s12 (D-577) the input plan still refuses a whole day
+(`vyreon-cli/src/plan.rs::withholdable` returns None) for a stale input or binding, a day-wide input (the curve, the
+manifest, a carry or consolidated capture that is not one asset's), an absence that names no asset, or a refusing check not
+explained by an asset's own missing capture; 4.0.7 (a) (a missing bar in the surface's split reach) is not built. A
+persistent one-asset gap of those kinds still parks the day; core cannot fault one asset of a day it was not sent.
+
+## C-117 — Missing tape bins said per day and asset, alerted against each asset's own record (plan line 5.13; engine D-574, line 4.2.4b)
+**State (decided is not built): BUILT, NOT VERIFIED ON A REAL DAY.** On `core-s16` (code `ce63b55`, test `ce94519`,
+migration 0077). The watch's count writes `core.tape_bins` from PCR-UACT-I01's observations (`tape.bins_scheduled`,
+`tape.trades.bins_present`, `tape.quotes.bins_present`, D-569's `day_volume.tape_to_official_ratio`). The digest says the
+newest tape session: "Tape bins, <day>: every scheduled bin on N of M assets; fewest p of s (k assets); capture ratio median
+r, lowest A a; n assets missing more bins than on any session of their own record". TAPE_BINS_DEPARTED (alerts channel) for
+that session when an asset misses more bins (the fewer of its trade and quote bins) than on any of its latest
+`RECORD_SESSIONS` (20) sessions before it; only the newest session is judged, so a backfill of history alerts nothing. The
+capture ratio is judged by statistical process control (amended by the coordinator, 2026-11-30, as an established
+standard): TAPE_CAPTURE_LOW when the newest session's ratio is below the Shewhart chart's lower 3-sigma limit on a robust
+centre and scale of the asset's own last 20 sessions, median - 3 x 1.4826 x MAD (`departure::{SPC_SIGMAS, MAD_TO_SIGMA}`;
+Montgomery, Introduction to Statistical Quality Control, cited from memory, not re-read); a zero MAD (a record of one
+session, or all equal) gives no limit, the bins rule covering a hard drop. Under normality about 0.13% per asset-session,
+about 0.08 alerts a day over 64 assets (a "below the least of its record" rule would have fired about 3 a day). Not a
+fitted number: the convention. On the witness day 45 of the 63 assets with a record fall below their limit (AAPL 0.312
+against 0.555). Witness: the engine's eng-s9 UACT bodies of
+2024-07-09, 07-17 and 09-18 (frozen first-build caches, `evidence/phase1-rebuild/4.2/built-bodies`): on 2024-09-18 (the
+replay files start 13:53 ET) 8 of 26 bins on every asset, capture ratio median 0.303, lowest UNG 0.156; 63 of 64 assets
+depart (ETHA has no record).
+
+## C-118 — Core keeps the discovered option adjustments and serves them in every claim (plan line 5.5; engine D-575 4.10.6)
+**State (decided is not built): BUILT, NOT VERIFIED ON A REAL DAY.** On `core-s16` (code `37cd91e`, test `b8c1f11`, migration
+0078). `POST /worker/v1/adjustments/discovered` (a lease's token) takes the engine's contract `{SYM: [{ex_date, kind:
+split|shift|root, n | strike_offset | root, first_seen, source: "provider split ratio"|"chain"}]}`, checks its form (each
+kind exactly its own figure, a member of the lease's profile, first seen on or after the ex-date) and keeps it in
+`core.adjustment_discovered` (the earliest sighting stands, so block order changes no body: engine
+`Universe::adjustments_on`); every claim carries the kept ones as `adjustments_discovered` (`{}` when none). Witness: EWJ's
+real discovery from its ex-date chain (2025-12-16, strikes lowered 0.16). **Not built, the engine's:** the worker's report
+(`Occ::discovery` is not sent to core yet, D-575). The bodies' `adjustment_note` (4.10.10) is served as stored by
+`detail=full`; it is not projected into `detail=coordinates`, which carries the engine's own view.
+
+## C-119 — The reference check as its own queued job on a sample, every nightly day and every canary day (plan line 5.4)
+**State (decided is not built): BUILT, NOT VERIFIED ON A REAL DAY.** On `core-s16` (code `4b1b1d2`, deploy `832d816`, tests to `b120e24`; migration 0079).
+**First, what the standalone check does (PROVEN by the code; plan 5.4's question):** core's REFCHECK job (C-073) is worked by
+`vyreon-worker run refcheck` (engine `vyreon-worker.rs:342`, `rerun.rs:1-16`), which recomputes the day without publishing it
+(the day block's fill and compute of T, publishing replaced) so the suite has the raw inputs, and judges core's stored bodies
+(the dump); restatable captures core keeps are reused, the rest fetched again. Its cost on the cluster (read-only): 2
+completed re-runs, leases 7.19 h and 3.87 h (suites 3.39 h and 0.52 h): about four to seven node-hours a day.
+**Built.** `core.refcheck_plan` and `core.refcheck_sample`; `core.refcheck_expected(profile, day, base)`: every published day
+while the profile's plan is not `sample` (C-073 as before); under `sample`, a sampled day (`random`, `unusual`, `canary`) or a
+nightly day (its base published by a daily block). The watch's re-runs and REFCHECK_NOT_RUN read it (`refcheck::current_days`,
+`state_with`), so a day outside it is neither queued nor counted not run. `vyreon-core refcheck plan <profile> all|sample`;
+`vyreon-core refcheck sample <profile> <first> <last> [--seed N] [--preview]` after the base build: `refcheck::SAMPLE_RANDOM`
+(60, the plan's number, an operations setting) drawn across months reproducibly (`refcheck::choose`: each month its share in
+rounds, the order SHA-256 of "<seed>:<month or session>", the seed printed and recorded), plus every day on which the engine's
+DLM-UNUSUALNESS states `flagged_count` above 0 (the engine's flag; no threshold of core's). `vyreon-core canary --run` records its
+days as sampled (`canary`, plan 6.6). The results are the REFCHECK reports in `core.refcheck_report`, which the canary's report
+reads. **The in-block check off** is the workers' setting `VYREON_REFCHECK=off` on the day-block and day-block-daily ScaledJobs
+(`deploy/k8s/50-keda.yaml`, an operations setting); `20-core.yaml` notes the release steps (`refcheck plan FREE_REPORT_64
+sample`, VYREON_CORE_REFCHECK_RERUN_HOURS "1"). Nothing applied here.
+Witness: the first build's 94 base sessions drawn with seed 20261130: 60 over all 18 months (`refcheck_sample.rs`); the real
+slice's day 2025-12-10 neither queued nor counted under the sample plan until sampled, then queued (`automation.rs`). The first
+build has no flagged day (the unusual set is empty there). Untested: the nightly branch of `refcheck_expected` (a daily block's
+day), and `canary --run`'s recording (no cluster writes).
+
+## C-120 — The census reads tonight's engine reasons, and a 20-F filer's public float is NOT APPLICABLE by its dated regime (engine D-580, D-581, D-582; census 6.0 (a), (d), (f))
+**State (decided is not built): BUILT, NOT VERIFIED ON A REAL DAY.** On `core-s16` (code `441b83b`, tests `051862d`). Evidence
+`evidence/phase1-rebuild/6.0/followups/` (witness.md, BUILT, SHA256SUMS).
+**1. UNDEFINED ON THE DAY gains the numerical-domain reasons (engine D-580, `h1-numerics/src/domain.rs`).**
+`coverage::UNDEFINED_ON_THE_DAY_REASONS` adds FLAT_HISTORY (the robust z's scale is zero, or at or below the floating-point
+resolution of its values, detail SUB_RESOLUTION_SCALE: the z divides by it) and NUMERICAL_DOMAIN (a NaN or infinite result,
+or an operation outside its domain), and the policy's cause codes SUB_RESOLUTION, NON_FINITE_RESULT, LOG_OF_NON_POSITIVE and
+SQRT_OF_NEGATIVE (`domain::Cause::code`, "the reason where the caller has none of its own"; no engine branch states them as a
+reason yet, eng-s17: details only; untested). Before this both reasons were ABSENT, the default. Both predate D-580: the first
+build's engine (760a8760) states FLAT_HISTORY in DLM-UNUSUALNESS and NUMERICAL_DOMAIN in the M0, path and derived owners;
+there NUMERICAL_DOMAIN also names a row whose quote does not identify σ (D-079's deep in-the-money American quote) and a
+solve whose residual cannot be certified (D-047): the tally names no role, so all of it is one class, and every one of
+those counts against coverage in either class. ENGINE_REASONS is unchanged: no new engine-fault reason on eng-s16 or
+eng-s17 (every new reason-like literal against 760a8760 read; NO_FINITE_STANDARD_ERROR, D-576, stays ABSENT: it is also
+stated when a prior band is missing). **What moves on the first build: nothing.** No piece of the frozen projections
+(the witness, the build's 94 days, the published store; `evidence/phase1-rebuild/5.3/first-build/`) states either
+reason. Expected on the next build (hypothesis, from D-580): TIP 2024-07-11's DLM-UNUSUALNESS `stochastic_k` z, published
+by the first build at 5.14e13, becomes one FLAT_HISTORY piece, UNDEFINED ON THE DAY.
+**2. A filing regime's NOT APPLICABLE on its dated span (6.0 (d), (f); D-582 row 14 as amended).** The engine states a 20-F
+filer's public float with the state NOT_APPLICABLE and the reason NOT_REPORTED_BY_FILER (`capval.rs:533-538`), deciding the
+regime from the filer's annual-only flows. Core counted it ABSENT (C-107's reason): `NOT_APPLICABLE_FACTS`' CDD-CAPVAL01
+row named the float but only matched the reason NOT_APPLICABLE, so it never applied. Now `REGIME_NOT_APPLICABLE`
+(CDD-CAPVAL01, NOT_REPORTED_BY_FILER, 20-F: Form 20-F's cover page does not call for the aggregate market value of the
+common equity held by non-affiliates, which Form 10-K's cover page does; from memory, not re-read) makes the piece NOT
+APPLICABLE on a day of the issuer's 20-F span in `FILING_REGIMES` (`coverage::filing_regime`: the latest row on or before
+the day), and ABSENT anywhere else; NOT_REPORTED_BY_FILER on every other sensor, or outside a span, stays ABSENT (C-107).
+**The spans (BABA and TSM, 20-F from 2024-07-09):** the regime on a day is the form of the latest periodic report accepted
+by then. The engine's real company captures (`h5-company/tests/fixtures/captures`, each filings list a year back): TSM's
+of 2025-07-09 (496), 2026-02-12 (601) and 2026-11-27 (921), unbroken from 2024-07-08, list its 20-Fs accepted 2025-04-17 and
+2026-04-16 and no 10-K or 10-Q; BABA's of 2026-05-06 (896) and 921, from 2025-05-05, its 20-Fs of 2025-06-26 and 2026-05-20
+and none. The rest (BABA before 2025-05-05; each issuer's latest report on 2024-07-09) from Intrinio's filings list, read
+2026-11-30 for 2023-01-01..2026-11-27: 20-Fs only (BABA 2023-07-21, 2024-05-23, 2025-06-26, 2026-05-20; TSM 2023-04-20,
+2024-04-18, 2025-04-17, 2026-04-16), no 10-K, no 10-Q; the same as core's earlier read of production capture 471. So each
+span covers phase 1 from its first day, 2024-07-09, to the newest filing read. **6.0 (f)'s other regime fact** (quarterly-only
+roles of an annual 20-F filer) was already in the table: FND01 states them NOT_APPLICABLE and its `NOT_APPLICABLE_FACTS` row
+leaves them out; it is held per sensor, not by span, because FND01's banking-template NOT_APPLICABLE applies to every filer
+and the tally names no role. **What moves on the first build (frozen projections, built scorecard equal to the stepped
+oracle):** CDD-CAPVAL01 only. The build's 94 days: 1,148 → 1,318 of 1,598 complete (71.8% → 82.4%; NOT APPLICABLE
+column 94 → 282; TSM 94 and BABA 76 readings complete, BABA's 18 days with a slot REPRESENTATION_INCOMPATIBLE stay
+ABSENT); the whole build 90.5% → 90.6% of 363,560, still 20 of 92 at the gate. The published store: 1,296 → 1,489 of 1,819
+(71.2% → 81.8%), 89.9% → 90.0% of 414,361, 18 of 92. The witness (three days): 36 → 41 of 51. SENSOR_WENT_DARK unchanged
+(it reads NOT_APPLICABLE by reason; two of 17 objects can never make CAPVAL dark).
+**3. Read, no change:** DLM-OI-CHANGE@2.4.0 (D-581 round 2) adds no reason, role or visibility to its bodies
+(CORPORATE_ACTION_EX_DATE is narrower, still ABSENT); the ex-date and adjusted-root observations
+(`OBSERVED_EX_DATE_START_OF_DAY`, `OBSERVED_ADJUSTED_ROOT`) are overlay statistics in the option source's identity, not body
+roles, so the census never sees them; the discovered-adjustments contract (C-118) is unchanged on eng-s16 and eng-s17.
+**Tests:** `scorecard.rs` asserts CAPVAL01's witness line (the first build's real BABA and TSM pieces); the database test
+`a_20f_filers_float_is_not_applicable_by_its_regime` (TSM's real eng-s8 body, `CAPVAL_TSM_2026_11_27`) replaces C-107's
+`a_concept_the_filer_did_not_report_counts_against_coverage`, whose witness was this float (superseded; C-107's rule keeps
+its first-build witnesses: FND01's and FND02's NOT_REPORTED_BY_FILER on AMD, AMZN, LLY, WMT, JPM, ABSENT). Item 1 has no
+test: no real piece states either reason yet (TIP 2024-07-11 is the case to freeze once a build publishes it).

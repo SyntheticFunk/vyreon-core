@@ -642,10 +642,6 @@ async fn settle_drain(client: &mut Client, lease: i64) -> Result<bool, String> {
                     None => return Ok(false),
                 }
             }
-            // a base published without its day-local revision is superseded, as a day set aside's is
-            // (release-3 audit, Gemini 3: C-063, migration 0039), so no reader sees half a day
-            let profile: String = tx.query_one("SELECT profile_id FROM core.job WHERE job_id = $1", &[&job]).await.map_err(db)?.get(0);
-            let dropped = dropped_base_clause(crate::publish::drop_base_without_day_local(&tx, job, &next, &profile).await?, &next);
             // the days it did: a finished job of their own, as a hand-over keeps them
             tx.execute(
                 "INSERT INTO core.job (kind, profile_id, engine_build, first_session, last_session, next_session, scope, state, attempts, max_attempts, finished_at, priority)
@@ -669,6 +665,10 @@ async fn settle_drain(client: &mut Client, lease: i64) -> Result<bool, String> {
                 .await
                 .map_err(db)?
                 .get(0);
+            // C-109 (plan line 5.8): a base published without its day-local revision stays published, the day
+            // recorded incomplete; the successor's block computes the day again
+            let profile: String = tx.query_one("SELECT profile_id FROM core.job WHERE job_id = $1", &[&job]).await.map_err(db)?.get(0);
+            let dropped = incomplete_base_clause(crate::publish::keep_base_incomplete(&tx, job, &next, &profile, "DRAINED", Some(new)).await?, &next);
             let why = if failure.is_empty() { outcome.to_lowercase() } else { crate::watch::one_line(&failure, 160) };
             notice::log(
                 &tx,
@@ -829,7 +829,7 @@ pub const FAILED_DAYS_NOTED: i64 = 3;
 /// after a failure): there is nothing left to claim. A day block out of attempts keeps only the
 /// day it stopped on: the days before it are done, the days after it become a new queued block,
 /// and no count of failed days pauses the queue (C-094). An ordered pass out of attempts
-/// stays FAILED without a pause; a tape job pauses the queue at once (the day blocks wait on it).
+/// stays FAILED without a pause; so does a tape job (C-101: the day blocks capture its tapes themselves).
 /// Returns true when the job was queued again.
 async fn requeue(db_client: &impl GenericClient, job: i64, why: &str) -> Result<bool, String> {
     // C-074: a republish's base waits STAGED for its day-local revision; an attempt that ends without
@@ -941,7 +941,16 @@ async fn requeue(db_client: &impl GenericClient, job: i64, why: &str) -> Result<
         return Ok(false);
     }
     if kind != "DAY_BLOCK" {
-        pause(db_client, &format!("job {job} failed for the last time: {why}")).await?;
+        // C-101 (owner, 2026-11-26: "the nightly should never get paused"): a tape job out of attempts no longer
+        // pauses the queue. It stays FAILED and is alerted (JOB_FAILED); the day blocks no longer wait on it
+        // (`core.claimable_job`, 0071): a block's own fill captures the tapes core holds no cache of (engine
+        // D-358), and a day whose tape cannot be had stops with its own cause, as any day does (C-094).
+        let day: String = db_client.query_one("SELECT first_session::text FROM core.job WHERE job_id = $1", &[&job]).await.map_err(db)?.get(0);
+        notice::log(
+            db_client,
+            &format!("Tape job for {day} failed for the last time (job {job}): {why}. Nothing is paused: the day blocks capture that session's tapes themselves."),
+        )
+        .await?;
         return Ok(false);
     }
     // the days before the failed one: a finished job of their own
@@ -981,15 +990,21 @@ async fn requeue(db_client: &impl GenericClient, job: i64, why: &str) -> Result<
         .await
         .map_err(db)?
         .get(0);
-    // audit 2026-11-22 round 2 core-r2 1: a base its day-local revision never joined is superseded, so
-    // no later day's history reads the day this block leaves missing
-    let local = dropped_base_clause(crate::publish::drop_base_without_day_local(db_client, job, &day, &profile).await?, &day);
+    // C-109 (plan line 5.8; supersedes audit 2026-11-22 round 2 core-r2 1): a base its day-local revision never joined
+    // stays published, the day recorded incomplete, and the block is queued again once
+    let kept = crate::publish::keep_base_incomplete(db_client, job, &day, &profile, "FAILED", None).await?;
+    let requeued = kept.and_then(|k| k.1).is_some();
+    let local = incomplete_base_clause(kept, &day);
     // C-094 (owner, 2026-11-26: "the nightly should never get paused"; the run records every fault and goes on):
     // failed days no longer pause the queue, at any count. Each is set aside and alerted (JOB_FAILED); systematic
     // breakage is the stop rule's to say (C-090), and stopping the backfill is `backfill stop`, which never
     // touches the nightly.
     let after = if rest == 1 { "; the rest of its block is queued again" } else { "" };
     let standing = if failed >= FAILED_DAYS_NOTED { format!(" {failed} days stand failed.") } else { String::new() };
+    if requeued {
+        notice::log(db_client, &format!("Day {day} failed for the last time (job {job}): {why}{after}{local}. The build goes on.{standing}")).await?;
+        return Ok(true);
+    }
     notice::log(db_client, &format!("Day {day} failed for the last time and is set aside (job {job}): {why}{after}{local}. The build goes on.{standing}")).await?;
     Ok(false)
 }
@@ -1026,13 +1041,15 @@ async fn missing_day_local(db_client: &impl GenericClient, job: i64, day: &str) 
     }))
 }
 
-/// The clause a notice gives a base `drop_base_without_day_local` superseded; else empty.
-fn dropped_base_clause(base: Option<i64>, day: &str) -> String {
-    base.map_or_else(String::new, |b| {
-        format!(
-            "; its base revision {b} was published but no day-local derived revision on it: the base is superseded, so no later day's \
-             history reads {day} (a missing date everywhere; `vyreon-core queue retry-failed` computes the day again)"
-        )
+/// C-109: the clause a notice gives a base `keep_base_incomplete` left published without its day-local revision; else
+/// empty.
+fn incomplete_base_clause(kept: Option<(i64, Option<i64>)>, day: &str) -> String {
+    kept.map_or_else(String::new, |(b, again)| {
+        let next = match again {
+            Some(j) => format!("job {j} computes the day again"),
+            None => "nothing computes it again by itself (`vyreon-core queue retry-failed` does)".to_owned(),
+        };
+        format!("; its base revision {b} is published but no day-local derived revision on it: the base stays published and {day} stands incomplete; {next}")
     })
 }
 
@@ -1584,6 +1601,48 @@ pub async fn fail(client: &mut Client, token: &str, stage: &str, message: &str, 
     Ok(again)
 }
 
+/// C-101 (owner, 2026-11-26: "the nightly should never get paused"; 2026-11-27: "the system needs to eventually
+/// function without you"): a bundle core refused (a failed check, `publish::Error::Refused`) no longer pauses the
+/// queue. It is recorded (`core.bundle_refusal`) and contained to its job's day, the way C-075 holds a day its
+/// input plan refused: the first refusal leaves the job one more attempt (a body changed on the way is refused
+/// too, and the next attempt's bundle may pass); a second refusal of the same job's day spends its attempts, so
+/// the attempt's end (the worker's `fail`, or its lease expiring) sets the day aside as any day out of attempts
+/// (C-094: FAILED, alerted JOB_FAILED with the worker's stop message, the rest of its block queued again, the
+/// build going on). Returns whether the day is held.
+pub async fn bundle_refused(c: &impl GenericClient, lease: &Held, why: &str) -> Result<bool, String> {
+    let why = crate::watch::one_line(&scrubbed(why), 300);
+    let day = lease.next_session.clone().unwrap_or_else(|| lease.first_session.clone());
+    let earlier: i64 = c
+        .query_one("SELECT count(*) FROM core.bundle_refusal WHERE job_id = $1 AND session = $2::text::date AND lease_id <> $3", &[&lease.job_id, &day, &lease.lease_id])
+        .await
+        .map_err(db)?
+        .get(0);
+    let hold = earlier > 0;
+    let new = c
+        .execute(
+            "INSERT INTO core.bundle_refusal (job_id, lease_id, session, why, held) VALUES ($1, $2, $3::text::date, $4, $5) ON CONFLICT (lease_id) DO NOTHING",
+            &[&lease.job_id, &lease.lease_id, &day, &why, &hold],
+        )
+        .await
+        .map_err(db)?;
+    // held: every attempt spent; else at most one more
+    c.execute(
+        "UPDATE core.job SET attempts = GREATEST(attempts, max_attempts - CASE WHEN $2 THEN 0 ELSE 1 END) WHERE job_id = $1",
+        &[&lease.job_id, &hold],
+    )
+    .await
+    .map_err(db)?;
+    if new == 1 {
+        let what = if hold {
+            "refused again: nothing more is tried on that day until a new build or `vyreon-core queue retry-failed`"
+        } else {
+            "the day is tried once more"
+        };
+        notice::log(c, &format!("Bundle of {day} refused by core (job {}, {}): {why}; {what}. Nothing is paused.", lease.job_id, lease.worker)).await?;
+    }
+    Ok(hold)
+}
+
 /// C-075: how the engine says a day was refused by its input plan (`stop: <date> not published: <date>
 /// refused by the input plan (plan.json)`, engine `day.rs`).
 pub const PLAN_REFUSED: &str = "refused by the input plan";
@@ -1790,7 +1849,7 @@ pub async fn retry_failed(db_client: &impl GenericClient) -> Result<u64, String>
 /// x, 2: a repair a republish queued, then cancelled). Returns how many jobs were cancelled.
 pub async fn cancel(client: &mut Client, jobs: &[i64]) -> Result<u64, String> {
     let tx = client.transaction().await.map_err(db)?;
-    // a cancelled day block may take down its day's base (`cancel_in`): the publish lock first
+    // a cancelled day block may leave its day incomplete (`cancel_in`, C-109): the publish lock first, as before
     tx.execute(PUBLISH_LOCK, &[]).await.map_err(db)?;
     let cancelled = cancel_in(&tx, jobs).await?;
     tx.commit().await.map_err(db)?;
@@ -1840,12 +1899,12 @@ pub(crate) async fn cancel_in(tx: &impl GenericClient, jobs: &[i64]) -> Result<V
         let days: Vec<(String, String, bool)> = absent.iter().filter(|(_, p, _)| *p == profile).cloned().collect();
         crate::watch::not_derived(tx, &days, "Cancelling their ordered pass left").await?;
     }
-    // a day block cancelled on a day whose base it published without the day-local revision: the base
-    // is superseded, as when a block is set aside (audit 2026-11-22 round 2 core-r2 1)
+    // C-109 (plan line 5.8): a day block cancelled on a day whose base it published without the day-local revision
+    // leaves the base published and the day recorded incomplete; a cancellation queues nothing
     for r in rows.iter().filter(|r| r.get::<_, String>(1) == "DAY_BLOCK") {
         let (job, day, profile): (i64, Option<String>, String) = (r.get(0), r.get(2), r.get(3));
         if let Some(day) = day {
-            let local = dropped_base_clause(crate::publish::drop_base_without_day_local(tx, job, &day, &profile).await?, &day);
+            let local = incomplete_base_clause(crate::publish::keep_base_incomplete(tx, job, &day, &profile, "CANCELLED", None).await?, &day);
             if !local.is_empty() {
                 notice::log(tx, &format!("Day block job {job} cancelled on {day}{local}.")).await?;
             }

@@ -19,7 +19,7 @@
 //! the headline's one quiet line; with no work left and nothing new, no post. A window's post is queued
 //! with the window, in one transaction, so a window is never posted twice nor lost (C-027's outbox).
 use crate::notice;
-use crate::watch::{self, LIMIT, ZONE, one_line};
+use crate::watch::{LIMIT, ZONE, one_line};
 use serde_json::Value;
 use tokio_postgres::{Client, GenericClient};
 
@@ -88,43 +88,10 @@ pub fn refcheck_words(r: &Value) -> String {
     }
 }
 
-/// One published day's line, in plain words (owner, 2026-11-25): "New: Jul 18 done in 3.6 h — 99.6% of
-/// readings; 2 withheld by engine bugs (ARKK); 9 withheld: provider had no data (IBIT, ETHA)". The share of
-/// its slots with a value; its engine faults (a defect, never hidden) and its provider absences, each by
-/// its stated reason and with the assets behind it, up to 3; a reference check that disagrees or did not
-/// complete (one that agrees, or is not in yet, is not news).
-pub fn day_line(date: &str, t: watch::Tally, faulted: &[String], absent: &[String], refcheck: Option<&Value>, minutes: Option<f64>) -> String {
-    let share = if t.slots > 0 { 100.0 * (t.slots - t.withheld) as f64 / t.slots as f64 } else { 0.0 };
-    let took = minutes.map_or(String::new(), |m| format!(" in {}", duration(m)));
-    let mut line = format!("New: {date} done{took} — {} of readings", percent(share));
-    let who = |a: &[String]| if a.is_empty() { String::new() } else { format!(" ({})", names_max(a, 3)) };
-    if t.engine_faults > 0 {
-        line.push_str(&format!("; {} withheld by engine bugs{}", thousands(t.engine_faults), who(faulted)));
-    }
-    // (engine investigation, 2026-11-25) a provider's stated absence is no engine bug: said apart
-    if t.provider_withheld > 0 {
-        line.push_str(&format!("; {} withheld: provider had no data{}", thousands(t.provider_withheld), who(absent)));
-    }
-    if let Some(flag) = refcheck.and_then(refcheck_flag) {
-        line.push_str(&format!("; {flag}"));
-    }
-    line
-}
-
 /// "a, b, c and 4 more".
 pub fn names_max(names: &[String], max: usize) -> String {
     let shown = names.iter().take(max).cloned().collect::<Vec<_>>().join(", ");
     if names.len() > max { format!("{shown} and {} more", names.len() - max) } else { shown }
-}
-
-/// A reference check worth a line (C-073): one that disagrees or did not complete; None for one
-/// that agrees or is not judged yet (the digest counts those).
-pub fn refcheck_flag(r: &Value) -> Option<String> {
-    match r["outcome"].as_str() {
-        Some("COMPLETED") => r["unexplained"].as_i64().filter(|u| *u > 0).map(|u| format!("its reference check disagrees on {}", thousands(u))),
-        Some(_) => Some("its reference check did not finish".to_owned()),
-        None => None,
-    }
 }
 
 /// "99.1%", "100%", "0.7%".
@@ -424,7 +391,34 @@ struct Composed {
     database: String,
     /// C-093: what is running at the window's end, the last line of every post.
     running: String,
+    /// C-100: the days published in the window, one line before `running` ("Published: 3 days (…) · 5 of 597
+    /// kept"); `.1` is the same without the count, for the morning's post, whose first line states it.
+    published: Option<(String, String)>,
 }
+
+/// C-100 (owner, 2026-11-27: the progress channel did not say when a day published): the days published in a
+/// window as one line, the first `PUBLISHED_NAMED` by name: "Published: 3 days (Sep 18, 2026; Jul 9, 2024; Sep 18,
+/// 2024) · 5 of 597 kept". `kept` is (kept, total) of the database's line; without it the count is left out.
+pub fn published_line(days: &[String], kept: Option<(i64, i64)>) -> Option<String> {
+    if days.is_empty() {
+        return None;
+    }
+    let mut names: Vec<String> = days.iter().take(PUBLISHED_NAMED).map(|d| span(d, d)).collect();
+    if days.len() > PUBLISHED_NAMED {
+        let last = names.len() - 1;
+        names[last] = format!("{} and {} more", names[last], days.len() - PUBLISHED_NAMED);
+    }
+    let mut line = format!("Published: {} ({})", counted(days.len() as i64, "day", "days"), names.join("; "));
+    match kept {
+        Some((kept, total)) if total > 0 => line.push_str(&format!(" · {} of {} kept", thousands(kept), thousands(total))),
+        Some((kept, _)) => line.push_str(&format!(" · {} kept", thousands(kept))),
+        None => {}
+    }
+    Some(line)
+}
+
+/// C-100: how many published days a window's line names before "and N more".
+pub const PUBLISHED_NAMED: usize = 6;
 
 /// A logged line as the progress channel says it, in plain words (owner, 2026-11-25: "currently its
 /// exposing a lot of alphanumeric codes"): the events the owner follows, each one short sentence; None for
@@ -632,10 +626,46 @@ async fn compose(c: &mut impl GenericClient, profile: &str, phase: Option<&(Stri
     }
     events.sort_by(|a, b| a.0.cmp(&b.0));
     let lines: Vec<(String, Shown)> = events.into_iter().map(|(_, l, s)| (l, s)).collect();
-    let news = !lines.is_empty();
     let database = database_line(c, profile, phase, end).await?;
     let running = running_line(c, profile, end).await?;
-    Ok(Composed { lines, routine: Vec::new(), news, database, running })
+    // C-100: the days published in this window (its base, published whole: with its day-local layer), in the
+    // order they came; read under a transaction of its own, and a failure leaves the line out, never the post
+    let published = match published_in(c, profile, phase, start, end).await {
+        Ok(p) => p,
+        Err(e) => {
+            eprintln!("vyreon-core: the window's published days were not read (the progress post goes on): {e}");
+            None
+        }
+    };
+    let news = !lines.is_empty() || published.is_some();
+    Ok(Composed { lines, routine: Vec::new(), news, database, running, published })
+}
+
+/// C-100: `published_line` for the window (start, end]: with the database's count, and without.
+async fn published_in(c: &mut impl GenericClient, profile: &str, phase: Option<&(String, String)>, start: &str, end: &str) -> Result<Option<(String, String)>, String> {
+    let tx = c.transaction().await.map_err(db)?;
+    let read = async {
+        let rows = tx
+            .query(
+                "SELECT d.represented_date::text FROM vyreon.day_revision d
+                 WHERE d.profile_id = $3 AND d.base_revision IS NULL AND d.state = 'PUBLISHED'
+                   AND d.published_at > $1::text::timestamptz AND d.published_at <= $2::text::timestamptz
+                   AND EXISTS (SELECT FROM vyreon.day_revision l WHERE l.base_revision = d.revision_id AND l.day_local AND l.state = 'PUBLISHED')
+                 ORDER BY d.published_at, d.revision_id LIMIT 500",
+                &[&start, &end, &profile],
+            )
+            .await
+            .map_err(db)?;
+        let days: Vec<String> = rows.iter().map(|r| r.get(0)).collect();
+        if days.is_empty() {
+            return Ok(None);
+        }
+        let n = database_counts(&tx, profile, phase, end).await?;
+        Ok(published_line(&days, Some((n.kept, n.total))).zip(published_line(&days, None)))
+    }
+    .await;
+    let _ = tx.rollback().await;
+    read
 }
 
 /// C-093 (owner, 2026-11-26: "seeing live jobs in the progress discord channel would be useful"): the day blocks
@@ -726,45 +756,32 @@ pub fn span(first: &str, last: &str) -> String {
     }
 }
 
-/// C-091: the database's progress at `now`, one line: "Database: 212 of 597 days kept (current build) · 99.4% of
-/// readings measured · finish ~Dec 14".
+/// C-091: the database's progress at `now`, one line: "Database: 212 of 597 days kept (current build) · complete
+/// readings 96.1% (census, plan 6.0), 71 of 86 sensors at the 95% gate · finish ~Dec 14".
 /// The days kept are the phase's sessions (VYREON_CORE_PROGRESS_FROM/TO; unset: every session a backfill block
 /// covers) published whole (base and day-local) by the newest running build. The finish is at the build's own
 /// measured rate: its days kept in the last 24 hours (or since its first, if later), said once it has kept
 /// `ETA_MIN_DAYS` days and run `ETA_MIN_HOURS`; before, no date.
-pub async fn database_line(c: &impl GenericClient, profile: &str, phase: Option<&(String, String)>, now: &str) -> Result<String, String> {
-    let r = c
-        .query_one(
-            "WITH s AS (SELECT DISTINCT x.session FROM core.job j JOIN core.session x ON x.session BETWEEN j.first_session AND j.last_session
-                        WHERE $3::text IS NULL AND j.kind = 'DAY_BLOCK' AND j.profile_id = $1 AND j.priority = 0
-                          AND NOT COALESCE(j.scope @> '{\"compare_only\": true}', false)
-                          AND NOT EXISTS (SELECT FROM core.omitted_session o WHERE o.session = x.session AND o.profile_id = $1)
-                        UNION
-                        SELECT x.session FROM core.session x WHERE x.session BETWEEN $3::text::date AND $4::text::date
-                          AND NOT EXISTS (SELECT FROM core.omitted_session o WHERE o.session = x.session AND o.profile_id = $1)),
-                  cur AS (SELECT engine_build FROM core.engine_build WHERE core.build_runs(engine_build) ORDER BY admitted_at DESC, engine_build LIMIT 1),
-                  kept AS (SELECT s.session, l.published_at, b.revision_id AS base, l.revision_id AS local FROM s
-                           JOIN vyreon.day_revision b ON b.represented_date = s.session AND b.profile_id = $1 AND b.state = 'PUBLISHED' AND b.base_revision IS NULL
-                                AND b.engine_build = (SELECT engine_build FROM cur)
-                           JOIN LATERAL (SELECT l.published_at, l.revision_id FROM vyreon.day_revision l WHERE l.base_revision = b.revision_id AND l.day_local AND l.state = 'PUBLISHED'
-                                         ORDER BY l.revision_id DESC LIMIT 1) l ON true
-                           WHERE l.published_at <= $2::text::timestamptz)
-             SELECT (SELECT count(*) FROM s), (SELECT count(*) FROM kept),
-                    (SELECT count(*) FROM kept WHERE published_at > $2::text::timestamptz - interval '24 hours'),
-                    extract(epoch FROM $2::text::timestamptz - GREATEST((SELECT min(published_at) FROM kept), $2::text::timestamptz - interval '24 hours'))::float8 / 3600,
-                    (SELECT sum(t.slots)::bigint FROM kept k JOIN core.revision_tally t ON t.revision_id IN (k.base, k.local)),
-                    (SELECT sum(t.withheld)::bigint FROM kept k JOIN core.revision_tally t ON t.revision_id IN (k.base, k.local))",
-            &[&profile, &now, &phase.map(|p| p.0.clone()), &phase.map(|p| p.1.clone())],
-        )
-        .await
-        .map_err(db)?;
-    let (total, kept, recent, hours): (i64, i64, i64, Option<f64>) = (r.get(0), r.get(1), r.get(2), r.get(3));
-    let (slots, withheld): (Option<i64>, Option<i64>) = (r.get(4), r.get(5));
+/// C-110 (plan line 5.11): the share is the scorecard's (`coverage::read`, every layer, the census's classes) over the
+/// phase's published sessions (every published session when no phase is set), read under the counting limits; a
+/// failure of that read leaves the part out. It replaces "x% of readings measured" (whole-slot engine faults only) and
+/// C-100's "whole readings withheld a day for stated reasons".
+pub async fn database_line(c: &mut impl GenericClient, profile: &str, phase: Option<&(String, String)>, now: &str) -> Result<String, String> {
+    let n = database_counts(c, profile, phase, now).await?;
+    let (total, kept, recent, hours) = (n.total, n.kept, n.recent, n.hours);
     let mut line = if total > 0 { format!("Database: {} of {} days kept (current build)", thousands(kept), thousands(total)) } else { format!("Database: {} days kept (current build)", thousands(kept)) };
-    // (owner, 2026-11-26: "worth keeping the % of readings number") the share of the kept days' slots with a value,
-    // over the day's two layers as the watch has counted them (`core.revision_tally`)
-    if let (Some(slots), Some(withheld)) = (slots.filter(|n| *n > 0), withheld) {
-        line.push_str(&format!(" · {} of readings measured", percent(100.0 * (slots - withheld) as f64 / slots as f64)));
+    let range = phase.map(|p| (p.0.as_str(), p.1.as_str()));
+    if let Some(card) = crate::coverage::read_limited(c, profile, range, now, None, "the database line's coverage").await {
+        let (readings, complete) = card.totals();
+        if readings > 0 {
+            line.push_str(&format!(
+                " · complete readings {}% (census, plan 6.0), {} of {} sensors at the {}% gate",
+                crate::coverage::pct(complete, readings),
+                card.at_gate(),
+                card.sensors.len(),
+                crate::coverage::GATE_PCT
+            ));
+        }
     }
     if total > 0 && kept >= total {
         line.push_str(" · done");
@@ -778,6 +795,50 @@ pub async fn database_line(c: &impl GenericClient, profile: &str, phase: Option<
         line.push_str(&format!(" · finish ~{at} at the measured rate"));
     }
     Ok(line)
+}
+
+/// What `database_line` says, counted: the phase's sessions, those kept by the newest running build, the kept of
+/// the last 24 hours and the hours they span.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct DatabaseCounts {
+    pub total: i64,
+    pub kept: i64,
+    pub recent: i64,
+    pub hours: Option<f64>,
+}
+
+/// The phase's sessions (`s`), the newest running build (`cur`) and the days it has kept whole (`kept`: base and
+/// day-local published), as `database_counts` reads them; $1 the profile, $2 now, $3/$4 the phase's bounds.
+const KEPT: &str = "WITH s AS (SELECT DISTINCT x.session FROM core.job j JOIN core.session x ON x.session BETWEEN j.first_session AND j.last_session
+                        WHERE $3::text IS NULL AND j.kind = 'DAY_BLOCK' AND j.profile_id = $1 AND j.priority = 0
+                          AND NOT COALESCE(j.scope @> '{\"compare_only\": true}', false)
+                          AND NOT EXISTS (SELECT FROM core.omitted_session o WHERE o.session = x.session AND o.profile_id = $1)
+                        UNION
+                        SELECT x.session FROM core.session x WHERE x.session BETWEEN $3::text::date AND $4::text::date
+                          AND NOT EXISTS (SELECT FROM core.omitted_session o WHERE o.session = x.session AND o.profile_id = $1)),
+                  cur AS (SELECT engine_build FROM core.engine_build WHERE core.build_runs(engine_build) ORDER BY admitted_at DESC, engine_build LIMIT 1),
+                  kept AS (SELECT s.session, l.published_at, b.revision_id AS base, l.revision_id AS local FROM s
+                           JOIN vyreon.day_revision b ON b.represented_date = s.session AND b.profile_id = $1 AND b.state = 'PUBLISHED' AND b.base_revision IS NULL
+                                AND b.engine_build = (SELECT engine_build FROM cur)
+                           JOIN LATERAL (SELECT l.published_at, l.revision_id FROM vyreon.day_revision l WHERE l.base_revision = b.revision_id AND l.day_local AND l.state = 'PUBLISHED'
+                                         ORDER BY l.revision_id DESC LIMIT 1) l ON true
+                           WHERE l.published_at <= $2::text::timestamptz)";
+
+pub async fn database_counts(c: &impl GenericClient, profile: &str, phase: Option<&(String, String)>, now: &str) -> Result<DatabaseCounts, String> {
+    let (from, to) = (phase.map(|p| p.0.clone()), phase.map(|p| p.1.clone()));
+    let r = c
+        .query_one(
+            &format!(
+                "{KEPT}
+             SELECT (SELECT count(*) FROM s), (SELECT count(*) FROM kept),
+                    (SELECT count(*) FROM kept WHERE published_at > $2::text::timestamptz - interval '24 hours'),
+                    extract(epoch FROM $2::text::timestamptz - GREATEST((SELECT min(published_at) FROM kept), $2::text::timestamptz - interval '24 hours'))::float8 / 3600"
+            ),
+            &[&profile, &now, &from, &to],
+        )
+        .await
+        .map_err(db)?;
+    Ok(DatabaseCounts { total: r.get(0), kept: r.get(1), recent: r.get(2), hours: r.get(3) })
 }
 
 /// C-091: the finish is said once the build has kept this many days within the rate's window, and
@@ -797,17 +858,29 @@ fn render(composed: &Composed, label: &str, heartbeat: bool) -> (Option<String>,
     // C-091: the morning's post leads with the database's progress; any other, with its first event
     let _ = label;
     let lines: Vec<String> = composed.lines.iter().map(|(l, _)| crate::plain::plain(l)).collect();
-    let (header, rest) = if heartbeat {
-        (composed.database.clone(), &lines[..])
-    } else {
-        (lines[0].clone(), &lines[1..])
+    // C-100: the window's published days: with the count, or (the morning's post, whose first line is the
+    // database's) without. Like `running` it is no event: it closes the post and never counts as carried.
+    let published = composed.published.as_ref().map(|(counted, bare)| if heartbeat { bare.clone() } else { counted.clone() });
+    let (header, rest, header_is_event) = match (heartbeat, lines.first()) {
+        (true, _) => (composed.database.clone(), &lines[..], false),
+        (false, Some(first)) => (first.clone(), &lines[1..], true),
+        // nothing happened but days published: their line leads
+        (false, None) => match &published {
+            Some(p) => {
+                let (posts, _) = split_counted(p, &[crate::plain::plain(&composed.running)]);
+                return (posts.into_iter().next(), 0);
+            }
+            None => return (None, 0),
+        },
     };
     // C-093: what is running closes every post; it is no event, so it never counts as carried
     let mut rest: Vec<String> = rest.to_vec();
+    let fixed = 1 + usize::from(published.is_some());
+    rest.extend(published);
     rest.push(crate::plain::plain(&composed.running));
     let (posts, carried) = split_counted(&header, &rest);
-    let carried = carried.min(rest.len() - 1);
-    (posts.into_iter().next(), if heartbeat { carried } else { carried + 1 })
+    let carried = carried.min(rest.len() - fixed);
+    (posts.into_iter().next(), if header_is_event { carried + 1 } else { carried })
 }
 
 /// `text` cut to at most `max` characters, the characters left out counted at its end ("… (N
@@ -994,27 +1067,10 @@ mod tests {
         assert_eq!(thousands(1234567), "1,234,567");
     }
 
-    /// C-073 (owner, 2026-11-24): a day reads as its date, the share of its readings with a value,
-    /// its engine faults flagged, a check that disagrees or did not complete flagged, and its hours;
-    /// provider absences are not in the line. The counts are the real slice's AAPL day; the minutes
-    /// are made up for the test.
+    /// C-073: shares and the reference check in words. (C-110: the day's "x% of readings" line, `day_line`, was no
+    /// longer posted anywhere and is retired with its asserts.)
     #[test]
     fn a_published_day_reads_in_one_line() {
-        let untriaged = json!({"outcome": "COMPLETED", "unexplained": null});
-        // (owner, 2026-11-25) plain words, the assets behind the engine faults named (3, then counted)
-        // the real slice's AAPL day: 6 engine-fault slots and 288 provider absences (its 294 withheld less the 6)
-        let assets: Vec<String> = ["ARKK", "IBIT", "MSTR", "TSLA"].map(String::from).to_vec();
-        let t = watch::Tally { slots: 3904, withheld: 294, provider_withheld: 288, engine_faults: 6 };
-        assert_eq!(
-            day_line("Dec 16", t, &assets, &["ETHA".to_owned(), "IBIT".to_owned()], Some(&untriaged), Some(318.0)),
-            "New: Dec 16 done in 5.3 h — 92.5% of readings; 6 withheld by engine bugs (ARKK, IBIT, MSTR and 1 more); 288 withheld: provider had no data (ETHA, IBIT)"
-        );
-        let clean = watch::Tally { slots: 3904, withheld: 0, provider_withheld: 0, engine_faults: 0 };
-        assert_eq!(day_line("Aug 13", clean, &[], &[], None, Some(52.0)), "New: Aug 13 done in 52 min — 100% of readings");
-        let disagrees = json!({"outcome": "COMPLETED", "unexplained": 254});
-        assert_eq!(day_line("Oct 28", clean, &[], &[], Some(&disagrees), None), "New: Oct 28 done — 100% of readings; its reference check disagrees on 254");
-        let timeout = json!({"outcome": "TIMEOUT"});
-        assert_eq!(day_line("Oct 28", clean, &[], &[], Some(&timeout), None), "New: Oct 28 done — 100% of readings; its reference check did not finish");
         assert_eq!((percent(0.67), percent(100.0), percent(99.14)), ("0.7%".to_string(), "100%".to_string(), "99.1%".to_string()));
         assert_eq!(refcheck_words(&json!({"outcome": "COMPLETED", "checked": 91066, "failed": 0})), "reference check agrees (91,066 comparisons)");
         assert_eq!(
@@ -1184,6 +1240,20 @@ mod tests {
     #[test]
     fn running_now_names_each_block_and_the_nightly() {
         let b = |f: &str, l: &str, n: bool| (f.to_owned(), l.to_owned(), n);
+        // C-100: the days a window published, one line; six by name, then counted; the count beside it
+        let d = |s: &str| s.to_owned();
+        assert_eq!(published_line(&[], Some((5, 597))), None);
+        assert_eq!(published_line(&[d("2026-09-18")], Some((2, 597))).unwrap(), "Published: 1 day (Sep 18, 2026) · 2 of 597 kept");
+        assert_eq!(
+            published_line(&[d("2026-09-18"), d("2024-07-09"), d("2024-09-18")], Some((5, 597))).unwrap(),
+            "Published: 3 days (Sep 18, 2026; Jul 9, 2024; Sep 18, 2024) · 5 of 597 kept"
+        );
+        let eight: Vec<String> = (1..=8).map(|i| format!("2025-03-0{i}")).collect();
+        assert_eq!(
+            published_line(&eight, None).unwrap(),
+            "Published: 8 days (Mar 1, 2025; Mar 2, 2025; Mar 3, 2025; Mar 4, 2025; Mar 5, 2025; Mar 6, 2025 and 2 more)"
+        );
+        assert_eq!(published_line(&[d("2026-09-18")], Some((3, 0))).unwrap(), "Published: 1 day (Sep 18, 2026) · 3 kept");
         assert_eq!(running_words(&[]), "Running now: nothing");
         let o = |k: &str, n: i64| (k.to_owned(), n);
         assert_eq!(running_with(&[], &[o("TAPE", 3), o("ORDERED_PASS", 1)]), "Running now: 3 tape captures, 1 history pass");

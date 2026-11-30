@@ -194,6 +194,16 @@ async fn a_tape_worker_a_day_worker_and_the_ordered_pass_do_a_day_over_http() {
     // C-057: and each member's first option session where core holds the provider's evidence
     // (ETHA's first chain 2025-04-11, IBIT's 2024-11-19); the other members have none
     assert_eq!(day["first_option_sessions"], json!({"ETHA": "2025-04-11", "IBIT": "2024-11-19"}));
+    // C-118 (plan line 5.5; engine D-575 4.10.6): no discovery kept yet; the worker reports the one the engine found on
+    // EWJ's real ex-date chain (2025-12-16, every strike lowered by 0.16, first seen that session: D-575's real test);
+    // kept once, the earliest sighting standing, and served in the contract's form
+    assert_eq!(day["adjustments_discovered"], json!({}));
+    let ewj_found = json!({"EWJ": [{"ex_date": "2025-12-16", "kind": "shift", "strike_offset": 0.16, "first_seen": "2025-12-16", "source": "chain"}]});
+    assert_eq!(s.post("/adjustments/discovered", token, ewj_found.clone()).await, (StatusCode::OK, json!({"kept": 1, "new": 1})));
+    let mut later = ewj_found.clone();
+    later["EWJ"][0]["first_seen"] = json!("2026-04-27");
+    assert_eq!(s.post("/adjustments/discovered", token, later).await, (StatusCode::OK, json!({"kept": 1, "new": 0})));
+    assert_eq!(core_db::discovered::for_profile(&admin, PROFILE).await.unwrap(), ewj_found);
     // the bundle states the day's listed members: the asset keys with a ticker that day
     let listed: Vec<&str> = members.iter().filter(|m| m["ticker"].is_string()).map(|m| m["asset_key"].as_str().unwrap()).collect();
     assert_eq!(listed, test_support::slice::members_except(&[]));
@@ -252,6 +262,12 @@ async fn a_tape_worker_a_day_worker_and_the_ordered_pass_do_a_day_over_http() {
     assert_eq!(listed["captures"].as_array().unwrap().iter().map(|c| c["identity"].as_str().unwrap()).collect::<Vec<_>>(), [test_support::MACRO_CAPTURE_IDENTITY]);
     let fetched = s.http.get(format!("{captures}/2025-12-03/macro/{}", test_support::MACRO_CAPTURE_IDENTITY)).bearer_auth(token).send().await.unwrap();
     assert_eq!(fetched.headers()["content-type"], "application/gzip");
+    // C-107 (engine D-573, C1): the previous reading's INDPRO reference year, for the lease's profile: the slice's
+    // published day holds no CDD-MACRO01 reading, so there is none; without a lease, nothing is answered
+    let previous = format!("{}/worker/v1/macro/2025-12-11/previous", s.url);
+    let none: Value = s.http.get(&previous).bearer_auth(token).send().await.unwrap().json().await.unwrap();
+    assert_eq!(none, json!({"session": "2025-12-11", "previous": null}));
+    assert_eq!(s.http.get(&previous).send().await.unwrap().status(), StatusCode::UNAUTHORIZED);
     assert_eq!(fetched.bytes().await.unwrap().as_ref(), test_support::MACRO_CAPTURE);
     // and for the owner, with an admin key (a read key is not enough: these are the provider's
     // raw responses)
@@ -338,14 +354,21 @@ async fn a_refused_bundle_pauses_the_queue_and_a_failing_worker_sends_its_log() 
     let r = s.http.post(format!("{}/worker/v1/days", s.url)).bearer_auth(token).body(bytes).send().await.unwrap();
     assert_eq!(r.status(), StatusCode::UNPROCESSABLE_ENTITY);
     assert!(r.json::<Value>().await.unwrap()["error"].as_str().unwrap().contains("unreadable bundle"));
+    // C-101: the refusal is contained to that job's day: recorded, one more attempt left, nothing paused, and the
+    // other day's block is still handed out
     let status = work::status(&admin).await.unwrap();
-    assert_eq!(status["paused"], true);
-    assert!(status["pause_reason"].as_str().unwrap().contains("(day-1): bundle refused: unreadable bundle"), "{status}");
-    // the pause and its notice were written together
+    assert_eq!(status["paused"], false);
     let notice: String = admin.query_one("SELECT message FROM core.notice WHERE NOT post ORDER BY notice_id DESC LIMIT 1", &[]).await.unwrap().get(0);
-    assert!(notice.starts_with("Queue paused: job ") && notice.contains("bundle refused: unreadable bundle"), "{notice}");
-    assert_eq!(s.claim("day-block", &s.base_build, "day-2").await.status(), StatusCode::NO_CONTENT);
-    assert_eq!(s.post("/lease/heartbeat", token, json!({})).await.1["paused"], true, "the worker learns of the pause");
+    assert!(notice.starts_with("Bundle of 2025-12-10 refused by core (job ") && notice.contains("day-1): unreadable bundle") && notice.ends_with("; the day is tried once more. Nothing is paused."), "{notice}");
+    let (attempts, max, held): (i32, i32, bool) = {
+        let r = admin.query_one("SELECT j.attempts, j.max_attempts, r.held FROM core.bundle_refusal r JOIN core.job j USING (job_id)", &[]).await.unwrap();
+        (r.get(0), r.get(1), r.get(2))
+    };
+    assert_eq!((attempts, held), (max - 1, false), "one more attempt, not held");
+    let other = s.claim("day-block", &s.base_build, "day-2").await;
+    assert_eq!(other.status(), StatusCode::OK, "the queue goes on");
+    assert_eq!(other.json::<Value>().await.unwrap()["sessions"], json!(["2025-12-11"]));
+    assert_eq!(s.post("/lease/heartbeat", token, json!({})).await.1["paused"], false);
     assert_eq!(admin.query_one("SELECT count(*) FROM vyreon.day_revision", &[]).await.unwrap().get::<_, i64>(0), 0);
 
     // an upload over the size limit is turned away

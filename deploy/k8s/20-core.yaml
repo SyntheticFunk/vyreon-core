@@ -146,7 +146,10 @@ spec:
             # worker gone, gets a re-run (a REFCHECK job, ScaledJob `refcheck`) this many hours after
             # publishing; REFCHECK_NOT_RUN only when that fails too. `off`: none (the old alert)
             - name: VYREON_CORE_REFCHECK_RERUN_HOURS
-              value: "off"   # "off" 2026-11-25 and again 2026-11-26 (owner: backfill stopped until the engine is frozen again); "6" when the backfill resumes
+              value: "off"   # "off" 2026-11-25 and again 2026-11-26 (owner: backfill stopped until the engine is frozen again).
+              # C-119 (plan line 5.4): with the in-block check off (50-keda.yaml), "1" once the build runs, after
+              # `vyreon-core refcheck plan FREE_REPORT_64 sample` (only the sample, the nightly days and the canary's are then
+              # checked); the build's sample is chosen after the base build: `vyreon-core refcheck sample FREE_REPORT_64 <first> <last>`
             # Daily runs (C-051): core queues each session from VYREON_CORE_DAILY_FROM by itself, at
             # 07:30 New York the next calendar day, for the admitted build VYREON_CORE_DAILY_BUILD
             # (both or neither; unset, nothing is queued and the backfill is scheduled by hand).
