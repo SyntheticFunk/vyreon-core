@@ -535,3 +535,14 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   (4.10.11's remainder), DLM-OI-CHANGE across a T-1 strike reduction (the derive is not given the image), the merge
   check's window (200 sessions against 140 prefetched). Second pass by the coordinator: push, clean tree, the 9 failures
   equal the base's (one renamed by the integration), the BABA arithmetic. eng-s16 merges into `eng-int2`.
+- 2026-11-30 early: core `core-s16` follow-ups (441b83b..6cb58f0, C-120): the census reads D-580's arithmetic-undefined
+  reasons (FLAT_HISTORY, NUMERICAL_DOMAIN, and the policy's four cause codes, untested); no new engine-fault reason on
+  eng-s16/eng-s17; a Form 20-F filer's public float is NOT APPLICABLE by its filing regime (the form of the latest periodic
+  report on the day; BABA and TSM 20-F throughout phase 1, from the engine's capture fixtures and Intrinio's filings list
+  read 2026-11-30), ABSENT outside that span. The CAPVAL float had been counted ABSENT because the table matched the
+  wrong reason and `FILING_REGIMES` was read by nothing: on the first build's 94 days CDD-CAPVAL01 goes 71.8% to 82.4%
+  complete (all of TSM's 94; BABA 76, its 18 REPRESENTATION_INCOMPATIBLE days stay ABSENT); the store 90.5% to 90.6%;
+  sensors at the gate unchanged (20 of 92). DLM-OI-CHANGE@2.4.0 and the adjusted-root observations need no core change
+  (the observations live in the source identity, not in bodies). Checked by the coordinator: push, clean tree, hashes.
+  Test-census notes: `the_progress_channel_says_what_moved_every_half_hour` depends on the wall clock;
+  `a_reruns_dump_is_streamed_and_leaves_nothing` flaky.
