@@ -84,8 +84,11 @@ Context is lost over time; the files are the memory. Sessions run for days on th
   computes day T while the next date downloads.
 - **Measured per day** (2025-12-10, laptop–droplet parity, 2026-11-09): download ~200 min
   (provider-bound), compute 110–160 min on 8 vCPU, peak disk 44.7 GB, ~39k Intrinio requests.
-- **Budget:** at most 10 droplets on the account, less a web server and a database, so 8 worker nodes.
-  Candidate node: 8 vCPU shared, 80 GB disk, $0.17/h. Anything that costs money is the owner's call.
+- **Budget:** workers run on DigitalOcean Kubernetes (KEDA ScaledJobs): the slot caps are the manifest's
+  (`deploy/k8s/50-keda.yaml`: day blocks 12, tape 12, republish 4) and the spend ceiling bounds the cost (core's
+  spend watch, C-078). The original design of 8 worker droplets is superseded (owner, 2026-11-30: "8 worker nodes was a
+  design but i mean its kubernetes now"). Node: 8 vCPU shared, about $0.17/h. Anything that costs money is the
+  owner's call.
 - **Intrinio rate limit: 2,000 requests a minute, owned by core.** Workers draw from a shared
   budget (with margin) and report what they use; core tracks usage over time.
 - **Point-in-time universe, built into the database.** Key securities by a permanent Vyreon asset
@@ -99,9 +102,10 @@ Context is lost over time; the files are the memory. Sessions run for days on th
 - **Field completeness is discovered by the backfill**, reported per day by the workers, not
   pre-measured.
 - **API** (shape agreed; Reporter's exact needs decided later):
-  `GET /v1/assets/{symbol}/history?from=A&to=B[&detail=headline][&format=json|parquet]` and
-  `GET /v1/sessions/{date}`. Default is every measurement with its coordinates, state, reason, unit and
-  quality; every session is listed, NOT_PUBLISHED explicit; `headline` returns the reader scalars.
+  `GET /v1/assets/{symbol}/history?from=A&to=B[&detail=full|coordinates|headline]` and `GET /v1/sessions/{date}`.
+  The default today is `detail=full`, the stored bodies (C-030, until Reporter's needs are settled); `coordinates`
+  gives every measurement with its coordinates, state, reason, unit and quality; every session is listed,
+  NOT_PUBLISHED explicit; `headline` returns the reader scalars. Parquet output: decided, not built.
   The engine's own API contract is `vyreon-engine/docs/API.md` (VYREON-ENGINE-API@1, chatty: one body
   per request); its store schema is `vyreon-engine/db/schema.sql`.
 - **Storage:** Intrinio is the default store; keep only perishable inputs (option prints) and outputs.
@@ -180,12 +184,14 @@ Context is lost over time; the files are the memory. Sessions run for days on th
 
 ## Running the build (owner, 2026-11-26, after three days of restarts)
 - **Canary:** every merge into the engine's release line computes one real day on one node before it can ship, and
-  is compared with the last good build (engine faults, reference result, memory peak, time). Until the canary job
-  exists, that real day is run by hand. No change reaches many nodes untested.
+  is compared with the last good build (engine faults, reference result, memory peak, time). The comparison is
+  `vyreon-core canary` (C-111); nothing yet stops a release automatically (the release script has no canary step:
+  decided, not built), so the canary is run and read before a release by hand. No change reaches many nodes untested.
 - **Science is frozen during production:** only blocker and operations fixes ship mid-run. Science changes wait on a
   branch for the fix pass, small ones included.
 - **Scaling goes only through core:** the one-real-day gate, then the ramp the request budget allows. No slots are
-  opened by hand.
+  opened by hand: a rule for people, not enforced in code (the by-hand manifests under `deploy/k8s/ops/` remain for
+  recovery, and a Job applied by hand would claim outside the ramp, C-086).
 - **Proven or hypothesis:** every finding brought to the owner is labelled. An agent's finding is verified, by me or
   a second reader, before it is stated as fact.
 - **Fresh session at stage boundaries** (for example, once production runs). MILESTONES and the loop carry the state;
