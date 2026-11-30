@@ -4643,7 +4643,7 @@ build has no flagged day (the unusual set is empty there). Untested: the nightly
 day), and `canary --run`'s recording (no cluster writes).
 
 ## C-120 — The census reads tonight's engine reasons, and a 20-F filer's public float is NOT APPLICABLE by its dated regime (engine D-580, D-581, D-582; census 6.0 (a), (d), (f))
-**State (decided is not built): BUILT, NOT VERIFIED ON A REAL DAY.** On `core-s16`. Evidence
+**State (decided is not built): BUILT, NOT VERIFIED ON A REAL DAY.** On `core-s16` (code `441b83b`, tests `051862d`). Evidence
 `evidence/phase1-rebuild/6.0/followups/` (witness.md, BUILT, SHA256SUMS).
 **1. UNDEFINED ON THE DAY gains the numerical-domain reasons (engine D-580, `h1-numerics/src/domain.rs`).**
 `coverage::UNDEFINED_ON_THE_DAY_REASONS` adds FLAT_HISTORY (the robust z's scale is zero, or at or below the floating-point
