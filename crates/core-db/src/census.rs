@@ -68,6 +68,10 @@ const ROWS: &str = "SELECT m.revision_id, m.measurement_id, m.object_id, m.repre
 /// (BELOW_75_COMPLETE) is stated at the grain `qualifier`, with the code as its reason: published, and not complete.
 /// No other qualifier changes anything here.
 ///
+/// C-121 (plan 6.0 (h), line 4.12.9): a role or array reference of a conditional role whose condition did not hold
+/// (`coverage::CONDITIONAL_ROLE_SUFFIXES`: the sensor, the role id's suffix and the reason) is stated at the grain
+/// `conditional`, ahead of `private`: the tally names no role, so the grain carries it to the scorecard.
+///
 /// C-105 (engine D-571, plan line 4.8.3; S15): a FIELD body's (no schema) array cells are read except in an
 /// array of visibility `OBSERVATION` (a member state array: DIST01 `object_return_state`, OPTBR01's
 /// `*.object_value_state`, SUP01 `support_tensor`, S7 as narrowed by S21); each group's coordinates (grain
@@ -89,11 +93,11 @@ pub fn stated(m: &str) -> String {
          SELECT x.*, 'slot', x.b->>'support_reason' FROM x
          WHERE x.mv IS NULL AND x.b->>'support_reason' IS NOT NULL AND COALESCE(x.b->>'support_state', '') <> 'SUPPORTED'
          UNION ALL
-         SELECT x.*, CASE WHEN COALESCE(e->>'visibility', '') = ANY({private}) THEN 'private' ELSE 'role' END, e->>'reason' FROM x,
+         SELECT x.*, CASE WHEN {conditional} THEN 'conditional' WHEN COALESCE(e->>'visibility', '') = ANY({private}) THEN 'private' ELSE 'role' END, e->>'reason' FROM x,
                 jsonb_array_elements({value_roles} || {top_roles}) e
          WHERE e->>'reason' IS NOT NULL AND {value_role}
          UNION ALL
-         SELECT x.*, CASE WHEN COALESCE(e->>'visibility', '') = ANY({private}) THEN 'private' ELSE 'role' END, e->>'reason' FROM x, jsonb_array_elements({array_refs}) e
+         SELECT x.*, CASE WHEN {conditional} THEN 'conditional' WHEN COALESCE(e->>'visibility', '') = ANY({private}) THEN 'private' ELSE 'role' END, e->>'reason' FROM x, jsonb_array_elements({array_refs}) e
          WHERE e->>'reason' IS NOT NULL AND {value_role}
            AND NOT EXISTS (SELECT FROM jsonb_array_elements({value_roles}) r WHERE r->>'role_id' = e->>'role_id')
          UNION ALL
@@ -126,6 +130,14 @@ pub fn stated(m: &str) -> String {
          WHERE x.mv IS NULL AND jsonb_typeof(a.value) = 'object' AND a.value->>'state' IS NOT NULL AND a.value->>'state' <> 'SUPPORTED'",
         value_roles = array("x.mv->'roles'"),
         private = format!("ARRAY[{}]::text[]", PRIVATE_VISIBILITIES.iter().map(|v| format!("'{v}'")).collect::<Vec<_>>().join(", ")),
+        conditional = format!(
+            "({})",
+            crate::coverage::CONDITIONAL_ROLE_SUFFIXES
+                .iter()
+                .map(|(m, suffix, r, _)| format!("(x.measurement_id = '{m}' AND e->>'reason' = '{r}' AND right(COALESCE(e->>'role_id', ''), {}) = '{suffix}')", suffix.len()))
+                .collect::<Vec<_>>()
+                .join(" OR ")
+        ),
         value_role = "COALESCE(e->>'visibility', '') <> 'OBSERVATION'",
         value_array = "COALESCE(a->>'visibility', '') <> 'OBSERVATION'",
         groups = array("x.b->'groups'"),

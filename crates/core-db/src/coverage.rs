@@ -89,7 +89,20 @@ pub const FILER_ABSENCE_CLASS: &str = "ABSENT";
 /// which no engine branch states as a reason yet (eng-s17: details only). Both reasons predate D-580 (the first build's
 /// engine states them in DLM-UNUSUALNESS and in the M0 and path owners); the first build states neither (frozen
 /// projections, 2026-11-30).
-pub const UNDEFINED_ON_THE_DAY_REASONS: [&str; 10] = [
+/// C-121 (plan line 4.12.9 (4), its core half): the engine's named zero denominators and flat ranges, each read in the
+/// engine's code (`eng-s19` 26cd8225; the same on `eng-int2`, `eng-rel1`) to state exactly an arithmetically undefined
+/// result on the day's data: ZERO_ELIGIBLE_OI_MASS (shares and concentration of an open-interest total of 0,
+/// `h3-o02/src/result.rs:184`, `h3-oij01/src/deformation.rs:143`), ZERO_CALL_DENOMINATOR (put share over a call share of
+/// 0, or both shares of a zero total, `h5-derived/src/science.rs:50,61`), ZERO_RV_DENOMINATOR, ZERO_REFERENCE_MEAN,
+/// ZERO_OPEN_INTEREST (`science::quotient` with a divisor of 0, `h5-derived/src/lib.rs:1148,705,735`), ZERO_STRADDLE_COST
+/// (the half-spread over a published cost of 0, `lib.rs:1609`: the half-spread exists whenever the quoted straddle does,
+/// both reading the same two-sided quotes), ZERO_PRIOR_OI_DENOMINATOR (`science.rs:424`), ZERO_BENCHMARK_VARIANCE (a
+/// covariance over SPY's variance of 0, `technical.rs:215,851`) and FLAT_LEVEL_RANGE ((x - lo) / (hi - lo) with hi = lo,
+/// `lib.rs:1115`). LOG_OF_NON_POSITIVE was already here (C-120). Not added: ZERO_SPOT (`lib.rs:780` passes it to
+/// `science::quotient` but reads only the value, so a zero spot is stated NO_POSITIVE_GAMMA_CELLS: the engine never states
+/// it). INSUFFICIENT_ELIGIBLE and DEGENERATE_INPUT stay ABSENT: each is stated both for an undefined statistic (nothing
+/// eligible, a constant series) and for missing inputs, and the tally names no role, so a per-role decision is owed.
+pub const UNDEFINED_ON_THE_DAY_REASONS: [&str; 19] = [
     "NO_QUALIFYING_COHORT",
     "ZERO_DENOMINATOR",
     "ZERO_TOTAL_VOLUME",
@@ -100,6 +113,15 @@ pub const UNDEFINED_ON_THE_DAY_REASONS: [&str; 10] = [
     "NON_FINITE_RESULT",
     "LOG_OF_NON_POSITIVE",
     "SQRT_OF_NEGATIVE",
+    "ZERO_ELIGIBLE_OI_MASS",
+    "ZERO_CALL_DENOMINATOR",
+    "ZERO_RV_DENOMINATOR",
+    "ZERO_REFERENCE_MEAN",
+    "ZERO_OPEN_INTEREST",
+    "ZERO_STRADDLE_COST",
+    "ZERO_PRIOR_OI_DENOMINATOR",
+    "ZERO_BENCHMARK_VARIANCE",
+    "FLAT_LEVEL_RANGE",
 ];
 /// The census class of a piece stating one of `UNDEFINED_ON_THE_DAY_REASONS` (6.0's words).
 pub const UNDEFINED_ON_THE_DAY_CLASS: &str = "UNDEFINED ON THE DAY";
@@ -120,6 +142,29 @@ pub const CONDITIONAL_ROLES: [(&str, &str, &str); 5] = [
     ("PATH-L03-L07", "ZERO_DENOMINATOR", "a continuation ratio exists only when the prior change is not zero"),
     ("CDD-EVENTS01", "NOT_APPLICABLE", "the date of the latest event exists only when one fell in the window"),
 ];
+/// C-121 (plan line 4.12.9 (5), 6.0 (h)): the conditional roles keyed by the role, not the sensor. A continuation ratio
+/// (the bounded change over the prior non-overlapping change) exists only when the prior change is not zero; VS-O04's
+/// path efficiency (the ten-session total variation over the sum of its two five-session ones) only when the curve moved.
+/// Each engine owner states ZERO_DENOMINATOR on exactly that role when its condition does not hold (`eng-s19`:
+/// `h3-p01/src/lib.rs:558`, `h3-path/src/lib.rs:208` and `w21.rs:149`, `h3-p03/src/production.rs:120`,
+/// `h3-o02/src/history.rs:272`, `h3-l01/src/history.rs:261`, `h3-o04/src/history.rs:129`); the same role withheld for any
+/// other reason (NO_PRIOR_HISTORY, a missing input) is not conditional. The count states such a piece at the grain
+/// `conditional` (`census::stated`, migration 0080), so the scorecard reads it outside the count without the role: each
+/// row is (the sensor, the role-id suffix, the reason, the condition). Pieces counted before 0080 carry no grain of their
+/// own; `CONDITIONAL_ROLES` still classes PATH-L03-L07's (on the first build every ZERO_DENOMINATOR it states, 4,636 pieces
+/// in the store, is one of its two continuation ratios: read-only 2026-11-30).
+pub const CONDITIONAL_ROLE_SUFFIXES: [(&str, &str, &str, &str); 8] = [
+    ("VS-P01", ".continuation_ratio", "ZERO_DENOMINATOR", "a continuation ratio exists only when the prior change is not zero"),
+    ("PATH-L01", ".continuation_ratio", "ZERO_DENOMINATOR", "a continuation ratio exists only when the prior change is not zero"),
+    ("PATH-L02", ".continuation_ratio", "ZERO_DENOMINATOR", "a continuation ratio exists only when the prior change is not zero"),
+    ("PATH-L03-L07", ".continuation_ratio", "ZERO_DENOMINATOR", "a continuation ratio exists only when the prior change is not zero"),
+    ("VS-P03", ".continuation_ratio", "ZERO_DENOMINATOR", "a continuation ratio exists only when the prior change is not zero"),
+    ("VS-O02", ".continuation_ratio", "ZERO_DENOMINATOR", "a continuation ratio exists only when the prior change is not zero"),
+    ("VS-L01", ".continuation_ratio", "ZERO_DENOMINATOR", "a continuation ratio exists only when the prior change is not zero"),
+    ("VS-O04", "native_expiry.path_efficiency", "ZERO_DENOMINATOR", "a path efficiency exists only when the curve moved in the ten sessions"),
+];
+/// The grain at which the count states a piece of `CONDITIONAL_ROLE_SUFFIXES` (6.0 (h)).
+pub const CONDITIONAL_GRAIN: &str = "conditional";
 /// C-107 (plan line 6.0 (f), (d); engine D-573, plan line 4.6.6): the filing regimes of the company filers, outside
 /// facts read from each issuer's own filings (the latest periodic report's form, 17 CFR 240.13a-11(b) and
 /// 240.13a-16): a 20-F filer reports annually and furnishes its results on Form 6-K, so its quarterly-only pieces
@@ -146,7 +191,11 @@ pub fn filing_regime(object: &str, day: &str) -> Option<&'static str> {
 /// C-105 (engine D-571, plan line 4.8.3, S6): the sensors that serve no role to readers (the engine's sensor
 /// table, `vyreon-sensors/src/lib.rs:248-249`: FIELD-SUB01 and FIELD-DIM01 are `Reader::Other`). They stay outside
 /// the coverage count and are reported in a private column (`Scorecard::private`), as the census reports them.
-pub const PRIVATE_SENSORS: [&str; 2] = ["FIELD-DIM01", "FIELD-SUB01"];
+/// C-121 (plan line 4.12.9 (7)): FIELD-SUP01 likewise (`eng-s19` `vyreon-sensors/src/lib.rs:246`, `Reader::Other`): a FIELD
+/// body has no schema, so `vyreon-coordinates::project` returns NotProjected for it (`lib.rs:365`, `roles` of no schema),
+/// and the reader scalars and headline read only that projection (`h5-derived/src/lib.rs:2028-2050, 2071-2084`): no role of
+/// it reaches a reader. Its tensor is FIELD-OPTBR01's input.
+pub const PRIVATE_SENSORS: [&str; 3] = ["FIELD-DIM01", "FIELD-SUB01", "FIELD-SUP01"];
 /// The coverage gate (plan line 6.4; owner, 2026-11-29: "I think we go for 95%"): complete readings on every object.
 /// It replaces C-103's floor of 80% and preferred 90%.
 pub const GATE_PCT: i64 = 95;
@@ -363,7 +412,7 @@ pub fn piece_class(p: &Projection, day: &str, measurement: &str, object: &str, g
     if before(p, day, measurement, object, reason) {
         return BEFORE_DATA_BEGINS;
     }
-    if CONDITIONAL_ROLES.iter().any(|(m, r, _)| *m == measurement && *r == reason) {
+    if grain == CONDITIONAL_GRAIN || CONDITIONAL_ROLES.iter().any(|(m, r, _)| *m == measurement && *r == reason) {
         return CONDITIONAL;
     }
     if grain == "private" {
@@ -759,7 +808,7 @@ pub async fn dark(c: &impl GenericClient, profile: &str, now: &str) -> Result<Ve
                           WHERE d.state = 'PUBLISHED' AND d.profile_id = $1 AND d.published_at <= $2::text::timestamptz),
                   -- the counted pieces that are losses: outside the census's count are not (C-110)
                   tally AS MATERIALIZED (SELECT w.* FROM core.withheld_tally w JOIN rev USING (revision_id)
-                                         WHERE w.grain <> 'private' AND w.measurement_id || '|' || w.reason <> ALL($6::text[])),
+                                         WHERE w.grain NOT IN ('private', 'conditional') AND w.measurement_id || '|' || w.reason <> ALL($6::text[])),
                   pub AS (SELECT day FROM rev GROUP BY day HAVING bool_and(counted)),
                   cal AS (SELECT s.session AS day, p.day IS NOT NULL AS has,
                                  count(*) FILTER (WHERE p.day IS NULL) OVER (ORDER BY s.session) AS island
