@@ -44,6 +44,7 @@ of a day's derive inputs, a day on 4 vCPU) is measured on the cluster's first bl
 path that will actually run, leaving the droplet to its daily capture.
 
 ## C-007 vyreon-core is written in Rust (2026-11-10; ARCHITECTURE D9)
+*Status (2026-11-29): superseded in part by C-012 (plan line 5.12, from `checks/decision-audit/remaining-2026-11-28.md` 3.3 (c) row 11, PROVEN texts).*
 It reuses the engine's crates (sensor registry, coordinates, store logic) as pinned git dependencies
 and the engine API's stack (axum, tokio-postgres), so the store's types and checks are shared, not
 re-implemented. Rust is the default; Python only where necessary (owner, 2026-11-10).
@@ -54,6 +55,7 @@ bar: daily bars alone go from ~48.6k requests per cold block to ~64. It changes 
 binding `INTRINIO-CI-DAILY-BAR-1@1`; values must be identical, checked on the golden days.
 
 ## C-009 The reader API follows telemetry-backend's shape (owner, 2026-11-10)
+*Status (2026-11-29): the "report context" route (a session with the previous one) is DECIDED, NOT BUILT: not among the routes (`core-api/src/reader.rs`) (plan line 5.12; the audit's row (d) 1, PROVEN).*
 Core stores the final measurements with their provenance and serves them to vyreon-reporter (and
 later vyreon-web) by API. The prototype `/home/diggz/telemetry-backend` (Financial Telemetry V1) is a
 guide to the shape, not a 1:1 template: it stores far less (24 assets x 15 scalars a day; core keeps
@@ -82,6 +84,7 @@ only the database. Rejected: staging those inputs in Spaces until the ordered pa
 second, unreliable hand-off). Recomputing one of these families later re-downloads the day.
 
 ## C-012 Core is generic; engine code runs only from the engine's image (owner, 2026-11-10)
+*Status (2026-11-29): its ownership note superseded by C-019 (plan line 5.12, from `checks/decision-audit/remaining-2026-11-28.md` 3.3 (c) row 11, PROVEN texts).*
 Workers, the publisher (stage, verify, publish, readback) and the ordered pass are the same engine
 image at the same build. Core holds no engine code, so it is not rebuilt per engine version and
 cannot drift from the workers; a rebuild attempt with a new engine is a new image. The publisher and
@@ -94,6 +97,7 @@ Amended (owner, 2026-11-17 and 11-21): backups start as soon as the test block i
 acceptance; how, in C-067.
 
 ## C-014 Robustness built in from the start (owner, 2026-11-10)
+*Status (2026-11-29): (b) is PARTLY BUILT: core checks only that the admission evidence is a non-empty JSON object (`core-db/src/build.rs`); the golden days and the block-start test are the operator's word until the canary job reads them (C-111 gives the report; admission does not read it) (plan line 5.12; the audit's row (d) 3, PROVEN).*
 (a) Measurement tables partitioned by month (PostgreSQL declarative partitioning). (b) A build is
 admitted to the queue only after its golden days and block-start test pass on the cluster. (c) A
 missing input withholds the assets it touches, not the day (engine E11). (d) One declared list of
@@ -103,6 +107,7 @@ high-availability database, a message queue, several regions, several core servi
 intermediates.
 
 ## C-015 Derived sensors split between the worker and the ordered pass (owner, 2026-11-10)
+*Status (2026-11-29): the split of the derived sensors superseded by C-031 (the day-local and history layers) (plan line 5.12, from `checks/decision-audit/remaining-2026-11-28.md` 3.3 (c) row 11, PROVEN texts).*
 The 18 day-local derived sensors are computed by the worker and published with the base layer in one
 all-or-nothing step; the 12 history sensors are published by the ordered pass, which reads only the
 database (ARCHITECTURE §2.1; engine E10). Measurement ids do not change. No value may change; the
@@ -120,6 +125,7 @@ Each asset has a permanent key; core maps it to the Intrinio security id and the
 Tickers are reused (FB, META), so history is never keyed by ticker. The 64's keys are today's tickers.
 
 ## C-018 A rebuild attempt is a new database (owner, 2026-11-10)
+*Status (2026-11-29): DECIDED, NOT BUILT: no accept or switch exists; a PUBLISHED revision is served at once (`core-api/src/reader.rs`, the sessions and history routes). Rebuilds in place are C-062's retirements and C-074's republishes (a supersession, HYPOTHESIS) (plan line 5.12, from `checks/decision-audit/remaining-2026-11-28.md` 3.3 (c) row 11, PROVEN texts), row (d) 2.*
 An attempt fills a fresh database beside the current one; readers switch when the owner accepts it.
 Tape caches are copied. There is no database yet: the first attempt is simply the first one.
 
@@ -465,6 +471,7 @@ this because its disk held 131 chains, all after the listing.
 - Tested on ETHA's real captures of 2025-04-09 to 04-14 (fixture `etha-first-chain`).
 
 ## C-035 A day that fails for the last time is set aside; the build goes on (2026-11-12)
+*Status (2026-11-29): its pause on failed days superseded by C-094 (nothing pauses the queue by itself; C-101) (plan line 5.12, from `checks/decision-audit/remaining-2026-11-28.md` 3.3 (c) row 11, PROVEN texts).*
 
 A day block out of attempts used to stay FAILED whole and pause the queue, so one bad date stopped
 every node. Now the job keeps only the day it stopped on (FAILED, with its leases and logs), the
@@ -1636,6 +1643,7 @@ Migration 0028; `crates/core-db/src/tape.rs`, `refcheck.rs`.
   and PASS 1768, the two builds at their recorded admission times), and the round-cc steps of
   `a_sample_check_keeps_the_verdict_only_beside_an_equal_cache_and_a_difference_is_a_problem`.
 ## C-059 The tape caches stored before the verdicts are verified by a sample of their sessions, downloaded again and recomputed; a verdict is kept beside a stored cache only when the recomputation equals it (owner decision, 2026-11-20; engine D-370 amended 2026-11-20)
+*Status (2026-11-29): its round-cc 6 superseded by C-058's amendment (plan line 5.12, from `checks/decision-audit/remaining-2026-11-28.md` 3.3 (c) row 11, PROVEN texts).*
 The caches stored before C-058 never get a verdict: their raw tapes are gone. The owner: verify a
 sample instead, about twenty sessions spread over the tape history, each downloaded again and
 recomputed with the current build. Tape jobs keep their default: they never recapture a cache core
@@ -1735,6 +1743,7 @@ mechanism the smallest the queue allows.* Migration 0029; `crates/core-db/src/ta
     method version's cache superseding the checked one), `tape::tests`.
 
 ## C-060 Phase 1 starts where today's values are final: 2024-07-09..2026-11-20, a warm-up chain of 596 sessions (owner, 2026-11-21)
+*Status (2026-11-29): the weekly flag baseline as "a fixed window of 252 sessions" is DECIDED, NOT BUILT: the engine still uses every earlier calibrated week (`vyreon-engine-worker/crates/vyreon-api/src/main.rs`) and no engine decision records it (plan line 5.12; the audit's row (d) 4, PROVEN).*
 *Standard:* the warm-up period of history-dependent calculations: TA-Lib gives every function a
 lookback (bars before its first valid output) and an unstable period for those that carry memory,
 whose outputs depend on where the data starts and are discarded. Product intent: Reporter's window is
@@ -2123,6 +2132,7 @@ fixed. Migrations 0039–0041.
   live when it comes back), `a_pause_during_a_claim_hands_out_no_lease_after_it`.
 
 ## C-065 The watch takes over the operator's health checks; the claim no longer loses its race; a progress channel (owner, 2026-11-22; MILESTONES "Before the full build" items 1 and 3)
+*Status (2026-11-29): "spend: not in core" superseded by C-078 (plan line 5.12, from `checks/decision-audit/remaining-2026-11-28.md` 3.3 (c) row 11, PROVEN texts).*
 The test block's tapes needed an operator watching `deploy/k8s/ops/health.sh`. Three of its checks
 move into core; the fourth (spend) cannot. Migration 0042.
 - **The claim race (item 1).** With 24 tape pods claiming at once about half got "no job to claim"
@@ -2290,6 +2300,7 @@ move into core; the fourth (spend) cannot. Migration 0042.
     `progress::tests::a_line_longer_than_a_post_is_cut_and_counted`, `vyreon-core` `tests::a_setting_that_cannot_be_read_is_named_never_printed`.
 
 ## C-066 KEDA starts the workers from the queue; pool `day` autoscales; caps instead of judgement (2026-11-22; MILESTONES "Before the full build" items 2 and 4)
+*Status (2026-11-29): its pool names, memory and priority superseded by C-068 (plan line 5.12, from `checks/decision-audit/remaining-2026-11-28.md` 3.3 (c) row 11, PROVEN texts).*
 The test block's tapes needed an operator to size Jobs, count completions and delete idle nodes
 (8 idle nodes on 2026-11-22). Written, not applied: `deploy/k8s/50-keda.yaml`, migration 0046,
 runbook `deploy/k8s/README.md` "Workers from the queue".
@@ -2930,6 +2941,7 @@ Three things broke that during the hand-overs of 2026-11-23/24.
   is not restarted; the admit instruction), `progress.rs` unit tests.
 
 ## C-073 The automation debts ride the next release: one release command, re-runnable reference checks, a budget-aware scaler, JOB_THRASHING (owner, 2026-11-24: "if we have to restart phase 1 or otherwise produce a new image, build the automation debt bits into the new release"; budget-aware KEDA approved 2026-11-23)
+*Status (2026-11-29): its scaler superseded by C-092; its re-runs every 6 hours stand "off" in the manifest (`deploy/k8s/20-core.yaml` VYREON_CORE_REFCHECK_RERUN_HOURS, owner 2026-11-25/26), the log's "6" is the value when the backfill resumes (plan line 5.12, from `checks/decision-audit/remaining-2026-11-28.md` 3.3 (c) row 11, PROVEN texts), row 12.*
 Four steps done by hand or noticed only by an agent looking (AGENTS.md: a step done by hand a second
 time is missing automation; an observability gap becomes a notification), from MILESTONES' "Listed,
 not fixed".
@@ -3410,6 +3422,7 @@ copied forward byte for byte. This is that mechanism on the cluster.
   cluster test plan (deploy/k8s/README.md §11) should take DLM-TECHNICAL as its first scoped day. Suite: 231.
 
 ## C-075 A day the input plan refused is held and alerted at once (coordinator, 2026-11-24; AGENTS.md: an observability gap becomes a notification)
+*Status (2026-11-29): "FAILED_DAYS_PAUSE as ever" superseded by C-094 (no pause at any count); the parked day is plan line 5.10's, not built (plan line 5.12, from `checks/decision-audit/remaining-2026-11-28.md` 3.3 (c) row 11, PROVEN texts).*
 Live, 2024-07-23 was refused by the engine's input plan (ETHA's ACT01 gap; engine side on eng-scope's sibling
 eng-etha) and core said nothing: the worker's `POST /lease/fail` (`stop: D not published: D refused by the
 input plan (plan.json)`, its evidence with the plan's refusing entries stored just before) queued the job
@@ -3435,6 +3448,7 @@ then held; the one-line inputs). `watch.rs`'s and `job_evidence.rs`'s failures t
 their wording now use another failure (a refusal is DAY_REFUSED's). Suite: 234.
 
 ## C-076 The request ceiling holds over every rolling 60 s window, a release counted with its requests' way; a throttled carry refusal is transient (coordinator, 2026-11-24)
+*Status (2026-11-29): the deployed ceiling is 1,800 a minute, not 1,900 (owner, 2026-11-26: the droplet's capture uses the same key outside this count; `deploy/k8s/20-core.yaml` VYREON_CORE_INTRINIO_PER_MINUTE); its "fixed minute window" stands beside C-099's shorter window, both live (plan line 5.12, from `checks/decision-audit/remaining-2026-11-28.md` 3.3 (c) row 11, PROVEN texts), rows 9 and 12.*
 **Finding.** Phase 1's 2024-07-23 was refused after Intrinio answered HTTP 429 (2026-11-24 ~22:55 UTC: the
 carry capture's `dividends/SPY`, company captures in the same minute; evidence 105) while the usage
 ledger's calendar minutes held 1,589-1,845 of the 1,900 ceiling (Intrinio's limit 2,000 a minute); the
@@ -3521,6 +3535,7 @@ carried; the successor runs the rest and every pass in date order; no drain wher
 the day), the hand-over lines in `work.rs` and `digest_format.rs`, `progress.rs`'s line.
 
 ## C-078 The spend is watched against the owner's ceiling (owner, 2026-11-24: automation debt 3)
+*Status (2026-11-29): the ceiling is $1,000 (owner, 2026-11-28 night, plan 2.10; `main`'s manifest), after $500 and $750; the core-s7..s16 chain's manifest still says 750 until it merges (plan line 5.12, from `checks/decision-audit/remaining-2026-11-28.md` 3.3 (c) row 11, PROVEN texts), row 12.*
 - **Figures.** DigitalOcean's own: `GET /v2/customers/my/balance` (`month_to_date_usage`, `generated_at`)
   and `GET /v2/customers/my/invoices` (finished months), read every hour by core (`core_api::spend`) and kept
   (`core.spend_reading`, 0060; a read that failed kept with why). The spend since the owner's start
@@ -3544,6 +3559,7 @@ invoice), `core-api/tests/spend.rs` (a simulated DigitalOcean: no setting, no se
 token, a reading with the bearer sent), the line's unit tests.
 
 ## C-079 Recompute after a method change is planned and scheduled by core (owner, 2026-11-24: automation debt 5)
+*Status (2026-11-29): the watch's recompute is "off" for phase 1 (C-094 1; `deploy/k8s/20-core.yaml` VYREON_CORE_RECOMPUTE), not "each minute" (plan line 5.12, from `checks/decision-audit/remaining-2026-11-28.md` 3.3 (c) row 11, PROVEN texts), rows 11 and 12.*
 - **A build's methods** are what it publishes: every row carries its measurement's science and method
   version (engine D-273); the engine keeps no list of them, and the inventory has none. So core reads a
   build's own labels per layer from its newest ordinary revision of each (a day block's base and
@@ -3752,6 +3768,7 @@ block does (its tapes window reads every earlier session's tape). Test `freeze.r
 new_reader_and_the_backfill_waits_for_it`.
 
 ## C-084 The owner's phase-1 stop rule, the part core counts (owner, 2026-11-25: MILESTONES "PHASE-1 RUN RULE")
+*Status (2026-11-29): superseded by C-090 (the stop rule stops only for systematic breakage) (plan line 5.12, from `checks/decision-audit/remaining-2026-11-28.md` 3.3 (c) row 11, PROVEN texts).*
 For the newest running build, over its first 20 published days and then continuously (`stoprule.rs`), a day looks bad
 when an attempt of the build failed on it and the build has not published it (a failed day-block lease naming the day,
 after the build's admission; an input-plan refusal is the provider's inputs, C-075's DAY_REFUSED, not counted), or its
@@ -3793,6 +3810,7 @@ compute time per day. This applies to new block pods; running ones keep their sp
 The pass-1 data decides it: whether blocks still die at 12 GiB, and the extra time per day.
 
 ## C-086 The backfill's day blocks ramp up, one at a time until a build has proven itself (owner, 2026-11-26: approved)
+*Status (2026-11-29): amended by C-094 (plan line 5.12, from `checks/decision-audit/remaining-2026-11-28.md` 3.3 (c) row 11, PROVEN texts).*
 On 2026-11-26 seven backfill blocks started at once and shared the 1,900-a-minute request budget from their first minute:
 their first days downloaded in about 3.5 h instead of about 1.75 h. And the one-real-day gate (a build runs one block until
 it has published a real day clean) was kept by hand. **Decided** (migration 0064): KEDA's count for the backfill's day blocks
@@ -3845,6 +3863,7 @@ by C-091:** the post is now the general worker-stop alert (every worker's stop, 
 the pod's cause), said within a minute by the service rather than in the lease's transaction.
 
 ## C-090 The stop rule stops only for systematic breakage (owner, 2026-11-26; amends C-084)
+*Status (2026-11-29): amended by C-094 (plan line 5.12, from `checks/decision-audit/remaining-2026-11-28.md` 3.3 (c) row 11, PROVEN texts).*
 C-084 counted unexplained reference failures toward the stop. **Decided:** STOP_RULE is raised for systematic breakage only:
 (1) days not published after a failure of the newest running build (an input-plan refusal not counted, as before), past half
 of the days the build attempted (published, or not published after a failure) from its 20th published day; the denominator
@@ -4083,6 +4102,7 @@ refused, `the_census_reads_every_schemas_withholdings` on seven real bodies of t
 recount's time over the built days.
 
 ## C-099 The grants of any rolling second are bounded (2026-11-27; off unless set)
+*Status (2026-11-29): `main`'s manifest sets VYREON_CORE_INTRINIO_PER_SECOND to 30 (`deploy/k8s/20-core.yaml`), so the bound is on wherever that manifest is applied; the heading's "off unless set" is the code's default (plan line 5.12, from `checks/decision-audit/remaining-2026-11-28.md` 3.3 (c) row 11, PROVEN texts), row 12.*
 2026-11-27 10:01 and 10:07 MT, eight phase-1 blocks running: Intrinio refused 228 requests (HTTP 429, "You have
 exceeded the limits for how frequently you can make API calls", no headers) on 3 workers, while core had counted
 1,340 to 1,599 requests in the minutes before and 753 in the minute of the first burst; Intrinio's own usage
@@ -4506,3 +4526,18 @@ coordinate and FIELD array of visibility OBSERVATION, where each schema keeps it
 `vyreon-core faults` prints the tally under "# recorded observations". Observations stay outside coverage (C-104). Witness: the
 engine's eng-s8 CDD-MACRO01 of SPY (captures 317, 322) and CDD-CAPVAL01 of TSM (2026-11-27) on their own sessions. Revisions
 counted before 0076 have no rows (none carries an observation role).
+
+## C-113 — Core's log reconciled with its code and manifest (plan line 5.12)
+**State: records only (no code).** On `core-s16`. Status lines added, each citing its source: the supersessions the audit
+found without a line (`checks/decision-audit/remaining-2026-11-28.md` 3.3 (c) row 11: C-007, C-012, C-015, C-018, C-035, C-059,
+C-065, C-066, C-073, C-075, C-084, C-086, C-090; and the line 5.8/5.3 ones on C-063, C-064, C-097, C-100, C-103..C-108); the
+manifest's values against the log (row 12: C-076's ceiling 1,800, not 1,900; C-099's per-second bound 30 on `main`'s manifest;
+C-079's recompute and C-073's re-runs "off"; C-078's ceiling now $1,000); decided, not built (row (d)): C-009's report-context
+route, C-018's accept-and-switch, C-014 (b)'s admission gate (partly built), C-060's 252-session baseline. "Seven entries'
+progress lines superseded by C-091" are not lined one by one (the audit names no ids).
+**Open, unchanged (recorded, as the line asks):** core's two whole-day refusals. (1) A reader scalar that is not a finite number
+refuses the whole bundle (`core-db/src/publish.rs:1203-1208`: "reader scalar ... is not a finite number", and an unusual score likewise), so one non-finite scalar
+withholds a whole day; wrong against what: a non-finite headline is arithmetically undefined, which would withhold that scalar,
+not the day. (2) The 256 MiB entry limit of a bundle (`core-contract/src/lib.rs:45`, `MAX_ENTRY_BYTES`) refuses a day whose one entry is larger. Neither has
+a stated basis for withholding the whole day; both stay as they are until decided.
+**Not done here:** C-100 to C-103 reach `main` with line 5.1's release (merging is not this branch's to do).
