@@ -764,6 +764,22 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   or capture ratio departs from that asset's own recent record (no fixed number: by its own history). Proof:
   the digest line on a canary day with a known late-starting file.
 
+- [ ] 5.14 State files overwritten in place, records appended (owner, 2026-11-29: "i think thats worth recording as a
+  part of the plan", on the coordinator's measurement: this file is 2,159 lines, 211 KB, about 53k tokens read at
+  every resume, and holds three things at once: the plan lines, an appended amendment log, and a 640-line record of
+  the first build). The rule: a STATE file (this file, "Rules in force", status lines, a fault's handling) says only
+  what is true now and is overwritten in place, git holding the history; a RECORD file (DECISIONS entries, the
+  amendment log, the evidence folders) is append-only, looked up by id and never read whole at resume (the
+  architecture-decision-record convention: an entry is superseded, not edited); no file is both. Done here, before the
+  owner packs up and only after both running agents have reported (they cite line numbers): tag
+  `milestones-<date>`; move the amendment log to `docs/plan-amendments.md` (its own file, so the trail reads without
+  git; section 0 then names that file as the only way a line changes) and the first-build record to
+  `docs/history/first-build-2026-11.md`; this file keeps Terms, section 0, the plan lines as they now stand, decisions
+  waiting, standing rulings, machines and money, under a budget of about 400 lines. A prune commit deletes or moves
+  only; it never also edits a line, so `git diff` shows exactly what left. AGENTS.md "Working memory" gains the
+  two-kinds rule and the budget. Proof: the file under the budget; every plan line id present before and after
+  (`tools/plan/evidence-status` lists the same ids and states); the tag named.
+
 ### 6. Canary and gate
 - [ ] 6.1 Choose two sets from the first build's days, named before the run: REPRESENTATIVE, about 24 days
   drawn at random within its twelve date ranges (the gate is read on these); EDGE, about 12 days chosen on
@@ -859,6 +875,10 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   that can just be mulled on"): with the whole built database as the oracle, the pass may be aggressive. Proof: every reading identical on the oracle days, and
   the line count and test count before and after. Before the canary, the guard census (4.12.7), the test census
   (4.12.6) and the numerics policy (4.12.8) already remove the debt that bears on correctness.
+- [ ] 9.1c The same split in the engine and the rest (5.14's rule): the engine's `docs/DECISIONS.md` is 22,077 lines
+  (2.0 MB, about 500k tokens, beyond any session's reading); its "Rules in force" moves to its own state file and the
+  entries stay an append-only record; core's DECISIONS (4,095 lines) the same; memories and AGENTS.md pruned (AGENTS.md
+  "Prune": after phase 1). Proof: every rule in force traced to its entry; sizes before and after.
 - [ ] 9.2 Reporter on core's API; then the reader-facing work (citable free reports; the paid page).
 
 ### 9b. Standing answers from the owner (2026-11-28)
@@ -1140,6 +1160,10 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   Intrinio MCP (owner: "query mcp and investigate. Intrinio is a licensed provider"): Tick History, the replay's source,
   is "Consolidated Tape (CTA/UTP)" with "NBBO quotes" and "Condition Codes"; interval bars give a Cboe-only closing
   bid/ask (SPY 2026-11-12 close 757.16/757.19), a sanity reference, not the NBBO; passed to the NBBO work.
+- 2026-11-29 evening: lines 5.14 (state files overwritten in place, records appended; this file pruned to about 400
+  lines before the owner packs up) and 9.1c (the same split for the engine's DECISIONS and the rest, after phase 1)
+  added (owner: "i think thats worth recording as a part of the plan"). The amendment log goes to its own file
+  (coordinator, zero cost: a readable trail without git).
 
 ## The first build and the decisions of 2026-11-26 to 11-28 (the record the plan rests on; where it and the plan differ, the plan governs)
 
