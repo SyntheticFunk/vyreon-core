@@ -646,3 +646,16 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   failure: labels drifted from their code before D-295"; pinned to eng-rel1's merged code (all six owners' digests
   differ from eng-s18's pins, as expected: the merged code holds every change D-576..D-583 recorded with its label
   decision); the test passes. When eng-s19 merges, its pins are recomputed the same way (D-584 bumped no M0 label).
+- 2026-11-30 evening (Edson): CORE RELEASED TO MAIN (5.1, 5.12's remainder): `core-rel1` = origin/main + core-s16 (merge
+  74c05eb), main fast-forwarded to 0d44721; C-100..C-120 and migrations 0072-0079 on main; NOT DEPLOYED (no cluster
+  apply before the canary; note: main's `deploy/k8s/50-keda.yaml` now sets VYREON_REFCHECK=off for the full build's sample
+  plan: whoever applies manifests before the canary must keep the in-block check ON for the canary, per 6.1's draft).
+  4.12.9's core half (C-121, migration 0080): nine reasons added to UNDEFINED ON THE DAY (each read in eng-s19's code as a
+  division by zero or 0/0; ZERO_SPOT dropped: the engine never states it); the continuation ratios conditional by ROLE
+  through a new tally grain `conditional` (VS-P01, PATH-L01, PATH-L02, PATH-L03-L07, VS-P03, VS-O02, VS-L01, VS-O04
+  path efficiency); FIELD-SUP01 private; census tables A30, B76 corrected (appended to the record). First build: only
+  FIELD-SUP01 moves (to private); 90.6% complete; 20 of 91 sensors at the gate. Checked: main pushed, hashes.
+  Settled (coordinator, zero cost): NO recount of the stored tallies before the canary: the old grain leaves 25 of the
+  first build's continuation readings UNDEFINED ON THE DAY where a new build counts them conditional; no sensor crosses
+  the gate either way; the canary report names it as a counting change; the stored first build's tallies go with the
+  old builds at 7.2. Owed (test census): the C-104/C-105 tests in `core-db/tests/coverage.rs` edit fields of real bodies.
