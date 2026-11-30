@@ -1212,6 +1212,10 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   first-session rule (D-398/D-441/D-443); HYPOTHESIS: the prior-session marker went unwritten on the worker (D-453).
   Open. Second pass by the coordinator: push, 1,920 passed / 9 failed (exactly the base's environment failures),
   hashes, the witness counts in the tests. 4.10.4, 4.10.5, 4.10.8 stay open with D-575's reasons, for a fresh agent.
+- 2026-11-29 night: `core-s16` follow-up (7dfa56e..504d240): SAI-ACT01-INTRADAY in (h); 5.6 complete (C-100 4 plus the
+  canary's cost column); the scorecard's and canary's statements run with JIT off inside their transaction (production,
+  read-only: 14 sessions with a build filter 9.3 s to 1.2 s, of which 7.9 s was JIT; the canary statement 0.4 s for 14
+  days). Checked: push, the change, hashes. Also running: 4.0 and 4.9 (`eng-s12` from 88dd55e6, droplet).
 
 ## The first build and the decisions of 2026-11-26 to 11-28 (the record the plan rests on; where it and the plan differ, the plan governs)
 
