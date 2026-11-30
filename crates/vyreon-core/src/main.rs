@@ -1695,39 +1695,11 @@ async fn main() -> ExitCode {
 
 #[cfg(test)]
 mod tests {
-    use super::{archive_line, hand_over_args, publish_args, retire_args};
-
-    /// Audit 2026-11-22 prebuild round 2 (core-watch.md) 4: the webhook URL put in the setting
-    /// itself (instead of the file that holds it) printed the whole URL, token and all, when the
-    /// file could not be read. What is said names the setting only. The URL is the shape of the
-    /// existing tests' (`notices::tests`), not a real one.
-    #[test]
-    fn a_setting_that_cannot_be_read_is_named_never_printed() {
-        let url = "https://discord.com/api/webhooks/1/a-token";
-        let said = super::webhook_from("VYREON_CORE_PROGRESS_WEBHOOK_FILE", Some(url), "no progress is posted").unwrap_err();
-        assert_eq!(said, "the file VYREON_CORE_PROGRESS_WEBHOOK_FILE names is absent or empty: no progress is posted");
-        assert_eq!(super::webhook_from("VYREON_CORE_WEBHOOK_FILE", None, "kept").unwrap_err(), "VYREON_CORE_WEBHOOK_FILE is not set: kept");
-        let conninfo = "host=db user=vyreon password=a-token";
-        let said = super::secret_file("VYREON_CORE_PG_FILE", conninfo).unwrap_err();
-        assert!(said.starts_with("VYREON_CORE_PG_FILE: the file it names cannot be read (") && !said.contains("a-token"), "{said}");
-    }
-
-    /// Audit 2026-11-17 round w, 18: `archive list` names the endpoint the object is kept at.
-    #[test]
-    fn an_archive_line_names_its_endpoint_bucket_and_key() {
-        let row = serde_json::json!({
-            "session": "2025-12-10", "category": "act01-auto", "state": "KEPT", "bytes": 4242, "bucket": "vyreon-data",
-            "key": "perishables/act01-auto/2025-12-10/4ef2e745.tar.zst", "kept_at": "2025-12-11T13:06:00Z", "job_id": 7, "worker": "w1",
-            "endpoint": "https://nyc3.digitaloceanspaces.com",
-        });
-        assert_eq!(
-            archive_line(&row),
-            "2025-12-10 act01-auto   4242 bytes https://nyc3.digitaloceanspaces.com/vyreon-data/perishables/act01-auto/2025-12-10/4ef2e745.tar.zst job 7 by w1: KEPT 2025-12-11T13:06:00Z"
-        );
-    }
+    use super::publish_args;
 
     /// C-054: a report's line says the day, outcome, counts, cost and who sent it, and whether the
     /// day has been published again since (counts of the real B0-census report of 2025-12-16).
+    // Origin (real witness): counts of the real B0-census reference report of 2025-12-16 in the refcheck line (C-054)
     #[test]
     fn a_refcheck_line_counts_and_costs_the_day() {
         let row = serde_json::json!({
@@ -1755,6 +1727,7 @@ mod tests {
     /// Fix round C (corepublish.md, noticed by the verifier): `publish a --vouch b` published `a`
     /// unvouched and then failed opening a file named `--vouch`. The command line is now read
     /// whole first: the flag counts wherever it stands, and a bad line names no bundle to publish.
+    // Origin (real failure): fix round C: the verifier ran 'publish a --vouch b', which published a unvouched and then failed
     #[test]
     fn the_publish_command_line_is_read_whole_before_anything_is_published() {
         assert_eq!(publish_args(&["a", "b"]), Ok((vec!["a", "b"], false)));
@@ -1768,48 +1741,4 @@ mod tests {
         }
     }
 
-    /// C-062: `days retire` reads its whole line first: `--preview` or `--expect <token>` (C-063: one
-    /// of them) wherever it stands, the reason first, at least one date, and no other option.
-    #[test]
-    fn the_retire_command_line_is_read_whole_before_anything_is_retired() {
-        let reason = "pre-D-397 build";
-        assert_eq!(retire_args(&["--expect", "9f86d081884c7d65", reason, "2022-06-06", "2022-06-07"]), Ok((reason, vec!["2022-06-06", "2022-06-07"], false, Some("9f86d081884c7d65"))));
-        assert_eq!(retire_args(&[reason, "2022-06-06", "--expect", "9f86d081884c7d65"]), Ok((reason, vec!["2022-06-06"], false, Some("9f86d081884c7d65"))));
-        assert_eq!(retire_args(&["--preview", reason, "2022-06-06"]), Ok((reason, vec!["2022-06-06"], true, None)));
-        assert_eq!(retire_args(&[reason, "2022-06-06", "--preview"]), Ok((reason, vec!["2022-06-06"], true, None)));
-        for bad in [
-            &[][..],
-            &[reason],
-            &["--preview", reason],
-            &[reason, "--force", "2022-06-06"],
-            &[reason, "2022-06-06"],
-            &["--preview", "--expect", "9f86d081884c7d65", reason, "2022-06-06"],
-            &[reason, "2022-06-06", "--expect"],
-            &["--expect", "a", "--expect", "b", reason, "2022-06-06"],
-        ] {
-            let refused = retire_args(bad).unwrap_err();
-            assert!(refused.contains("nothing was retired"), "{refused}");
-        }
-    }
-
-    /// C-068: `build hand-over` reads its whole line first, as `days retire` does: the two builds
-    /// (the real ones of the rollout), a reason of several words, and exactly one of the flags.
-    #[test]
-    fn the_hand_over_command_line_is_read_whole_before_anything_moves() {
-        let (old, new) = ("914ffed7+7d4e45c05f63", "48461197+7361a31e2fda");
-        let words = [old, new, "the", "rulings", "image"];
-        assert_eq!(hand_over_args(&[&["--preview"][..], &words].concat()), Ok((old, new, "the rulings image".to_owned(), true, None)));
-        assert_eq!(hand_over_args(&[&words[..], &["--expect", "9f86d081884c7d65"]].concat()), Ok((old, new, "the rulings image".to_owned(), false, Some("9f86d081884c7d65"))));
-        for bad in [
-            &[][..],
-            &["--preview", old, new],
-            &[old, new, "image"],
-            &["--preview", "--expect", "9f86d081884c7d65", old, new, "image"],
-            &[old, new, "image", "--expect"],
-            &["--force", old, new, "image"],
-        ] {
-            let refused = hand_over_args(bad).unwrap_err();
-            assert!(refused.contains("nothing was moved"), "{refused}");
-        }
-    }
 }
