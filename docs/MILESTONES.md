@@ -1310,6 +1310,11 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   coordinator: push, workspace 1,894 passed / 0 failed after the last code commit, witness hashes, and DBA's 30-day log
   ratio and its error re-derived from the two days' levels (-0.022032945530309784, 0.018264821238115694: equal). The
   trial merge with eng-s10 compiles (one conflict, resolved). Section 4.4 is complete except VERIFIED (the canary).
+- 2026-11-30 small hours: core `core-s16` 629f227..37ede2f: TAPE_CAPTURE_LOW by the Shewhart limit (2024-09-18's late files:
+  45 of 63 assets below their limit, AAPL 0.312 against 0.555); checked (push, hashes). In flight: `eng-int1`, the
+  integration of eng-s9..s12 on 88dd55e6 (laptop), then U1 and U16 on `eng-s14` from it; 5.4 the queued reference check
+  (core-s16, droplet); fix units U2-U15, U17, U18 (`eng-s13`, droplet). 4.10.4/4.10.5/4.10.8 wait for eng-int1 (4.10.4
+  touches the volatility owners eng-s11 rewrote).
 
 ## The first build and the decisions of 2026-11-26 to 11-28 (the record the plan rests on; where it and the plan differ, the plan governs)
 
