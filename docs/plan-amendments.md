@@ -659,3 +659,21 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   first build's continuation readings UNDEFINED ON THE DAY where a new build counts them conditional; no sensor crosses
   the gate either way; the canary report names it as a counting change; the stored first build's tallies go with the
   old builds at 7.2. Owed (test census): the C-104/C-105 tests in `core-db/tests/coverage.rs` edit fields of real bodies.
+- 2026-11-30 evening: the release's DECIDED-NOT-BUILT SWEEP (`~/claude-artifacts/checks/decided-not-built-2026-11-30*.md`;
+  engine read on eng-rel1 4fc27721, core on core-s16 and main): 20 stated-as-fact-not-true, 17 decided-not-built with
+  the record silent or wrong, 43 built-but-text-says-open, 15 SENSORS lines behind eng-s19. The sweep's reader re-read
+  the code behind every top row. Acted on by the coordinator: MILESTONES' stale spend ceilings ($500/$750 to $1,000),
+  reference-check, 10% hold, quote-width and census #58 statements corrected (772440a); eng-rel1 lacked the owner's
+  three worker docs commits (118afc6e, da8d436a, d94ccf69: the lens, the non-stationary stream, the 95% gate): the
+  release agent merges origin/worker; core's 4.12.6 prune had never run (only the engine's): started on `core-prune`.
+  Settled (by the decided rule): the borrowed carry (`american_day.rs` `carry_for`, ~12% of asset-sessions take the
+  nearest expiry's carry) contradicts 4.4.6 and Rules in force 6 ("no residual yield is assumed"): built before the
+  canary (moves sigma on those sessions; M0 pins renewed). Engine follow-ups queued for the release line: the suite's
+  D079_FEED routing (`intraday_common.py:42-43`; else false reference failures at the canary for SAI-ACT01, ACT01-
+  INTRADAY, TV15, EXQ01, M0-PRINT-SIZE); `Occ::discovery` never called and nothing posts to core (C-118's engine half);
+  status lines on the eight retired entries; DLM-GREEK-EXPOSURE's NO_SIGN_CHANGE_WITHIN_20_PERCENT classification;
+  SENSORS.md brought to eng-rel1 after D-584; the D-089 trades-API status line corrected to "decided, not built".
+  Release hazard noted: main's 20-core.yaml REFCHECK_RERUN_HOURS must be set in the same rollout as 50-keda.yaml's
+  in-block check off. WAITING ON THE OWNER: the trades API (build or retire), the thin reference check during the build
+  (form and days), AGENTS.md's four lines that are wrong about the code, open science calls in the record (D-136 (2),
+  4.5.1 TV15, D-569 (2), D-201, D-215, D-245, D-424, D-431).
