@@ -4360,6 +4360,7 @@ exactly where M >= 1. Its output passes `hist_assert.py census` against `4.7.2/e
 
 ## C-107 — Core serves the previous macro reading's reference year; the earliest kept capture is the revision's reference; NOT_REPORTED_BY_FILER is ABSENT; the 6-K anchor checked against EDGAR (engine D-573, plan lines 4.6.1, 4.6.2, 4.6.6 and census rule 6.0 (f); settlements C1, C4; owner, 2026-11-28)
 *Status (2026-11-29): §3's classes are applied by the scorecard (C-110, `core-s16`).*
+*Status (2026-11-30): a 20-F filer's public float, stated NOT_REPORTED_BY_FILER, is NOT APPLICABLE on its dated filing-regime span (C-120); NOT_REPORTED_BY_FILER stays ABSENT everywhere else.*
 *State: built (code `4ec3119`, tests `b90d87d`, `d449f86`, on `core-s14` from `core-s13`). Not released; not verified on a
 real day.*
 
@@ -4640,3 +4641,55 @@ Witness: the first build's 94 base sessions drawn with seed 20261130: 60 over al
 slice's day 2025-12-10 neither queued nor counted under the sample plan until sampled, then queued (`automation.rs`). The first
 build has no flagged day (the unusual set is empty there). Untested: the nightly branch of `refcheck_expected` (a daily block's
 day), and `canary --run`'s recording (no cluster writes).
+
+## C-120 — The census reads tonight's engine reasons, and a 20-F filer's public float is NOT APPLICABLE by its dated regime (engine D-580, D-581, D-582; census 6.0 (a), (d), (f))
+**State (decided is not built): BUILT, NOT VERIFIED ON A REAL DAY.** On `core-s16`. Evidence
+`evidence/phase1-rebuild/6.0/followups/` (witness.md, BUILT, SHA256SUMS).
+**1. UNDEFINED ON THE DAY gains the numerical-domain reasons (engine D-580, `h1-numerics/src/domain.rs`).**
+`coverage::UNDEFINED_ON_THE_DAY_REASONS` adds FLAT_HISTORY (the robust z's scale is zero, or at or below the floating-point
+resolution of its values, detail SUB_RESOLUTION_SCALE: the z divides by it) and NUMERICAL_DOMAIN (a NaN or infinite result,
+or an operation outside its domain), and the policy's cause codes SUB_RESOLUTION, NON_FINITE_RESULT, LOG_OF_NON_POSITIVE and
+SQRT_OF_NEGATIVE (`domain::Cause::code`, "the reason where the caller has none of its own"; no engine branch states them as a
+reason yet, eng-s17: details only; untested). Before this both reasons were ABSENT, the default. Both predate D-580: the first
+build's engine (760a8760) states FLAT_HISTORY in DLM-UNUSUALNESS and NUMERICAL_DOMAIN in the M0, path and derived owners;
+there NUMERICAL_DOMAIN also names a row whose quote does not identify σ (D-079's deep in-the-money American quote) and a
+solve whose residual cannot be certified (D-047): the tally names no role, so all of it is one class, and every one of
+those counts against coverage in either class. ENGINE_REASONS is unchanged: no new engine-fault reason on eng-s16 or
+eng-s17 (every new reason-like literal against 760a8760 read; NO_FINITE_STANDARD_ERROR, D-576, stays ABSENT: it is also
+stated when a prior band is missing). **What moves on the first build: nothing.** No piece of the frozen projections
+(the witness, the build's 94 days, the published store; `evidence/phase1-rebuild/5.3/first-build/`) states either
+reason. Expected on the next build (hypothesis, from D-580): TIP 2024-07-11's DLM-UNUSUALNESS `stochastic_k` z, published
+by the first build at 5.14e13, becomes one FLAT_HISTORY piece, UNDEFINED ON THE DAY.
+**2. A filing regime's NOT APPLICABLE on its dated span (6.0 (d), (f); D-582 row 14 as amended).** The engine states a 20-F
+filer's public float with the state NOT_APPLICABLE and the reason NOT_REPORTED_BY_FILER (`capval.rs:533-538`), deciding the
+regime from the filer's annual-only flows. Core counted it ABSENT (C-107's reason): `NOT_APPLICABLE_FACTS`' CDD-CAPVAL01
+row named the float but only matched the reason NOT_APPLICABLE, so it never applied. Now `REGIME_NOT_APPLICABLE`
+(CDD-CAPVAL01, NOT_REPORTED_BY_FILER, 20-F: Form 20-F's cover page does not call for the aggregate market value of the
+common equity held by non-affiliates, which Form 10-K's cover page does; from memory, not re-read) makes the piece NOT
+APPLICABLE on a day of the issuer's 20-F span in `FILING_REGIMES` (`coverage::filing_regime`: the latest row on or before
+the day), and ABSENT anywhere else; NOT_REPORTED_BY_FILER on every other sensor, or outside a span, stays ABSENT (C-107).
+**The spans (BABA and TSM, 20-F from 2024-07-09):** the regime on a day is the form of the latest periodic report accepted
+by then. The engine's real company captures (`h5-company/tests/fixtures/captures`, each filings list a year back): TSM's
+of 2025-07-09 (496), 2026-02-12 (601) and 2026-11-27 (921), unbroken from 2024-07-08, list its 20-Fs accepted 2025-04-17 and
+2026-04-16 and no 10-K or 10-Q; BABA's of 2026-05-06 (896) and 921, from 2025-05-05, its 20-Fs of 2025-06-26 and 2026-05-20
+and none. The rest (BABA before 2025-05-05; each issuer's latest report on 2024-07-09) from Intrinio's filings list, read
+2026-11-30 for 2023-01-01..2026-11-27: 20-Fs only (BABA 2023-07-21, 2024-05-23, 2025-06-26, 2026-05-20; TSM 2023-04-20,
+2024-04-18, 2025-04-17, 2026-04-16), no 10-K, no 10-Q; the same as core's earlier read of production capture 471. So each
+span covers phase 1 from its first day, 2024-07-09, to the newest filing read. **6.0 (f)'s other regime fact** (quarterly-only
+roles of an annual 20-F filer) was already in the table: FND01 states them NOT_APPLICABLE and its `NOT_APPLICABLE_FACTS` row
+leaves them out; it is held per sensor, not by span, because FND01's banking-template NOT_APPLICABLE applies to every filer
+and the tally names no role. **What moves on the first build (frozen projections, built scorecard equal to the stepped
+oracle):** CDD-CAPVAL01 only. The build's 94 days: 1,148 → 1,318 of 1,598 complete (71.8% → 82.4%; NOT APPLICABLE
+column 94 → 282; TSM 94 and BABA 76 readings complete, BABA's 18 days with a slot REPRESENTATION_INCOMPATIBLE stay
+ABSENT); the whole build 90.5% → 90.6% of 363,560, still 20 of 92 at the gate. The published store: 1,296 → 1,489 of 1,819
+(71.2% → 81.8%), 89.9% → 90.0% of 414,361, 18 of 92. The witness (three days): 36 → 41 of 51. SENSOR_WENT_DARK unchanged
+(it reads NOT_APPLICABLE by reason; two of 17 objects can never make CAPVAL dark).
+**3. Read, no change:** DLM-OI-CHANGE@2.4.0 (D-581 round 2) adds no reason, role or visibility to its bodies
+(CORPORATE_ACTION_EX_DATE is narrower, still ABSENT); the ex-date and adjusted-root observations
+(`OBSERVED_EX_DATE_START_OF_DAY`, `OBSERVED_ADJUSTED_ROOT`) are overlay statistics in the option source's identity, not body
+roles, so the census never sees them; the discovered-adjustments contract (C-118) is unchanged on eng-s16 and eng-s17.
+**Tests:** `scorecard.rs` asserts CAPVAL01's witness line (the first build's real BABA and TSM pieces); the database test
+`a_20f_filers_float_is_not_applicable_by_its_regime` (TSM's real eng-s8 body, `CAPVAL_TSM_2026_11_27`) replaces C-107's
+`a_concept_the_filer_did_not_report_counts_against_coverage`, whose witness was this float (superseded; C-107's rule keeps
+its first-build witnesses: FND01's and FND02's NOT_REPORTED_BY_FILER on AMD, AMZN, LLY, WMT, JPM, ABSENT). Item 1 has no
+test: no real piece states either reason yet (TIP 2024-07-11 is the case to freeze once a build publishes it).
