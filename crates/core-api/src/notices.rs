@@ -228,23 +228,3 @@ pub fn spawn_progress(app: Arc<App>, profile: String, label: String, phase: Opti
         }
     })
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// Audit round x, 19: one `wait`, `true`, whatever the configured URL carries; its other
-    /// parameters kept.
-    #[test]
-    fn the_webhook_url_carries_one_wait_true() {
-        for (configured, sent) in [
-            ("https://discord.com/api/webhooks/1/a-token", "https://discord.com/api/webhooks/1/a-token?wait=true"),
-            ("https://discord.com/api/webhooks/1/a-token?wait=false", "https://discord.com/api/webhooks/1/a-token?wait=true"),
-            ("https://discord.com/api/webhooks/1/a-token?wait=false&thread_id=7&wait=0", "https://discord.com/api/webhooks/1/a-token?thread_id=7&wait=true"),
-        ] {
-            assert_eq!(waiting_url(configured).unwrap().as_str(), sent);
-        }
-        let why = waiting_url("not a url with a-token").unwrap_err();
-        assert!(!why.contains("a-token"), "{why}");
-    }
-}

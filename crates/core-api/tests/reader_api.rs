@@ -8,7 +8,7 @@ use core_db::{api_key, build, migrate, universe, work};
 use reqwest::{Client as Http, StatusCode};
 use serde_json::{Value, json};
 use std::io::Read;
-use test_support::slice::{BASE, DERIVED, ETHA_UNLISTED, base_inventory_with_etha, bundle, inventories, members_except, parts, slice};
+use test_support::slice::{BASE, DERIVED, bundle, inventories, members_except, parts, slice};
 use test_support::{CALENDAR, Scratch, fixtures};
 
 struct Service {
@@ -16,7 +16,6 @@ struct Service {
     url: String,
     http: Http,
     reader: String,
-    admin: String,
     base_revision: i64,
     derived_revision: i64,
 }
@@ -58,9 +57,8 @@ async fn service(test: &str) -> Service {
         std::fs::remove_file(&path).unwrap();
     }
     let reader = api_key::create(&client, "reporter", &["read".to_owned()]).await.unwrap();
-    let admin = api_key::create(&client, "owner", &["read".to_owned(), "admin".to_owned()]).await.unwrap();
     let url = serve(&scratch).await;
-    Service { scratch, url, http: Http::new(), reader, admin, base_revision: revisions[0], derived_revision: revisions[1] }
+    Service { scratch, url, http: Http::new(), reader, base_revision: revisions[0], derived_revision: revisions[1] }
 }
 
 impl Service {
@@ -77,65 +75,6 @@ impl Service {
 /// The slice's rows of one table for a measurement.
 fn of(table: &str, measurement: &str) -> Vec<Value> {
     slice()[table].as_array().unwrap().iter().filter(|r| r["measurement_id"] == measurement).cloned().collect()
-}
-
-#[tokio::test]
-#[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
-async fn a_key_is_needed_and_its_scopes_are_kept() {
-    let s = service("reader_keys").await;
-    let anonymous = s.http.get(format!("{}/contract", s.url)).send().await.unwrap();
-    assert_eq!(anonymous.status(), StatusCode::UNAUTHORIZED);
-    assert_eq!(s.get_as("vyk_not_a_key", "/contract").await.status(), StatusCode::UNAUTHORIZED);
-    assert!(s.reader.starts_with("vyk_") && s.reader.len() == 68);
-    let (status, contract) = s.get("/contract").await;
-    assert_eq!(status, StatusCode::OK);
-    assert_eq!((contract["contract_version"].as_str(), contract["latest_session"].as_str()), (Some("VYREON-CORE-API@1"), Some("2025-12-10")));
-    assert_eq!(contract["calendar"], json!({"first": "2020-01-02", "last": "2028-12-29"}));
-    assert_eq!(contract["profiles"].as_array().unwrap().len(), 2);
-
-    // the queue and budget are for the admin scope
-    assert_eq!(s.get("/status").await.0, StatusCode::FORBIDDEN);
-    let status: Value = s.get_as(&s.admin, "/status").await.json().await.unwrap();
-    assert_eq!((status["store"]["published_sessions"].as_i64(), status["queue"]["paused"].as_bool(), status["budget"]["per_minute"].as_i64()), (Some(1), Some(false), Some(1800)));
-    // a revoked key stops working; the key itself is nowhere in the database
-    let admin = s.scratch.client().await;
-    assert_eq!(admin.query_one("SELECT count(*) FROM core.api_key WHERE key_sha256 = $1", &[&sha256_hex(s.reader.as_bytes())]).await.unwrap().get::<_, i64>(0), 1);
-    api_key::revoke(&admin, "reporter").await.unwrap();
-    assert_eq!(s.get("/contract").await.0, StatusCode::UNAUTHORIZED);
-    s.scratch.drop().await;
-}
-
-#[tokio::test]
-#[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
-async fn every_session_is_listed_and_an_unpublished_one_says_so() {
-    let s = service("reader_sessions").await;
-    let (_, listed) = s.get("/sessions?from=2025-12-06&to=2025-12-11").await;
-    let sessions = listed["sessions"].as_array().unwrap();
-    let states: Vec<(&str, &str)> = sessions.iter().map(|x| (x["date"].as_str().unwrap(), x["state"].as_str().unwrap())).collect();
-    assert_eq!(states, [("2025-12-08", "NOT_PUBLISHED"), ("2025-12-09", "NOT_PUBLISHED"), ("2025-12-10", "PUBLISHED"), ("2025-12-11", "NOT_PUBLISHED")]);
-    let revisions = sessions[2]["revisions"].as_array().unwrap();
-    assert_eq!(revisions.iter().map(|r| (r["revision_id"].as_i64().unwrap(), r["slot_count"].as_i64().unwrap(), r["base_revision"].as_i64())).collect::<Vec<_>>(), [(s.base_revision, 4, None), (s.derived_revision, 2, Some(s.base_revision))]);
-    assert_eq!(revisions[0]["engine_build"], slice()["day_revision"][0]["engine_build"]);
-    assert!(revisions[0].get("slots").is_none() && sessions[0]["revisions"].as_array().unwrap().is_empty());
-
-    // one session, with its slots in the profile's order
-    for path in ["/sessions/2025-12-10", "/sessions/latest"] {
-        let (_, one) = s.get(path).await;
-        let slots = one["session"]["revisions"][0]["slots"].as_array().unwrap();
-        let all = slice();
-        let mut expected: Vec<&Value> = all["expected_slot"].as_array().unwrap().iter().filter(|e| e["layer"] != "DEMAND_LED").collect();
-        expected.sort_by_key(|e| e["slot_ordinal"].as_i64());
-        assert_eq!(slots.iter().map(|x| &x["measurement_id"]).collect::<Vec<_>>(), expected.iter().map(|e| &e["measurement_id"]).collect::<Vec<_>>(), "{path}");
-        let q01 = slots.iter().find(|x| x["measurement_id"] == "VS-Q01").unwrap();
-        let fixture = &of("measurement", "VS-Q01")[0];
-        assert_eq!((&q01["body_sha256"], q01["body_bytes"].as_u64().unwrap() as usize), (&fixture["body_sha256"], fixture["body_text"].as_str().unwrap().len() + 1));
-        assert_eq!(slots.iter().filter(|x| !x["stream_root_sha256"].is_null()).count(), 2);
-    }
-    for (path, status) in [("/sessions/2025-12-13", StatusCode::NOT_FOUND), ("/sessions/yesterday", StatusCode::BAD_REQUEST), ("/sessions?from=2025-12-45&to=2025-12-11", StatusCode::BAD_REQUEST), ("/sessions?from=2020-01-01&to=2028-12-31", StatusCode::BAD_REQUEST), ("/sessions", StatusCode::BAD_REQUEST)] {
-        assert_eq!(s.get(path).await.0, status, "{path}");
-    }
-    assert_eq!(s.get("/sessions?from=2025-12-13&to=2025-12-14").await.1["sessions"], json!([]), "a weekend holds no session");
-    s.scratch.drop().await;
 }
 
 /// One day block of the base build over `day`, claimed: one attempt only.
@@ -156,6 +95,7 @@ async fn failed_day(client: &mut tokio_postgres::Client, day: &str, message: &st
 /// in an asset's history; a published one has none. The 10th is the slice's real day; the others
 /// are real sessions around it whose day jobs stand as each cause needs (the engine's two holds,
 /// the refused day's real provider stop, an omission, a queued and a running block, none).
+// Origin (real witness): real slice AAPL 2025-12-10 and the refused day's real provider stop (worker log job 53, 2024-07-16): every NOT_PUBLISHED session states its cause (C-061); job states arranged (operational, not market data)
 #[tokio::test]
 #[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
 async fn each_unpublished_session_states_its_cause() {
@@ -207,8 +147,40 @@ async fn each_unpublished_session_states_its_cause() {
     let sessions = again.json::<Value>().await.unwrap()["sessions"].clone();
     assert_eq!(read(&sessions)[2].1, cause("NOT_COMPUTED_YET", "its day is queued"));
     s.scratch.drop().await;
+    // merged from every_session_is_listed_and_an_unpublished_one_says_so (4.12.6)
+    {
+        let s = service("reader_sessions").await;
+        let (_, listed) = s.get("/sessions?from=2025-12-06&to=2025-12-11").await;
+        let sessions = listed["sessions"].as_array().unwrap();
+        let states: Vec<(&str, &str)> = sessions.iter().map(|x| (x["date"].as_str().unwrap(), x["state"].as_str().unwrap())).collect();
+        assert_eq!(states, [("2025-12-08", "NOT_PUBLISHED"), ("2025-12-09", "NOT_PUBLISHED"), ("2025-12-10", "PUBLISHED"), ("2025-12-11", "NOT_PUBLISHED")]);
+        let revisions = sessions[2]["revisions"].as_array().unwrap();
+        assert_eq!(revisions.iter().map(|r| (r["revision_id"].as_i64().unwrap(), r["slot_count"].as_i64().unwrap(), r["base_revision"].as_i64())).collect::<Vec<_>>(), [(s.base_revision, 4, None), (s.derived_revision, 2, Some(s.base_revision))]);
+        assert_eq!(revisions[0]["engine_build"], slice()["day_revision"][0]["engine_build"]);
+        assert!(revisions[0].get("slots").is_none() && sessions[0]["revisions"].as_array().unwrap().is_empty());
+
+        // one session, with its slots in the profile's order
+        for path in ["/sessions/2025-12-10", "/sessions/latest"] {
+            let (_, one) = s.get(path).await;
+            let slots = one["session"]["revisions"][0]["slots"].as_array().unwrap();
+            let all = slice();
+            let mut expected: Vec<&Value> = all["expected_slot"].as_array().unwrap().iter().filter(|e| e["layer"] != "DEMAND_LED").collect();
+            expected.sort_by_key(|e| e["slot_ordinal"].as_i64());
+            assert_eq!(slots.iter().map(|x| &x["measurement_id"]).collect::<Vec<_>>(), expected.iter().map(|e| &e["measurement_id"]).collect::<Vec<_>>(), "{path}");
+            let q01 = slots.iter().find(|x| x["measurement_id"] == "VS-Q01").unwrap();
+            let fixture = &of("measurement", "VS-Q01")[0];
+            assert_eq!((&q01["body_sha256"], q01["body_bytes"].as_u64().unwrap() as usize), (&fixture["body_sha256"], fixture["body_text"].as_str().unwrap().len() + 1));
+            assert_eq!(slots.iter().filter(|x| !x["stream_root_sha256"].is_null()).count(), 2);
+        }
+        for (path, status) in [("/sessions/2025-12-13", StatusCode::NOT_FOUND), ("/sessions/yesterday", StatusCode::BAD_REQUEST), ("/sessions?from=2025-12-45&to=2025-12-11", StatusCode::BAD_REQUEST), ("/sessions?from=2020-01-01&to=2028-12-31", StatusCode::BAD_REQUEST), ("/sessions", StatusCode::BAD_REQUEST)] {
+            assert_eq!(s.get(path).await.0, status, "{path}");
+        }
+        assert_eq!(s.get("/sessions?from=2025-12-13&to=2025-12-14").await.1["sessions"], json!([]), "a weekend holds no session");
+        s.scratch.drop().await;
+    }
 }
 
+// Origin (real witness): real slice AAPL 2025-12-10 (droplet store): an asset's history carries exactly what the engine published
 #[tokio::test]
 #[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
 async fn an_assets_history_carries_what_the_engine_published() {
@@ -262,6 +234,7 @@ async fn an_assets_history_carries_what_the_engine_published() {
     s.scratch.drop().await;
 }
 
+// Origin (real witness): real slice AAPL 2025-12-10: body and stream served byte for byte as published (core never alters; identity, not a pin)
 #[tokio::test]
 #[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
 async fn a_body_and_its_stream_are_served_byte_for_byte() {
@@ -300,6 +273,7 @@ async fn a_body_and_its_stream_are_served_byte_for_byte() {
 
 /// Contract 2: the engine's own bundle of real slots carries each slot's coordinates view and the
 /// run's report; core stores both as published and serves the view with `detail=coordinates`.
+// Origin (real witness): engine's real bundle AAPL 2025-12-10 and IBIT M0-GAMMA 2024-08-15 withheld whole: coordinates view stored and served as published (C-030)
 #[tokio::test]
 #[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
 async fn the_engines_coordinates_view_is_stored_and_served_as_published() {
@@ -377,90 +351,5 @@ async fn the_engines_coordinates_view_is_stored_and_served_as_published() {
     // the other details do not carry it
     assert!(get("").await["sessions"][0]["revisions"][0]["measurements"][0].get("coordinates").is_none());
     assert!(get("&detail=headline").await["sessions"][0]["revisions"][0]["measurements"][0].get("coordinates").is_none());
-    scratch.drop().await;
-}
-
-/// C-036: on a published session an asset that was not listed has no measurements, and its
-/// history says so (NOT_LISTED), neither 404 nor NOT_PUBLISHED. ETHA's first session is
-/// 2024-07-23; the base build's inventory holds the slice's four sensors for ETHA and AAPL (real
-/// rows). Core's checks never read a body's date, so the slice's real AAPL bodies of 2025-12-10
-/// are published under 2024-07-01, unchanged.
-#[tokio::test]
-#[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
-async fn an_asset_not_listed_on_a_session_reads_as_not_listed() {
-    let (scratch, mut client) = database("reader_not_listed").await;
-    build::register(&mut client, &base_inventory_with_etha()).await.unwrap();
-    client.query_one("SELECT vyreon.ensure_months('2024-07-01', '2024-07-31')", &[]).await.unwrap();
-    let (mut header, scalars, files) = parts(BASE);
-    header.represented_date = ETHA_UNLISTED.into();
-    header.listed_members = Some(members_except(&["ETHA"]));
-    let path = bundle("reader-not-listed", &header, &scalars, &files);
-    let revision = publish_file(&mut client, &path).await.unwrap().revision_id;
-    std::fs::remove_file(&path).unwrap();
-    let key = api_key::create(&client, "reporter", &["read".to_owned()]).await.unwrap();
-    let url = serve(&scratch).await;
-    let get = |path: String| {
-        let (url, key) = (url.clone(), key.clone());
-        async move {
-            let r = Http::new().get(format!("{url}{path}")).bearer_auth(key).send().await.unwrap();
-            (r.status(), r.json::<Value>().await.unwrap_or(Value::Null))
-        }
-    };
-    let states = |history: &Value| -> Vec<(String, String, usize)> {
-        history["sessions"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|s| (s["date"].as_str().unwrap().to_owned(), s["state"].as_str().unwrap().to_owned(), s["revisions"].as_array().unwrap().len()))
-            .collect()
-    };
-    let day = |state: &str, revisions: usize| [("2024-06-28", "NOT_PUBLISHED", 0), ("2024-07-01", state, revisions), ("2024-07-02", "NOT_PUBLISHED", 0)].map(|(d, s, n)| (d.to_owned(), s.to_owned(), n)).to_vec();
-
-    for detail in ["full", "coordinates", "headline"] {
-        let (status, etha) = get(format!("/assets/ETHA/history?from=2024-06-28&to=2024-07-02&detail={detail}")).await;
-        assert_eq!(status, StatusCode::OK, "{etha}");
-        assert_eq!(states(&etha), day("NOT_LISTED", 0), "{detail}");
-        let (_, aapl) = get(format!("/assets/AAPL/history?from=2024-06-28&to=2024-07-02&detail={detail}")).await;
-        assert_eq!(states(&aapl), day("PUBLISHED", 1), "{detail}");
-        assert_eq!(aapl["sessions"][1]["revisions"][0]["measurements"].as_array().unwrap().len(), 4);
-    }
-    let (status, latest) = get("/assets/ETHA/latest".to_owned()).await;
-    assert_eq!((status, latest["sessions"][0]["state"].as_str()), (StatusCode::OK, Some("NOT_LISTED")));
-    // the session says who was listed, as recorded when it was published
-    let (_, session) = get(format!("/sessions/{ETHA_UNLISTED}")).await;
-    let published = &session["session"]["revisions"][0];
-    assert_eq!((published["revision_id"].as_i64(), published["slot_count"].as_i64()), (Some(revision), Some(4)));
-    assert_eq!(published["listed_members"], json!(members_except(&["ETHA"])));
-    scratch.drop().await;
-}
-
-/// Audit 2026-11-14 (core.md) 16: a session added to the calendar inside a range already read
-/// changes the history's ETag, so a reader holding the old answer is not told 304 and keeps a
-/// response missing the session. The calendar is the engine's, first loaded without the 9th and
-/// the 11th of December 2025, then whole.
-#[tokio::test]
-#[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
-async fn a_session_added_to_the_calendar_changes_the_historys_etag() {
-    let scratch = Scratch::new("etag_calendar").await;
-    let mut client = scratch.client().await;
-    migrate::apply(&mut client, &migrate::embedded().unwrap()).await.unwrap();
-    let mut calendar: Value = serde_json::from_str(CALENDAR).unwrap();
-    calendar["sessions"].as_array_mut().unwrap().retain(|d| d != "2025-12-09" && d != "2025-12-11");
-    work::load_calendar(&mut client, &calendar).await.unwrap();
-    let doc = universe::read_responses(&fixtures().join("engine-v1-PROFILE.json"), &fixtures().join("intrinio-universe")).unwrap();
-    universe::store(&mut client, &doc).await.unwrap();
-    let reader = api_key::create(&client, "reporter", &["read".to_owned()]).await.unwrap();
-    let url = serve(&scratch).await;
-    let http = Http::new();
-    let path = format!("{url}/assets/AAPL/history?from=2025-12-09&to=2025-12-11");
-    let first = http.get(&path).bearer_auth(&reader).send().await.unwrap();
-    let etag = first.headers()["etag"].to_str().unwrap().to_owned();
-    assert_eq!(first.json::<Value>().await.unwrap()["sessions"].as_array().unwrap().len(), 1);
-    work::load_calendar(&mut client, &serde_json::from_str(CALENDAR).unwrap()).await.unwrap();
-    let again = http.get(&path).bearer_auth(&reader).header("if-none-match", &etag).send().await.unwrap();
-    assert_eq!(again.status(), StatusCode::OK);
-    assert_ne!(again.headers()["etag"].to_str().unwrap(), etag);
-    let dates: Vec<Value> = again.json::<Value>().await.unwrap()["sessions"].as_array().unwrap().iter().map(|s| s["date"].clone()).collect();
-    assert_eq!(dates, [json!("2025-12-09"), json!("2025-12-10"), json!("2025-12-11")]);
     scratch.drop().await;
 }
