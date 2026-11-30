@@ -515,3 +515,12 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   NOT_REPORTED_BY_FILER); and the 13 DEFINITION rulings outside the twenty (the canary's proof would fail on any that
   fires). Merge action: requote `etha-first-chain` once under the merged overlay rules (D-575, D-581, D-582), keeping
   the pre-requote copy (six eng-s17 failures read the stale fixture; a scratch requote passes 682 of 682).
+- 2026-11-30 early: 4.12.5 second pass on `eng-s17` (to 2a643aa1, D-582 amended): row 14 (the plan's row 7) now ABSENT with
+  NOT_REPORTED_BY_FILER in engine and suite (CDD-FND01 coordinates and history; CDD-FND02 in step, H5-COMPANY@5); the 13
+  DEFINITION rulings outside the twenty resolved (6 converged on the engine's reading, 4 moot because their rules are
+  gone, 3 stated: D-119's ±0.01 lattice-chord vega, which gates LOW_VEGA and can be tens of percent off at low σ, for the
+  family review; D-155, D-145); a suite test now asserts every remaining DEFINITION ruling is STATED (five: D-106 2.6,
+  D-110 6, D-155, D-145, D-119). Checked: push, clean tree; full run 1,919 passed / 6 failed (the stale etha fixture).
+  Settled: CAPVAL01's 20-F public float stays NOT APPLICABLE, a filing-regime fact (Form 20-F's cover does not call for
+  the non-affiliate market value Form 10-K's does; from memory) under 6.0 (f); owed at the release: core's applicability
+  table carries it with its effective span (6.0 (d)).
