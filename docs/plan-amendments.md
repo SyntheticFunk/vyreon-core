@@ -703,3 +703,10 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   also `sic` 6021, "National Commercial Banks"); the fundamentals are Intrinio's standardized ones, so the template that
   shaped them decides the layout (SIC kept as the cited cross-check). Engine follow-up: `Template::for_ticker` replaced
   by the company record's `template` field (captured with the company inputs, point-in-time).
+- 2026-11-30 evening: CORE TEST PRUNE (4.12.6) merged to main: core-prune (8 commits to 20e73d1): 305 tests to 78 (core-db
+  257 to 63, core-api 31 to 11, vyreon-core 10 to 4, core-contract 4 to 0, tools' pytest 3 to 0); every kept test with
+  its origin line; production code unchanged (the agent's prodcheck; the coordinator re-read vyreon-core main.rs's diff:
+  test module only); six REPLACE rows built on a real case (AAPL's real tape cache of 2025-12-01, method @6, frozen
+  unaltered from core.tape_cache: its sha equals checks 748 and 1768's recomputed digest), the rebinding helpers deleted;
+  C-104/C-105's altered-body tests trimmed to their unaltered real bodies; full run 78 passed / 0 failed with the
+  ignored database tests. Untested paths listed in evidence/phase1-rebuild/4.12.6/prune-core/untested-paths.tsv.
