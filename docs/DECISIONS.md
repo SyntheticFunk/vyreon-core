@@ -4474,7 +4474,10 @@ option sensors' first option session (`core.option_listing`) and option EOD, the
 replay files' start for the tape sensors (`core.source_coverage`), and a history statistic with nothing eligible whose window has
 no member (C-106: no calendar session from the latest of the store's first published session, the listing and the option
 listing to before the day); CONDITIONAL (6.0 (h), the owner's decision; outside the count, own column): DLM-UNUSUAL-CONTRACTS
-NO_FLAGGED_CONTRACTS, SAI-ACT01 ZERO_DENOMINATOR (its 14 shares), PATH-L03-L07 ZERO_DENOMINATOR (its continuation ratios),
+NO_FLAGGED_CONTRACTS, SAI-ACT01 ZERO_DENOMINATOR (its 14 shares), SAI-ACT01-INTRADAY ZERO_DENOMINATOR (its shares; added by the
+coordinator 2026-11-29 by (h)'s own definition, "a share of a set that can be empty": the engine states it exactly when the
+qualifying-trade total is 0, `h3-act01/src/intraday.rs:104-110`, and the qualified count, 0, is published; the same 72 readings
+as SAI-ACT01's on the first build), PATH-L03-L07 ZERO_DENOMINATOR (its continuation ratios),
 CDD-EVENTS01 NOT_APPLICABLE (its event anchors) — the tally names no role; on the first build these reasons are stated by
 exactly those roles (read 2026-11-29); PRIVATE (6.0 (c); own column): a withheld piece of visibility PRIVATE, PERSIST or
 PERSIST_SUPPORT, stated by the count at the new grain `private` (migration 0075; revisions counted before keep their counts);
@@ -4502,8 +4505,12 @@ before (core-s15's SQL: base only, 64 sensors, 84.7% complete, 15 at 80%) and af
 readings complete, 18 at the 95% gate; SAI-EXQ01's 6,582 readings before 2026-10-23 BEFORE DATA BEGINS; PATH-L03-L07 99.7%). An
 independent oracle (`evidence/phase1-rebuild/5.3/oracle.py`) gives identical lines on all three projections. Not built: 6.0 (b)'s
 role-level first dates (Table B's lookbacks MISSING; the trade counts' 2024-11-26 is role-level and the tally names no role); the
-engine's `private_roles` table (core does not hold it); SAI-ACT01-INTRADAY's zero denominators stay UNDEFINED ON THE DAY (6.0 (h)
-names SAI-ACT01 only: a question for the coordinator).
+engine's `private_roles` table (core does not hold it).
+**5. Its cost (measured read-only on production, 2026-11-29).** The planner's cost estimate sent the statement to JIT
+compilation: with a build (the computing-build filter) 14 sessions took 9.3 s, of which JIT 7.9 s (optimization 4.9 s, emission
+2.9 s), the whole store 11.8 s. `coverage::project` (and the canary's read) now set `jit = off` for their transaction: 1 day 0.7 s,
+14 sessions 1.2 s, the whole store 3.6 s with the build and 2.6 s without. No index was needed (the remaining time is the
+measurement partitions' sequential scan for the keys, 0.7 s).
 
 ## C-111 — The canary as one command (plan line 5.7; 5.6's canary cost per day)
 **State (decided is not built): BUILT, NOT VERIFIED ON A REAL DAY** (its report proven on stored data read-only; `--run` never
@@ -4516,7 +4523,10 @@ the day's node-hours at VYREON_CORE_NODE_HOUR_USD; then every sensor (by layer) 
 `--run` first queues the days as one-day blocks of the build (`work::schedule`, as `vyreon-core schedule` does; scaling stays
 core's). `--sql` prints the two statements for psql; `--from` reports from their answers (how it was proven: 760a8760 against
 914ffed7 on 2024-07-09..07-22, `evidence/phase1-rebuild/5.7/canary-report.tsv`). The cost is a list-price estimate of the node
-time a day's report states, not the spend line's billing figure.
+time a day's report states, not the spend line's billing figure. Its statement, read-only on production for 760a8760: 1 day 64 to
+92 ms, 14 days 410 to 435 ms (with or without JIT; it sets `jit = off` as C-110 5 does).
+**Plan line 5.6 is complete with this entry** (the coordinator, 2026-11-29): its rate defect was C-100 4's (the spend line's age
+said, and no negative rate, on `core-s7`); its other half, the canary's cost per day, is this report's cost column.
 
 ## C-112 — The recorded observations are tallied beside the withholdings (plan line 5.2, reads 4.12.4)
 **State (decided is not built): BUILT, NOT VERIFIED ON A REAL DAY.** On `core-s16` (code `d0099ee`, test `08331d6`; migration
