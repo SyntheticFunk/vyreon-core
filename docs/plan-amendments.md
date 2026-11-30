@@ -466,3 +466,8 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   instant as an exact time. Coordinator re-derived the four witness intervals by hand (AAPL/AMD [2026-11-02T22:30Z,
   2026-11-04T05:00Z) after DST ended 11-01; NVDA, WMT on EDT): equal. Full run 1,910 passed / 10 failed (9 base
   environment; `local_progress` fails under the full run's load and passes alone: flaky, noted for 4.12.6).
+- 2026-11-30 01:35 MT: 4.12.6 question (2) answered by the owner ("tests on secrets do they even need to exist"): no
+  exception; the rule stands as written. Tests of operational behaviour with no real occurrence (secret redaction, the
+  channel-only Discord notices, the progress channel's wording, C-091) are deleted at the release prune; the redaction
+  code itself stays. Protection is structural (secrets read from files and Kubernetes secrets, never passed to logging),
+  the AGENTS.md rule, and the release audits.
