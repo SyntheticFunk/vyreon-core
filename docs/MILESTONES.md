@@ -1195,6 +1195,13 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   90.5% of 363,560 readings complete; 20 of 92 sensors (by layer) at 95% on every object. Recapture: core schedules
   none by itself (PROVEN, `tape.rs:639` called only by the operator command). Settled by (h)'s definition:
   SAI-ACT01-INTRADAY's shares join the conditional roles (zero qualifying trades, `intraday.rs:104-110`).
+- 2026-11-29 night: 4.12.7 runs an EARLY read-only pass now, on the union of the engine branches, so its fixes are
+  built before the release instead of piling up at it (coordinator, zero cost; the line's completeness check still runs
+  on the merged line). Reason: the first measurement under the census shows withholding reasons no plan line names:
+  WIDE_STRADDLE_QUOTE (DLM-EXPECTED-MOVE, 1,036 readings), GAMMA_REPRICING_FAILED (DLM-GREEK-EXPOSURE, 1,228),
+  NO_UPCOMING_EARNINGS_DATE (DLM-EVENT-WINDOW, 602), TAPE_INCOMPLETE_AGAINST_OFFICIAL_BAR (PCR-UPATH-I01, 2,011) and
+  others. Also noted for 6.1: DLM-OI-CHANGE withholds PRIOR_SESSION_NOT_PUBLISHED on scattered days, so a canary day
+  needs its prior session in the run.
 
 ## The first build and the decisions of 2026-11-26 to 11-28 (the record the plan rests on; where it and the plan differ, the plan governs)
 
