@@ -1302,6 +1302,14 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   process control; about 0.08 alerts a day over 64 assets, against 3 a day for "below its own minimum"); sent back as a
   small follow-up. U18 added to the fix units: the input plan still parks a whole day for a stale input, a day-wide
   input missing (curve, manifest, carry), an absence naming no asset, or a refusing check (`plan.rs::withholdable`).
+- 2026-11-30 small hours: 4.4.1 and 4.4.2 BUILT on `eng-s11` (12e7a82e..eac1be6b, D-576 amended): VS-V03-CURRENT reads the
+  pooled surface at 30/60/90 (levels and bands mirror VS-IVS01, skew and slope its own; no per-right roles;
+  VS-V03-CURRENT-POOLED-SURFACE@4); VS-V03-MATCHED-NATIVE is the five-session change (log ratio, delta-method error; skew
+  and slope differences), INT-IVSC01 its mirror, scored once; CHANGED_SELECTED_SLICE retired. Witness DBA and UUP
+  2026-09-24 against 09-17 (first build: withheld INSUFFICIENT_ELIGIBLE): all roles publish. Second pass by the
+  coordinator: push, workspace 1,894 passed / 0 failed after the last code commit, witness hashes, and DBA's 30-day log
+  ratio and its error re-derived from the two days' levels (-0.022032945530309784, 0.018264821238115694: equal). The
+  trial merge with eng-s10 compiles (one conflict, resolved). Section 4.4 is complete except VERIFIED (the canary).
 
 ## The first build and the decisions of 2026-11-26 to 11-28 (the record the plan rests on; where it and the plan differ, the plan governs)
 
