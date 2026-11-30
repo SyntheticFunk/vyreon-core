@@ -440,3 +440,22 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   business day, so [d 00:00 UTC, d+1 00:00 UTC) can be violated): sent back to bound by the previous business day
   17:30 ET and d+1 00:00 ET, folding on the ET date. U3 kept: the provider delivers no 8-K item list (Item 2.02 cannot
   be read), the forecast confirmation is recorded, P-37 covers the flag.
+- 2026-11-30 night: `eng-int1` (8fbdb06a) = 88dd55e6 + eng-s9 + eng-s10 + eng-s11 + eng-s12, merge commits; conflicts
+  resolved keeping both sides (CONFLICTS.md under `evidence/phase1-rebuild/6.2/integration/`; one not foreseen: eng-s12's
+  refused-window branch now reads D-575's `.certain()` adjustments); `etha-first-chain` re-sealed under the merged overlay
+  rules on the worktree's own copy; full workspace 1,917 passed / 0 failed, suite 372 passed (the droplet's environment
+  failures pass on the laptop). Settled: `split::refused_window_crossable` treating a possible-but-unproven adjustment
+  as not crossable is 4.9.5's rule (an unknown adjustment restarts with BREAK_IN_SERIES), kept.
+  U1 and U16 BUILT on `eng-s14` from eng-int1 (8618b801..f3746d27, D-579). U1 traced on real inputs (Intrinio close
+  snapshots and the engine's carry capture, the surface stage re-run): every failure is one deep in-the-money, high-σ
+  contract whose lattice gamma comes out negative just past D-492's fixed 1e-4 noise limit, a discretisation error, not
+  a sub-resolution value; the profile now sums the contracts that resolve and states the unresolved open-interest share;
+  the flip publishes with PARTIAL_SAMPLE when the share is above 0 (7 of 8 witnesses on 2026-09-28 and all 4 on
+  2026-11-27 publish; levels HYPOTHESIS until the canary). U16: D-184's se(r) <= 0.005 cut retired, every joint fit
+  pooled at 1/se^2 (2026-09-28: 358 fits instead of 17; the spread 0.005219 to 0.004589). Second pass by the
+  coordinator: pushes, the integration run, hashes; the U16 spreads re-derived independently (equal to the last digit);
+  the agent's stored oracle read a key its data lacks and skipped the curve: replaced in the evidence (the old one kept
+  as superseded). Owed on U16: its stated error 1/sqrt(sum w) is the weighted MEAN's; the pooled value is a weighted
+  MEDIAN, whose asymptotic error under normal errors is sqrt(pi/2) times larger; state the median's (or pool by the mean)
+  before the release. Guards met for 4.12.7's list: D-492's NEGATIVE_GAMMA_NOISE 1e-4, SE_R_MAX 0.005 and R_DEV_MAX 0.05
+  in `american_day.rs`, JOINT_MIN_T 0.15, JOINT_MIN_PAIRS 5; CHARM_NOT_RESOLVED unchanged (never fired).
