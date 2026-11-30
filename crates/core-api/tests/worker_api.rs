@@ -194,6 +194,16 @@ async fn a_tape_worker_a_day_worker_and_the_ordered_pass_do_a_day_over_http() {
     // C-057: and each member's first option session where core holds the provider's evidence
     // (ETHA's first chain 2025-04-11, IBIT's 2024-11-19); the other members have none
     assert_eq!(day["first_option_sessions"], json!({"ETHA": "2025-04-11", "IBIT": "2024-11-19"}));
+    // C-118 (plan line 5.5; engine D-575 4.10.6): no discovery kept yet; the worker reports the one the engine found on
+    // EWJ's real ex-date chain (2025-12-16, every strike lowered by 0.16, first seen that session: D-575's real test);
+    // kept once, the earliest sighting standing, and served in the contract's form
+    assert_eq!(day["adjustments_discovered"], json!({}));
+    let ewj_found = json!({"EWJ": [{"ex_date": "2025-12-16", "kind": "shift", "strike_offset": 0.16, "first_seen": "2025-12-16", "source": "chain"}]});
+    assert_eq!(s.post("/adjustments/discovered", token, ewj_found.clone()).await, (StatusCode::OK, json!({"kept": 1, "new": 1})));
+    let mut later = ewj_found.clone();
+    later["EWJ"][0]["first_seen"] = json!("2026-04-27");
+    assert_eq!(s.post("/adjustments/discovered", token, later).await, (StatusCode::OK, json!({"kept": 1, "new": 0})));
+    assert_eq!(core_db::discovered::for_profile(&admin, PROFILE).await.unwrap(), ewj_found);
     // the bundle states the day's listed members: the asset keys with a ticker that day
     let listed: Vec<&str> = members.iter().filter(|m| m["ticker"].is_string()).map(|m| m["asset_key"].as_str().unwrap()).collect();
     assert_eq!(listed, test_support::slice::members_except(&[]));
