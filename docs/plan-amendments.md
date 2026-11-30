@@ -677,3 +677,11 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   in-block check off. WAITING ON THE OWNER: the trades API (build or retire), the thin reference check during the build
   (form and days), AGENTS.md's four lines that are wrong about the code, open science calls in the record (D-136 (2),
   4.5.1 TV15, D-569 (2), D-201, D-215, D-245, D-424, D-431).
+- 2026-11-30 evening, the OWNER's answers: (1) the trades-API reconciliation "needs to be built": new line 5.15 (engine
+  and core): for live days within the trades API's 7-day window, the equity trades request per asset, each 15-minute bin
+  reconciled against the tape, the corrected volume published with the reconciliation recorded (D-089's decided rule;
+  P-04/P-23); proven on a nightly day; scheduled after the canary's fixes, before daily publishing to readers. (2) the
+  thin reference check during the full build: AGREED: about every 50th built day checked standalone as it lands (about
+  12 days, about $12), added to C-119's sample plan (core). (3) AGENTS.md's four lines corrected to the code (owner:
+  "yes go ahead and correct it, 8 worker nodes was a design but i mean its kubernetes now"). (4) the open science
+  questions: elaboration given to the owner, answers pending.
