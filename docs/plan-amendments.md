@@ -546,3 +546,11 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   (the observations live in the source identity, not in bodies). Checked by the coordinator: push, clean tree, hashes.
   Test-census notes: `the_progress_channel_says_what_moved_every_half_hour` depends on the wall clock;
   `a_reruns_dump_is_streamed_and_leaves_nothing` flaky.
+- 2026-11-30 early: `eng-int2` step 1 (992f5009) = eng-s17 (eng-int1 + U1/U16 + numerics + rulings) + eng-s13 (fix units),
+  11 conflicting hunks resolved keeping both sides; M0 pins renewed; full workspace 1,917 passed / 0 failed, suite 377
+  passed. Settled: (1) labels bumped on both lines to the same unpublished value stay one label (H21: one bump per owner
+  per release), both notes kept; (2) CDD-FND01's withheld history array carries one key, `reason` (the body vocabulary),
+  D-582's `reason_code` dropped; (3) the etha-first-chain fixture's proposals are the merged requote binary's own output
+  (book-level clearing retired: 04-11 168 kept / 0 cleared), NOT the old proposals restored by hand with one field reset
+  (an edited artifact carrying a retired rule's counts); tests that read the old counts are updated only where their
+  witness stands, else deleted; (4) the overlay rules label `D-575+D-581+D-582`. Step 2 (merge eng-s16) under way.
