@@ -604,3 +604,16 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   PROBABILITY tied to IV30, the 100-contract exclusion in readers, IV-CRUSH whole, FND01's fiscal-year span, CAPVAL's
   receipt tolerance, VS-IVS01's whole-fit withholding, D-399). The coordinator re-checked (1) only; the rest is the
   documentation agents' reading with code citations: HYPOTHESIS until each fix's agent confirms it.
+- 2026-11-30 07:00 MT: 4.12.6 PRUNE executed on `eng-prune` (from eng-int2, 55 commits to 6af3390f, each crate green when
+  committed): engine tests 1,946 to 598 (398 kept, 200 REPLACE pending, 1,330 deleted, 18 merged), the reference suite 383
+  to 201, the 2 legacy `specifications` tests deleted; every kept test carries a one-line origin; production code
+  unchanged (the agent's prodcheck: 0 hunks outside test code; the coordinator re-read vyreon-store's src diff: test
+  module only). Full workspace 589 passed / 0 failed, suite 177 passed. REPLACE: 259 rows became DELETE with the path
+  stated untested (`untested-paths.tsv`); 240 rows whose real case is frozen are left TAGGED "4.12.6 REPLACE pending"
+  and still hold constructed input until rewritten (owed: after the canary, on the canary's days as the oracle, with
+  9.1b); 16 trims/freezes not done. Two silent-skip KEEPs frozen into the repo with provenance (ETHA 2025-04-11 API
+  page; DBA 2025-12-10 M0-IV-PROFILE events), 42 deleted; the owner's redaction tests deleted; 36 new tests from tonight
+  classified (31 kept, 4 deleted). Settled: the 50 suite tests that skip VISIBLY without a golden dump run against the
+  canary's dumps; any the canary does not run is deleted at the post-canary prune (a test no environment runs tests
+  nothing). The tests reading the build host's large data (the 238 MB replay slice, the 219 MB 2025-12-10 exports) stay:
+  they run on the build host (VYREON_FIXTURES, VYREON_H5_EXPORTS).
