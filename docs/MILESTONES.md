@@ -1275,6 +1275,22 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   (secrets never printed, Discord channel-only notices, the progress channel's wording, C-091): the rule as written
   deletes these tests; recommended: keep tests of standing owner rules in AGENTS.md (secrets, notifications), origin
   "owner rule: <quote>", because a broken one costs a leaked key, not a wrong number.
+- 2026-11-29 night: 4.0 and 4.9 on `eng-s12` (727a0b5c..db226c0f, D-577): 4.0.1/4.0.2 BUILT (every whole-day hold gone;
+  core reads `report.final_slots` {total, engine_fault, provider_input_missing, shares} on base revisions for 5.9; XLB
+  2025-12-10's real faults 3 of 17 slots recorded, not an error); 4.0.3 BUILT untested (a contract on an unobserved
+  tenor set aside, the rest inverted); 4.0.4 BUILT (the provider's real 2023-02-01 listing: option readers absent, the day
+  runs); 4.0.5, 4.0.6 BUILT untested; 4.0.7 (b) untested and (c) BUILT (NVDA 2024-07-16), (a) NOT built (needs the
+  provider's split records; no real gap); 4.0.8 row 21 BUILT (no release time assumed; WMT 2025-07-10), row 13 waits
+  on the canary's DAILY_CLOSE count, row 20 is a GROUND (correction of fact against V7: the three firings delivered no
+  FEDFUNDS value at all, WITHHELD_NOT_DELIVERED, so nothing to record); 4.9.5 partly (BREAK_IN_SERIES on a restart;
+  continuing across a known-adjustment gap not built, line 1.2); 4.9.6 BUILT (beta_63 on joint returns; ETHA
+  2024-09-18 40 returns, beta 2.9954673174990885; the coordinator re-ran the independent oracle on the frozen bars: equal).
+  Second pass: push, 1,918 passed / 11 failed (9 base environment, 2 fixed and rerun), hashes. Rulings: labels ARE bumped
+  where the method changed even if only never-seen days move (a label names the method; byte pins go in 4.12.6);
+  holds have no suite mirror (the suite models none). New fix units for 4.12.7: U15 a missing macro or company capture
+  refuses the whole day (`plan.rs:845,848`; the narrowest absence by 4.0's own rule); U16 D-184 faults every surface
+  when no asset's joint fit has se(r) <= 0.005 (`h5_surface.rs:307`, a fixed threshold that can lose all 64); U17 a
+  "not requoted" or doubly published option source refuses the day; core: `watch::ENGINE_REASONS` lacks CONTROL_FAILED.
 
 ## The first build and the decisions of 2026-11-26 to 11-28 (the record the plan rests on; where it and the plan differ, the plan governs)
 
