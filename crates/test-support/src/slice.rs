@@ -101,29 +101,6 @@ pub fn members_except(keys: &[&str]) -> Vec<String> {
     listed_2025_12_10().into_iter().filter(|k| !keys.contains(&k.as_str())).collect()
 }
 
-/// A session on which ETHA was not listed (its first session is 2024-07-23) and IBIT was (from
-/// 2024-01-11).
-pub const ETHA_UNLISTED: &str = "2024-07-01";
-
-/// The base build's inventory rows of the slice's four base sensors for ETHA as well as AAPL: the
-/// real rows of the engine's inventory, which lays each base sensor out over the 64 in profile
-/// order, so a sensor's ETHA row (member 33) sits 15 ordinals before its AAPL row (member 48).
-pub fn base_inventory_with_etha() -> Value {
-    let mut inventory = inventories().remove(0);
-    let slots = inventory["slots"].as_array_mut().unwrap();
-    let etha: Vec<Value> = slots
-        .iter()
-        .map(|row| {
-            let mut row = row.clone();
-            row["object_id"] = json!("ETHA");
-            row["slot_ordinal"] = json!(row["slot_ordinal"].as_i64().unwrap() - 15);
-            row
-        })
-        .collect();
-    slots.extend(etha);
-    inventory
-}
-
 /// Each of the slice's builds with the real inventory rows of the profile it published.
 pub fn inventories() -> Vec<Value> {
     let s = slice();
