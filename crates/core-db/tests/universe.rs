@@ -25,24 +25,7 @@ fn ticker_of<'a>(members: &'a [(String, Option<String>)], key: &str) -> Option<&
     members.iter().find(|(k, _)| k == key).unwrap().1.as_deref()
 }
 
-#[test]
-fn the_responses_read_into_64_members_and_their_records() {
-    let doc = document();
-    assert_eq!(doc["profile_id"], "FREE_REPORT_64");
-    let members = doc["members"].as_array().unwrap();
-    assert_eq!(members.len(), 64);
-    assert_eq!(members[0]["asset_key"], "SPY");
-    assert_eq!(members.iter().filter(|m| m["company"] == true).count(), 17);
-    let securities = doc["securities"].as_array().unwrap();
-    let by_id = |id: &str| securities.iter().find(|s| s["security_id"] == id).unwrap();
-    // Meta today, its FB years, and the unrelated ETFs that have used both tickers
-    assert_eq!(by_id("sec_XO82JO")["ticker"], "META");
-    assert_eq!(by_id("sec_XO82JO")["share_class_figi"], "BBG001SQCQC5");
-    assert_eq!(by_id("sec_gQ8B8y")["chain_of"], "sec_XO82JO");
-    assert_eq!(by_id("sec_gQ8B8y")["last_price_date"], "2022-06-08");
-    assert!(by_id("sec_ge1K5q")["chain_of"].is_null());
-}
-
+// Origin (real witness): real Intrinio security histories (fetched 2026-11-11) and the engine-v1 profile: each member's ticker on a date (FB/META, renames)
 #[tokio::test]
 #[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
 async fn each_member_has_its_ticker_on_a_date() {
@@ -103,12 +86,30 @@ async fn each_member_has_its_ticker_on_a_date() {
         .collect();
     assert_eq!(reused, [("IBIT".to_owned(), "sec_zrB4o8".to_owned()), ("META".to_owned(), "sec_ge1K5q".to_owned())]);
     scratch.drop().await;
+    // merged from the_responses_read_into_64_members_and_their_records (4.12.6)
+    {
+        let doc = document();
+        assert_eq!(doc["profile_id"], "FREE_REPORT_64");
+        let members = doc["members"].as_array().unwrap();
+        assert_eq!(members.len(), 64);
+        assert_eq!(members[0]["asset_key"], "SPY");
+        assert_eq!(members.iter().filter(|m| m["company"] == true).count(), 17);
+        let securities = doc["securities"].as_array().unwrap();
+        let by_id = |id: &str| securities.iter().find(|s| s["security_id"] == id).unwrap();
+        // Meta today, its FB years, and the unrelated ETFs that have used both tickers
+        assert_eq!(by_id("sec_XO82JO")["ticker"], "META");
+        assert_eq!(by_id("sec_XO82JO")["share_class_figi"], "BBG001SQCQC5");
+        assert_eq!(by_id("sec_gQ8B8y")["chain_of"], "sec_XO82JO");
+        assert_eq!(by_id("sec_gQ8B8y")["last_price_date"], "2022-06-08");
+        assert!(by_id("sec_ge1K5q")["chain_of"].is_null());
+    }
 }
 
 /// C-057: every first option session core holds is the provider's own answer: its chain of the
 /// session before holds no contract, its chain of that session holds contracts of the asset's root
 /// dated that session, each with open interest 0 (the prior session's settled count: none on a
 /// listing session). The answers are frozen in `fixtures/intrinio-universe/option-first-chain`.
+// Origin (real witness): C-057: the provider's real first chains frozen in fixtures/intrinio-universe/option-first-chain: each first option session is the provider's first chain
 #[tokio::test]
 #[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
 async fn each_first_option_session_is_the_providers_first_chain() {

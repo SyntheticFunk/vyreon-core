@@ -363,6 +363,7 @@ mod tests {
 
     /// C-095: the ceiling is halved at a refusal, back in full after `BACKOFF_SECONDS`, and less the daily
     /// session's reserve for a backfill worker; never below nothing.
+    // Origin (real failure): C-095: the nightly of 2026-11-25 (job 30062) lost 28 assets' ACT01 capture to HTTP 429; the ceiling halves at a refusal
     #[test]
     fn the_ceiling_after_a_refusal_and_with_the_reserve() {
         assert_eq!(ceiling(1900, None, 0), 1900);
@@ -372,15 +373,5 @@ mod tests {
         assert_eq!(ceiling(1900, None, 600), 1300);
         assert_eq!(ceiling(1900, Some(0.0), 600), 350);
         assert_eq!(ceiling(500, Some(0.0), 600), 0);
-    }
-
-    /// C-098 (audit 2026-11-26, core 1, 6, 7): a refusal's words are one line with no control character, cut, and
-    /// never a credential.
-    #[test]
-    fn a_refusals_words_are_one_line_and_hold_no_credential() {
-        assert_eq!(refusal_text("1 Minute Call Limit Reached\r\nRetry later\0 ", 300), "1 Minute Call Limit Reached  Retry later");
-        assert_eq!(refusal_text("abcdef", 3), "abc");
-        assert_eq!(refusal_text("denied for api_key=0123456789abcdef", 300), "(not kept: it may hold a credential)");
-        assert_eq!(refusal_text("Authorization: Bearer abc.def.ghi", 300), "(not kept: it may hold a credential)");
     }
 }

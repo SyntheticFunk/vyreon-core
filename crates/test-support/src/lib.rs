@@ -66,29 +66,21 @@ pub const TAPE_AAPL: &[u8] = include_bytes!("../fixtures/tape-cache-AAPL-2025-12
 pub const TAPE_CHECK_AAPL_FAIL: &str = include_str!("../fixtures/tape-check-AAPL-2025-12-01-fail.json");
 pub const TAPE_CHECK_AAPL_PASS: &str = include_str!("../fixtures/tape-check-AAPL-2025-12-01-pass.json");
 
-/// A real tape check (`TAPE_CHECK_AAPL_FAIL` or `_PASS`) bound to the cache a test holds: its
-/// asset, session, method version and digests (the recomputed cache's, and its verdict's
-/// `cache_sha256`) set to the test's; every other field as the cluster stored it. Only these
-/// fields change: a test's cache is AAPL's of 2025-12-10 (`TAPE_AAPL`), for which no real check
-/// exists.
-pub fn tape_check_bound(real: &str, asset: &str, session: &str, method: &str, cache_sha256: &str) -> serde_json::Value {
-    let mut c: serde_json::Value = serde_json::from_str(real).expect("a frozen tape check");
-    c["asset"] = asset.into();
-    c["session"] = session.into();
-    c["method_version"] = method.into();
-    c["recomputed_sha256"] = cache_sha256.into();
-    let v = &mut c["verdict"];
-    v["asset"] = asset.into();
-    v["session"] = session.into();
-    v["method_version"] = method.into();
-    v["cache_sha256"] = cache_sha256.into();
-    c
+/// The cache those two checks judged (4.12.6): AAPL's tape cache of 2025-12-01 under method
+/// `TAPE_METHOD_2025_12_01`, as core's cluster stores it (`core.tape_cache`, stored 2026-11-17 09:07:58Z), read
+/// read-only on 2026-11-30 and frozen unaltered: 21,611 bytes, SHA-256 26c12a78c689...4ba1, the checks'
+/// `recomputed_sha256` and their verdicts' `cache_sha256`.
+pub const TAPE_AAPL_2025_12_01: &[u8] = include_bytes!("../fixtures/tape-cache-AAPL-2025-12-01-method6.tar.gz");
+pub const TAPE_METHOD_2025_12_01: &str = "VYREON-REPLAY-CONSOLIDATED@6+h3-replay-reader/sha256:8cbc8c46593ae9eec4c693a4d4bb4a64";
+
+/// A frozen tape check as sent, and the verdict inside it (what a tape worker sends beside the cache it stored,
+/// C-058's document).
+pub fn tape_check(real: &str) -> serde_json::Value {
+    serde_json::from_str(real).expect("a frozen tape check")
 }
 
-/// The verdict inside a real tape check bound as `tape_check_bound` binds it: what a tape worker
-/// sends beside the cache it stored (C-058's document is this object).
-pub fn tape_verdict_bound(real: &str, asset: &str, session: &str, method: &str, cache_sha256: &str) -> serde_json::Value {
-    tape_check_bound(real, asset, session, method, cache_sha256)["verdict"].take()
+pub fn tape_verdict(real: &str) -> serde_json::Value {
+    tape_check(real)["verdict"].take()
 }
 
 /// The real macro capture of 2025-12-03 (the engine's frozen `h3-macro/tests/fixtures/

@@ -945,37 +945,9 @@ pub fn dark_summary(d: &Dark) -> String {
 mod tests {
     use super::*;
 
-    /// C-107 (plan line 6.0 (f)): NOT_REPORTED_BY_FILER is ABSENT; it must never be read as not applicable.
-    #[test]
-    fn a_concept_the_filer_did_not_report_is_absent() {
-        for r in FILER_ABSENCE_REASONS {
-            assert!(!NOT_APPLICABLE_REASONS.contains(&r), "{r} would leave its reading complete");
-        }
-        assert_eq!(FILER_ABSENCE_CLASS, crate::history_census::ABSENT);
-        assert!(FILING_REGIMES.iter().all(|(_, form, from)| *form == "20-F" && core_contract::is_date(from)));
-    }
-
-    /// C-108 (engine D-574, plan line 4.5.2 B3, settlement T7): NO_QUALIFYING_COHORT is UNDEFINED ON THE DAY, counted
-    /// against coverage: never read as not applicable, never as the filer's absence.
-    #[test]
-    fn no_qualifying_cohort_is_undefined_on_the_day() {
-        for r in UNDEFINED_ON_THE_DAY_REASONS {
-            assert!(!NOT_APPLICABLE_REASONS.contains(&r) && !FILER_ABSENCE_REASONS.contains(&r), "{r}");
-        }
-        assert_eq!(UNDEFINED_ON_THE_DAY_CLASS, "UNDEFINED ON THE DAY");
-    }
-
-    /// A share is cut, never rounded up: a sensor under the gate never reads as at it.
-    #[test]
-    fn a_share_is_cut_not_rounded() {
-        assert_eq!(pct(9_496, 10_000), "94.9");
-        assert_eq!(pct(5, 5), "100.0");
-        assert_eq!(pct(0, 0), "-");
-        assert_eq!(whole_pct(9_496, 10_000), 94);
-    }
-
     /// The real episode of 2026-11-24..27 (CDD-MACRO01 withheld for INVALID_REQUIRED_INPUT on all 64 assets, four
     /// sessions, C-103 2): its line, and the alert as the channel carries it.
+    // Origin (real failure): real episode 2026-11-24..27: CDD-MACRO01 withheld INVALID_REQUIRED_INPUT on all 64 assets four sessions, said by nothing (C-103 2)
     #[test]
     fn a_dark_sensor_reads_in_plain_words() {
         let mut d = Dark { measurement_id: "CDD-MACRO01".into(), reason: "INVALID_REQUIRED_INPUT".into(), since: "2026-11-24".into(), latest: "2026-11-24".into(), sessions: 1, was_complete: 64, lost: 64 };

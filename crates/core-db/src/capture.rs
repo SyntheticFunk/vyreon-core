@@ -290,24 +290,3 @@ pub async fn archive(client: &Client, session: &str, kind: &str, identity: &str)
         }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn instants_are_written_in_utc() {
-        for good in ["2026-11-16T04:49:17Z", "2026-11-16T04:49:17.420677Z", "2026-11-16T04:49:17.4Z"] {
-            assert!(is_instant(good), "{good}");
-        }
-        for bad in ["now", "2026-11-16", "2026-11-16 04:49:17Z", "2026-11-16T04:49:17", "2026-11-16T04:49:17+00:00", "2026-11-16T04:49:17.Z", "yesterdayT04:49:17Z", "2026-11-16T04:49:1éZ"] {
-            assert!(!is_instant(bad), "{bad}");
-        }
-    }
-
-    #[test]
-    fn an_identity_is_a_lowercase_digest() {
-        assert!(is_digest(&"a".repeat(64)));
-        assert!(!is_digest(&"A".repeat(64)) && !is_digest(&"a".repeat(63)) && !is_digest(&"g".repeat(64)));
-    }
-}

@@ -34,6 +34,7 @@ async fn store(client: &Client, build: &str, day: &str, measurement: &str, objec
         .unwrap();
 }
 
+// Origin (real witness): C-112 on real bodies on their own sessions: SPY's eng-s8 CDD-MACRO01 (captures 317, 322) and TSM's eng-s8 CDD-CAPVAL01 of 2026-11-27: observations tallied beside the withholdings
 #[tokio::test]
 #[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
 async fn recorded_observations_are_tallied_beside_the_withholdings() {

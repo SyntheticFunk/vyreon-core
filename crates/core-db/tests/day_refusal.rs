@@ -102,6 +102,7 @@ async fn refuse(client: &mut Client, build: &str, day: &str, refusals: Value) ->
     work::fail(client, &lease.token, &format!("day {day}"), &stop(day), "== day.log").await.unwrap()
 }
 
+// Origin (real failure): C-075: live, 2024-07-23 refused by the engine's input plan and core said nothing (three attempts of node time)
 #[test]
 fn the_refused_inputs_read_on_one_line_and_only_failed_captures_are_transient() {
     let (line, transient) = work::refusal_inputs(&quotes_refused("2024-07-16"));
@@ -129,6 +130,7 @@ fn the_refused_inputs_read_on_one_line_and_only_failed_captures_are_transient() 
     assert!(!work::refusal_inputs(&before).1);
 }
 
+// Origin (real failure): C-075: live, 2024-07-23 refused by the input plan, held and alerted at once
 #[tokio::test]
 #[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
 async fn a_refused_day_is_held_and_alerted_at_once_and_resolved_when_published() {
@@ -180,6 +182,7 @@ async fn a_refused_day_is_held_and_alerted_at_once_and_resolved_when_published()
     scratch.drop().await;
 }
 
+// Origin (real failure): C-075: live, 2024-07-23 refusal; a refusal of failed captures retried once
 #[tokio::test]
 #[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
 async fn a_refusal_of_failed_captures_is_retried_once_then_held() {

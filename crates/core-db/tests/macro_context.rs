@@ -57,6 +57,7 @@ async fn store(client: &Client, build: &str, day: &str, state: &str, body: &Valu
     }
 }
 
+// Origin (real witness): C-107: the engine's eng-s8 CDD-MACRO01 bodies of SPY from captures 317 and 322 and the first build's 2024-09-04 body: the previous reading served is the latest one stating INDPRO's reference year
 #[tokio::test]
 #[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
 async fn the_previous_reading_is_the_latest_published_one_that_states_its_year() {

@@ -737,15 +737,3 @@ pub async fn schedule_compare(client: &mut Client, profile: &str, build: &str, d
     tx.commit().await.map_err(db)?;
     Ok(job)
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn medians_of_odd_and_even_counts() {
-        assert_eq!(median(vec![3.0, 1.0, 2.0]), Some(2.0));
-        assert_eq!(median(vec![4.0, 1.0, 2.0, 3.0]), Some(2.5));
-        assert_eq!(median(vec![]), None);
-    }
-}

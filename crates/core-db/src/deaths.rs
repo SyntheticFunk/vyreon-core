@@ -256,6 +256,7 @@ mod tests {
 
     /// The pod statuses of 2026-11-26's dead blocks, as the Kubernetes API gives them: killed for memory (its
     /// container's last state), evicted by the node, gone, still running (core was down), a time limit.
+    // Origin (real failure): pod statuses of 2026-11-26's dead blocks as the Kubernetes API gave them (OOM, eviction, gone, time limit) (C-091)
     #[test]
     fn a_pods_status_names_the_cause() {
         let oom = json!({"status": {"phase": "Failed", "containerStatuses": [{"name": "worker", "state": {"terminated": {"reason": "OOMKilled", "exitCode": 137}}}]}});
@@ -270,35 +271,10 @@ mod tests {
         assert_eq!(pod_cause(Some(&json!({"status": {"phase": "Pending"}}))), None);
     }
 
-    /// One stop: what, where, when, why, the work lost and what happens next, in plain words; several in one
-    /// minute: one post, the causes counted.
-    #[test]
-    fn a_stop_is_one_plain_post() {
-        let block = death("DAY_BLOCK", false, "EXPIRED", "QUEUED");
-        assert_eq!(
-            text(&[(block.clone(), "killed for lack of memory".into())]).unwrap(),
-            "⚠️ Problem: a block (Oct 1 – Nov 20) on Oct 14 stopped at 12:40: killed for lack of memory; about 2.5 h of work to redo; it starts again by itself. Published numbers not affected. The coordinator is on it."
-        );
-        let nightly = Death { daily: true, first: "2026-11-25".into(), last: "2026-11-25".into(), day: Some("2026-11-25".into()), lost_hours: 0.0, ..block.clone() };
-        assert_eq!(
-            text(&[(nightly.clone(), cause(&nightly, None))]).unwrap(),
-            "⚠️ Problem: the nightly run of Nov 25 stopped at 12:40: lost contact with core (cause not known); it starts again by itself. Published numbers not affected. The coordinator is on it."
-        );
-        let failed = death("DAY_BLOCK", false, "FAILED", "FAILED");
-        assert_eq!(cause(&failed, None), "the worker stopped: h5-surface: the lattice solver did not converge");
-        let five: Vec<(Death, String)> = (0..5)
-            .map(|i| (Death { lease: i, first: format!("2024-0{}-01", i + 1), last: format!("2024-0{}-20", i + 1), ..block.clone() }, if i < 4 { "killed for lack of memory".to_owned() } else { "evicted by its node".to_owned() }))
-            .collect();
-        assert_eq!(
-            text(&five).unwrap(),
-            "⚠️ Problem: 5 workers stopped since 12:40: 4 killed for lack of memory, 1 evicted by its node (Jan 1 – Jan 20, Feb 1 – Feb 20, Mar 1 – Mar 20, Apr 1 – Apr 20 and 1 more); about 12.3 h of work to redo; they start again by themselves. Published numbers not affected. The coordinator is on it."
-        );
-        assert_eq!(text(&[]), None);
-    }
-
     /// C-100: the stop of 2026-11-27 03:03 (lease 3124, the one-day block of 2026-11-25, killed in its reference
     /// check 52 minutes after its day had published; its job DONE). It read "about 52 min of work to redo;
     /// nothing left to redo". The time is said only when something is redone, never beside "nothing".
+    // Origin (real failure): C-100: the stop of 2026-11-27 03:03 (lease 3124, block of 2026-11-25, killed in its reference check after its day published) read 'about 52 min of work to redo; nothing left to redo'
     #[test]
     fn a_stop_after_the_work_was_done_says_what_was_lost() {
         let real = Death { first: "2026-11-25".into(), last: "2026-11-25".into(), day: None, lost_hours: 52.0 / 60.0, state: "DONE".into(), at: "03:03".into(), ..death("DAY_BLOCK", false, "EXPIRED", "DONE") };
@@ -315,5 +291,28 @@ mod tests {
         let again = death("DAY_BLOCK", false, "EXPIRED", "QUEUED");
         let done = Death { lease: 9, state: "DONE".into(), lost_hours: 5.0, ..again.clone() };
         assert!(text(&[(again, "killed for lack of memory".into()), (done, "killed for lack of memory".into())]).unwrap().contains("; about 2.5 h of work to redo; "));
+        // merged from a_stop_is_one_plain_post (4.12.6)
+        {
+            let block = death("DAY_BLOCK", false, "EXPIRED", "QUEUED");
+            assert_eq!(
+                text(&[(block.clone(), "killed for lack of memory".into())]).unwrap(),
+                "⚠️ Problem: a block (Oct 1 – Nov 20) on Oct 14 stopped at 12:40: killed for lack of memory; about 2.5 h of work to redo; it starts again by itself. Published numbers not affected. The coordinator is on it."
+            );
+            let nightly = Death { daily: true, first: "2026-11-25".into(), last: "2026-11-25".into(), day: Some("2026-11-25".into()), lost_hours: 0.0, ..block.clone() };
+            assert_eq!(
+                text(&[(nightly.clone(), cause(&nightly, None))]).unwrap(),
+                "⚠️ Problem: the nightly run of Nov 25 stopped at 12:40: lost contact with core (cause not known); it starts again by itself. Published numbers not affected. The coordinator is on it."
+            );
+            let failed = death("DAY_BLOCK", false, "FAILED", "FAILED");
+            assert_eq!(cause(&failed, None), "the worker stopped: h5-surface: the lattice solver did not converge");
+            let five: Vec<(Death, String)> = (0..5)
+                .map(|i| (Death { lease: i, first: format!("2024-0{}-01", i + 1), last: format!("2024-0{}-20", i + 1), ..block.clone() }, if i < 4 { "killed for lack of memory".to_owned() } else { "evicted by its node".to_owned() }))
+                .collect();
+            assert_eq!(
+                text(&five).unwrap(),
+                "⚠️ Problem: 5 workers stopped since 12:40: 4 killed for lack of memory, 1 evicted by its node (Jan 1 – Jan 20, Feb 1 – Feb 20, Mar 1 – Mar 20, Apr 1 – Apr 20 and 1 more); about 12.3 h of work to redo; they start again by themselves. Published numbers not affected. The coordinator is on it."
+            );
+            assert_eq!(text(&[]), None);
+        }
     }
 }

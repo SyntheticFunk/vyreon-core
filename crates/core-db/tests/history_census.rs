@@ -42,6 +42,7 @@ fn class_of<'a>(readings: &'a [history_census::Reading], owner: &str, object: &s
     readings.iter().find(|r| r.owner == owner && r.object == object && r.role == role)
 }
 
+// Origin (real witness): C-106 on the first build's real derived bodies of 2024-07-09..07-15: BEFORE_DATA_BEGINS on the store's first day, IBIT before its option listing, AVGO ABSENT on its ex-date
 #[test]
 fn a_history_reading_with_nothing_eligible_is_before_data_begins_or_absent() {
     // the store's first session: no window holds a session of the store, every class BEFORE_DATA_BEGINS

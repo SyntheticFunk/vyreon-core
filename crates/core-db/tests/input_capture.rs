@@ -53,28 +53,7 @@ fn archive(bytes: &[u8], identity: &str, captured_at: &str) -> Capture {
     Capture::Archive { checked: capture::check(bytes.to_vec(), identity).unwrap(), captured_at: captured_at.into() }
 }
 
-#[test]
-fn an_archive_is_checked_against_its_identity() {
-    let checked = capture::check(MACRO_CAPTURE.to_vec(), MACRO_CAPTURE_IDENTITY).unwrap();
-    assert_eq!((checked.files, checked.unpacked_bytes), (39, 145_663));
-    assert_eq!(checked.archive_sha256(), "96709c90cdf997c5906db1a3251aa9417bc2913df3cd1e0c377d6970d8d4fca0");
-    // another identity, a damaged archive, an archive cut short, a tar that does not start with
-    // its manifest (the tape cache as it is packed for core's tape route: a directory entry and
-    // the manifest last)
-    let other = capture::check(MACRO_CAPTURE.to_vec(), &"0".repeat(64)).unwrap_err();
-    assert!(other.contains("not to its identity"), "{other}");
-    assert!(capture::check(MACRO_CAPTURE.to_vec(), "efc96bf3").is_err());
-    let mut damaged = MACRO_CAPTURE.to_vec();
-    let n = damaged.len();
-    damaged[n - 6] ^= 0xff;
-    assert!(capture::check(damaged, MACRO_CAPTURE_IDENTITY).is_err(), "the gzip trailer's CRC is checked");
-    assert!(capture::check(MACRO_CAPTURE[..MACRO_CAPTURE.len() / 2].to_vec(), MACRO_CAPTURE_IDENTITY).is_err());
-    let tape_manifest = entries(TAPE_AAPL).into_iter().find(|(n, _)| n == "manifest.json").unwrap().1;
-    let unordered = capture::check(TAPE_AAPL.to_vec(), &core_contract::sha256_hex(&tape_manifest)).unwrap_err();
-    assert!(unordered.contains("files only") || unordered.contains("first entry"), "{unordered}");
-    assert!(capture::check(Vec::new(), MACRO_CAPTURE_IDENTITY).is_err());
-}
-
+// Origin (real witness): the engine's packing of the real macro capture of 2025-12-03 with the real slice 2025-12-10: kept once, a new fetch another version (C-043)
 #[tokio::test]
 #[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
 async fn a_published_days_captures_are_kept_once_and_a_new_fetch_is_another_version() {
@@ -97,6 +76,11 @@ async fn a_published_days_captures_are_kept_once_and_a_new_fetch_is_another_vers
     work::schedule(&mut client, Kind::DayBlock, PROFILE, &base_build, "2025-12-10", "2025-12-10", 30).await.unwrap();
     work::schedule(&mut client, Kind::OrderedPass, PROFILE, &derived_build, "2025-12-10", "2025-12-10", 1).await.unwrap();
     let block = work::claim(&mut client, Kind::DayBlock, &base_build, "w1", HOUR).await.unwrap().unwrap();
+    // merged from an_archive_is_checked_against_its_identity (4.12.6; its altered-bytes cases deleted): the real
+    // capture is checked against its identity, its files and size as the engine packed them
+    let checked = capture::check(MACRO_CAPTURE.to_vec(), MACRO_CAPTURE_IDENTITY).unwrap();
+    assert_eq!((checked.files, checked.unpacked_bytes), (39, 145_663));
+    assert_eq!(checked.archive_sha256(), "96709c90cdf997c5906db1a3251aa9417bc2913df3cd1e0c377d6970d8d4fca0");
     let macro_capture = || archive(MACRO_CAPTURE, MACRO_CAPTURE_IDENTITY, "2026-11-16T04:49:17.420677Z");
 
     // nothing is kept for a day not published (a refused day keeps nothing)

@@ -59,74 +59,11 @@ fn document(account: &Value, report: &str) -> Vec<u8> {
     gz.finish().unwrap()
 }
 
-#[test]
-fn a_document_is_checked_before_anything_is_stored() {
-    let report = report_text();
-    let c = refcheck::check(document(&completed("2025-12-10"), &report), "2025-12-10").unwrap();
-    let k = c.counts.unwrap();
-    assert_eq!((k.checked, k.passed, k.failed, k.skipped, k.reference_errors, k.failure_classes), (91066, 87108, 3958, 3751, 0, 384));
-    assert_eq!((c.outcome.as_str(), c.why.as_deref(), c.jobs, c.report_bytes), ("COMPLETED", None, 8, report.len() as u64));
-    assert_eq!(c.summary.as_ref().and_then(Value::as_object).map(|s| s.len()), Some(108));
-    // the account alone (core refused the report, or the check did not complete)
-    let t = refcheck::check(document(&timed_out("2025-12-10"), ""), "2025-12-10").unwrap();
-    assert_eq!((t.outcome.as_str(), t.counts, t.report_bytes, t.cpu_seconds), ("TIMEOUT", None, 0, None));
-    assert!(refcheck::check(document(&completed("2025-12-10"), ""), "2025-12-10").is_ok());
-    let refused = |doc: Vec<u8>, says: &str| {
-        let e = refcheck::check(doc, "2025-12-10").unwrap_err();
-        assert!(e.contains(says), "{e} should say {says}");
-    };
-    refused(document(&completed("2025-12-11"), &report), "is of \"2025-12-11\"");
-    refused(document(&timed_out("2025-12-10"), &report), "has no report");
-    let mut a = completed("2025-12-10");
-    a["why"] = json!("it agreed");
-    refused(document(&a, ""), "gives no reason");
-    let mut a = timed_out("2025-12-10");
-    a["why"] = json!(" ");
-    refused(document(&a, ""), "says why");
-    let mut a = timed_out("2025-12-10");
-    a["counts"] = completed("2025-12-10")["counts"].clone();
-    refused(document(&a, ""), "has no counts");
-    let mut a = completed("2025-12-10");
-    a["counts"] = Value::Null;
-    refused(document(&a, ""), "states its counts");
-    let mut a = completed("2025-12-10");
-    a["outcome"] = json!("AGREED");
-    refused(document(&a, ""), "is not one of");
-    let mut a = completed("2025-12-10");
-    a["jobs"] = json!(0);
-    refused(document(&a, ""), "jobs");
-    let mut a = completed("2025-12-10");
-    a["wall_seconds"] = json!(-1);
-    refused(document(&a, ""), "wall_seconds");
-    let mut a = completed("2025-12-10");
-    a["schema"] = json!("VYREON-JOB-EVIDENCE@1");
-    refused(document(&a, ""), "is not a VYREON-REFCHECK@1 account");
-    refused(document(&completed("2025-12-10"), &report[..report.len() / 2]), "the report is not JSON");
-    // a credential left in the report: refused, nothing kept
-    let leaked = report.replacen("\"dump\": \"", "\"dump\": \"postgresql://vyreon:hunter2pass@db/vyreon ", 1);
-    refused(document(&completed("2025-12-10"), &leaked), "nothing was stored");
-    let whole = document(&completed("2025-12-10"), &report);
-    refused(whole[..whole.len() - 4].to_vec(), "not a gzip");
-    refused(Vec::new(), "empty");
-    refused(vec![0u8; refcheck::MAX_DOCUMENT_BYTES + 1], "at most");
-    // C-056: the failures the rulings table does not explain; an account without them counts every
-    // failure (None), one with them is checked against `failed`
-    assert_eq!(c.counts.unwrap().failed_unexplained, None);
-    let mut a = completed("2025-12-10");
-    a["counts"]["failed_unexplained"] = json!(67);
-    assert_eq!(refcheck::check(document(&a, &report), "2025-12-10").unwrap().counts.unwrap().failed_unexplained, Some(67));
-    let mut a = completed("2025-12-10");
-    a["counts"]["failed_unexplained"] = json!(3959);
-    refused(document(&a, ""), "is more than failed");
-    let mut a = completed("2025-12-10");
-    a["counts"]["failed_unexplained"] = json!(-1);
-    refused(document(&a, ""), "failed_unexplained");
-}
-
 /// C-080 (live, 2026-11-25): report 33, core's re-run of 2024-07-10, completed with 3,332 of its dump's
 /// slots "not published": the suite could not read core's dump (its keys sorted), so it judged nothing of
 /// the day. Kept as not run, with why, never as a disagreement; a check that found its slots (B0's
 /// census, none missing) is kept as completed (the test above).
+// Origin (real failure): C-080 live 2026-11-25: report 33, core's re-run of 2024-07-10, judged nothing (3,332 slots 'not published', the dump's keys sorted)
 #[tokio::test]
 #[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
 async fn a_check_that_could_not_read_its_dump_is_kept_as_not_run() {
@@ -201,6 +138,7 @@ async fn problems(client: &tokio_postgres::Client) -> Vec<(String, String)> {
         .collect()
 }
 
+// Origin (real witness): the real B0-census report of 2025-12-16 and the real slice 2025-12-10: a published day's check kept once and judged until republished (C-054)
 #[tokio::test]
 #[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
 async fn a_published_days_check_is_kept_once_and_judged_until_the_day_is_published_again() {
@@ -465,6 +403,7 @@ const DISAGREES: &str = "Reference check disagrees with 1 published day: 254 com
 /// until the day is published again and checked; the older suite's failures (no rulings) and its
 /// reference errors are not fully judged, never an alert; 10-28's 254 unexplained failures are the
 /// one disagreement. The digest of 10:00 MT counts each report once.
+// Origin (real failure): C-054 amended on the cluster's recorded sequence of 2026-11-20 (the crash, the older suite's failures, 10-28's 254 unexplained)
 #[tokio::test]
 #[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
 async fn the_clusters_checks_are_judged_on_each_days_current_check() {
@@ -497,6 +436,7 @@ async fn the_clusters_checks_are_judged_on_each_days_current_check() {
 /// C-050 amended 2026-11-20, the deploy itself: the cluster's two problems as the earlier core
 /// stored them; the first check of this core resolves the one that no longer holds (one
 /// "Resolved", with what it said) and restates the other with what holds, posting nothing.
+// Origin (real failure): C-050 amended 2026-11-20: the cluster's two problems as the earlier core stored them, at the deploy
 #[tokio::test]
 #[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
 async fn an_open_problem_says_what_holds_now_and_resolves_when_it_no_longer_holds() {

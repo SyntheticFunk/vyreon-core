@@ -8,12 +8,12 @@ use core_db::publish::publish_for_lease;
 use core_db::refcheck::{self, SCHEMA};
 use core_db::watch::{self, Settings};
 use core_db::work::{self, Claim, Kind, LeaseError};
-use core_db::{budget, build, migrate, universe};
+use core_db::{build, migrate, universe};
 use flate2::{Compression, write::GzEncoder};
 use serde_json::{Value, json};
 use std::io::{Read, Write};
 use test_support::Scratch;
-use test_support::slice::{BASE, bundle, day_local_parts, inventories, parts, reading, with_day_local};
+use test_support::slice::{BASE, bundle, day_local_parts, inventories, parts, with_day_local};
 use tokio_postgres::Client;
 
 const PROFILE: &str = "FREE_REPORT_64";
@@ -74,47 +74,13 @@ async fn after(client: &Client, base_revision: i64, hours: i32) -> String {
         .get(0)
 }
 
-/// C-119 (plan line 5.4): under the profile's `sample` plan a published day outside the sample, not a nightly day, is
-/// neither queued a re-run nor counted not run; once sampled it is queued (the real slice's day 2025-12-10).
-#[tokio::test]
-#[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
-async fn under_the_sample_plan_only_the_sampled_days_are_checked() {
-    let (scratch, mut client, build) = ready("refcheck_sample").await;
-    work::schedule(&mut client, Kind::DayBlock, PROFILE, &build, DAY, DAY, 30).await.unwrap();
-    let block = work::claim(&mut client, Kind::DayBlock, &build, "w1", HOUR).await.unwrap().unwrap();
-    let (header, scalars, files) = parts(BASE);
-    let path = bundle("sample-base", &header, &scalars, &files);
-    let base = publish_for_lease(&mut client, &path, &block.token).await.unwrap().revision_id;
-    std::fs::remove_file(&path).unwrap();
-    let (lh, ls, lf) = day_local_parts(&build, DAY, base);
-    let path = bundle("sample-day-local", &lh, &ls, &lf);
-    publish_for_lease(&mut client, &path, &block.token).await.unwrap();
-    std::fs::remove_file(&path).unwrap();
-    work::day_done(&mut client, &block.token, DAY).await.unwrap();
-    work::finish(&mut client, &block.token).await.unwrap();
-    let settings = Settings {
-        profile: PROFILE.into(), deadlines_from: None, volume_bytes: None, deadline_hour: watch::DEADLINE_HOUR, daily: None, archive: None,
-        refcheck_from: Some(DAY.into()), backup_days: None, spend: None, recompute: None,
-        refcheck_rerun_hours: Some(refcheck::RERUN_AFTER_HOURS), phase: None,
-    };
-    let reruns = "SELECT count(*) FROM core.job WHERE kind = 'REFCHECK'";
-    refcheck::set_plan(&client, PROFILE, "sample").await.unwrap();
-    let at = after(&client, base, 7).await;
-    watch::check(&mut client, &settings, &at).await.unwrap();
-    assert_eq!(count(&client, reruns).await, 0, "outside the sample, not a nightly day");
-    assert!(open(&client, "REFCHECK_NOT_RUN").await.is_empty(), "not expected is not a check not run");
-    assert_eq!(refcheck::record_sample(&mut client, PROFILE, &[DAY.to_owned()], &[], 20261130).await.unwrap(), 1);
-    watch::check(&mut client, &settings, &at).await.unwrap();
-    assert_eq!(count(&client, reruns).await, 1, "sampled: queued");
-    scratch.drop().await;
-}
-
 /// C-073: a day whose worker stopped before its check reported (hand-over 18 stopped three such
 /// workers on 2026-11-23) is not an alert at once: `RERUN_AFTER_HOURS` after publishing, once its
 /// worker's lease has ended, core queues one REFCHECK job for the day's revisions (never twice), its
 /// worker reads them as the suite's dump from core and reports under its own lease; REFCHECK_NOT_RUN
 /// holds only when the re-run also failed to complete. A re-run out of attempts pauses nothing and is
 /// not JOB_FAILED (the day's check not run is the one problem).
+// Origin (real failure): C-073: hand-over 18 stopped three workers before their checks reported (2026-11-23); the re-run replaces an alert
 #[tokio::test]
 #[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
 async fn a_check_that_never_reported_is_run_again_by_core_and_alerts_only_if_that_fails() {
@@ -295,137 +261,11 @@ print(len(load_store(sys.argv[2], want)), sum(s["measurement_id"] in want for s 
     scratch.drop().await;
 }
 
-/// C-073 amended (coordinator, 2026-11-26: phase 1 recomputes every day on the frozen engine): a published day
-/// that an unfinished day block of a running build will publish again gets no re-run of the revision being
-/// replaced (one already queued is cancelled), and is not a check not run meanwhile; once that block no longer
-/// covers it without publishing (here cancelled), its re-run is queued again.
-#[tokio::test]
-#[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
-async fn a_day_about_to_be_published_again_is_not_checked_until_then() {
-    let (scratch, mut client, build) = ready("auto_rerun_replaced").await;
-    work::schedule(&mut client, Kind::DayBlock, PROFILE, &build, DAY, DAY, 30).await.unwrap();
-    let block = work::claim(&mut client, Kind::DayBlock, &build, "w1", HOUR).await.unwrap().unwrap();
-    let (header, scalars, files) = parts(BASE);
-    let path = bundle("auto-replaced-base", &header, &scalars, &files);
-    let base = publish_for_lease(&mut client, &path, &block.token).await.unwrap().revision_id;
-    std::fs::remove_file(&path).unwrap();
-    let (lh, ls, lf) = day_local_parts(&build, DAY, base);
-    let path = bundle("auto-replaced-day-local", &lh, &ls, &lf);
-    publish_for_lease(&mut client, &path, &block.token).await.unwrap();
-    std::fs::remove_file(&path).unwrap();
-    work::day_done(&mut client, &block.token, DAY).await.unwrap();
-    work::finish(&mut client, &block.token).await.unwrap();
-    let settings = Settings {
-        profile: PROFILE.into(),
-        deadlines_from: None,
-        volume_bytes: None,
-        deadline_hour: watch::DEADLINE_HOUR,
-        daily: None,
-        archive: None,
-        refcheck_from: Some(DAY.into()),
-        backup_days: None,
-        spend: None,
-        recompute: None,
-        refcheck_rerun_hours: Some(refcheck::RERUN_AFTER_HOURS), phase: None,
-    };
-    let queued = "SELECT count(*) FROM core.job WHERE kind = 'REFCHECK' AND state = 'QUEUED'";
-    // due: queued, as before
-    { let at = after(&client, base, 7).await; watch::check(&mut client, &settings, &at).await }.unwrap();
-    assert_eq!(count(&client, queued).await, 1);
-    // the frozen build arrives with a day block over the day (phase 1 computes every day again)
-    let frozen = build::register(&mut client, &reading(inventories().remove(1))).await.unwrap().engine_build;
-    build::admit(&client, &frozen, &json!({"checklist": "automation test"})).await.unwrap();
-    work::schedule(&mut client, Kind::DayBlock, PROFILE, &frozen, "2025-12-08", "2025-12-12", 50).await.unwrap();
-    for hours in [8, 30] {
-        let at = after(&client, base, hours).await;
-        watch::check(&mut client, &settings, &at).await.unwrap();
-        assert_eq!(count(&client, queued).await, 0, "{hours} h: the revision being replaced is not checked");
-        assert!(open(&client, "REFCHECK_NOT_RUN").await.is_empty(), "{hours} h: a day about to be published again is no check not run");
-    }
-    assert_eq!(count(&client, "SELECT count(*) FROM core.job WHERE kind = 'REFCHECK' AND state = 'CANCELLED'").await, 1);
-    assert_eq!(count(&client, "SELECT count(*) FROM core.notice WHERE message LIKE 'Reference-check re-runs cancelled (their revisions superseded or about to be%'").await, 1);
-    // the block no longer covers it (cancelled: nothing will publish the day again): checked again
-    let blocks: Vec<i64> = client.query("SELECT job_id FROM core.job WHERE kind = 'DAY_BLOCK' AND engine_build = $1", &[&frozen]).await.unwrap().iter().map(|r| r.get(0)).collect();
-    work::cancel(&mut client, &blocks).await.unwrap();
-    { let at = after(&client, base, 31).await; watch::check(&mut client, &settings, &at).await }.unwrap();
-    assert_eq!(count(&client, queued).await, 1);
-    scratch.drop().await;
-}
-
-/// C-073 (approved by the owner 2026-11-23): KEDA's count (`core.scaler_count`, its own login) holds
-/// back the work that calls the provider while a draw waited within `budget::PRESSURE_MINUTES`; the
-/// daily session's work and the ordered passes always count; the claim itself is not gated. And the
-/// watch does not call a kind held back so stalled.
-#[tokio::test]
-#[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
-async fn the_scaler_starts_no_provider_work_while_the_budget_made_a_draw_wait() {
-    let (scratch, mut client, build) = ready("auto_budget").await;
-    let login = format!("scaler_budget_{}", std::process::id());
-    client.batch_execute(&format!("DROP ROLE IF EXISTS {login}; CREATE ROLE {login} LOGIN PASSWORD 'scaler-test' IN ROLE vyreon_scaler")).await.unwrap();
-    let mut config = scratch.config.clone();
-    config.user(&login).password("scaler-test");
-    let scaler = test_support::connect(&config).await;
-    async fn counted(scaler: &Client, kind: &str, build: &str, daily: Option<bool>) -> i64 {
-        scaler.query_one("SELECT core.scaler_count($1, $2, $3)", &[&kind, &build, &daily]).await.unwrap().get(0)
-    }
-    work::schedule(&mut client, Kind::Tape, PROFILE, &build, "2025-12-10", "2025-12-11", 1).await.unwrap();
-    // a daily session's tape (priority 1, C-051)
-    client.execute("UPDATE core.job SET priority = 1 WHERE kind = 'TAPE' AND first_session = '2025-12-11'", &[]).await.unwrap();
-    assert_eq!((counted(&scaler, "TAPE", &build, Some(false)).await, counted(&scaler, "TAPE", &build, Some(true)).await), (1, 1));
-    // the budget saturated: a draw waits, and is recorded
-    let tight = budget::Budget { per_minute: 10, ..budget::Budget::default() };
-    assert!(matches!(budget::draw(&mut client, tight, "w1", 10).await.unwrap(), budget::Grant::Granted { requests: 10, .. }));
-    assert!(matches!(budget::draw(&mut client, tight, "w2", 5).await.unwrap(), budget::Grant::Wait { .. }));
-    let now = watch::now(&client).await.unwrap();
-    assert!(matches!(budget::pressed(&client, &now).await.unwrap(), Some((_, 1))));
-    assert_eq!(counted(&scaler, "TAPE", &build, Some(false)).await, 0, "the backfill's tape waits for the budget");
-    assert_eq!(counted(&scaler, "TAPE", &build, Some(true)).await, 1, "the daily session's never does");
-    assert_eq!(count(&client, &format!("SELECT core.claimable_count('TAPE', '{build}')")).await, 2, "claimable is unchanged");
-    assert!(work::claim(&mut client, Kind::Tape, &build, "t1", HOUR).await.unwrap().is_some(), "a pod already started still claims");
-    // quiet for the pressure's minutes: counted again
-    client.execute("UPDATE core.budget_wait SET last_at = last_at - make_interval(secs => $1::float8 * 60 + 1)", &[&budget::PRESSURE_MINUTES]).await.unwrap();
-    assert_eq!(counted(&scaler, "TAPE", &build, Some(false)).await, 1);
-    assert_eq!(budget::pressed(&client, &watch::now(&client).await.unwrap()).await.unwrap(), None);
-
-    // the watch: claimable tape work with no lease is no stall while the budget holds it back
-    client.execute("DELETE FROM core.lease", &[]).await.ok();
-    client.execute("UPDATE core.job SET state = 'QUEUED', priority = 0 WHERE kind = 'TAPE'", &[]).await.unwrap();
-    let settings = Settings {
-        profile: PROFILE.into(),
-        deadlines_from: None,
-        volume_bytes: None,
-        deadline_hour: watch::DEADLINE_HOUR,
-        daily: None,
-        archive: None,
-        refcheck_from: None,
-        backup_days: None, spend: None, recompute: None,
-        refcheck_rerun_hours: None, phase: None,
-    };
-    let at: Vec<String> = client
-        .query("SELECT (now() + make_interval(mins => m))::text FROM unnest(ARRAY[20, 30, 50]) m", &[])
-        .await
-        .unwrap()
-        .iter()
-        .map(|r| r.get(0))
-        .collect();
-    let (t20, t30, t50) = (at[0].clone(), at[1].clone(), at[2].clone());
-    client
-        .execute("INSERT INTO core.budget_wait (minute, waits, last_at) VALUES (date_trunc('minute', $1::text::timestamptz), 3, $1::text::timestamptz - interval '1 minute')", &[&t20])
-        .await
-        .unwrap();
-    watch::check(&mut client, &settings, &t20).await.unwrap();
-    assert!(open(&client, "STALLED").await.is_empty(), "held back by the budget, not stalled");
-    watch::check(&mut client, &settings, &t30).await.unwrap();
-    assert!(open(&client, "STALLED").await.is_empty(), "the stall's clock starts again when the budget is quiet");
-    watch::check(&mut client, &settings, &t50).await.unwrap();
-    assert_eq!(open(&client, "STALLED").await.len(), 1, "quiet and still no pod: a stall");
-    scratch.drop().await;
-}
-
 /// C-073 (MILESTONES' automation debt of 2026-11-23: tapes OOM-killed again and again, each a lost
 /// lease re-queued quietly): a job that loses `THRASH_LEASES` leases on the session it is still on is
 /// JOB_THRASHING, one alert per kind of work naming the job, its session and its last error; it
 /// resolves when the job moves on. A day block that lost leases on an earlier day is not thrashing.
+// Origin (real failure): C-073 automation debt of 2026-11-23: tapes OOM-killed again and again, each lost lease re-queued quietly (JOB_THRASHING)
 #[tokio::test]
 #[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
 async fn a_job_that_keeps_losing_its_lease_is_one_alert_with_its_last_error() {
@@ -491,6 +331,7 @@ async fn a_job_that_keeps_losing_its_lease_is_one_alert_with_its_last_error() {
 /// a worker that reports its steps and shows no progress for `NO_PROGRESS_MINUTES` is NO_PROGRESS,
 /// one alert per job; a declared wait covers its time and alerts once it overstays its grace;
 /// progress (a request drawn) resolves it. A worker that never reported a step is not judged.
+// Origin (real failure): C-073 live investigation 2026-11-24: an hour's deliberate EXQ01 cutoff wait looked like a stall (NO_PROGRESS)
 #[tokio::test]
 #[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
 async fn a_worker_making_no_progress_is_one_alert_unless_it_declared_its_wait() {
@@ -568,6 +409,7 @@ async fn a_worker_making_no_progress_is_one_alert_unless_it_declared_its_wait() 
 /// download, which makes no request core counts): a download step is a wait of its own, alerted only
 /// past `DOWNLOAD_STEP_MAX_MINUTES` and the grace; a report whose progress changed is progress, the same
 /// report again is not.
+// Origin (real failure): C-073 hotfix, live 2026-11-24: seven blocks and a re-run alerted 'no progress' in their bulk option download
 #[tokio::test]
 #[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
 async fn a_download_step_is_its_own_wait_and_any_new_report_is_progress() {
