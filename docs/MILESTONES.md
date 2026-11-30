@@ -1216,6 +1216,28 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   canary's cost column); the scorecard's and canary's statements run with JIT off inside their transaction (production,
   read-only: 14 sessions with a build filter 9.3 s to 1.2 s, of which 7.9 s was JIT; the canary statement 0.4 s for 14
   days). Checked: push, the change, hashes. Also running: 4.0 and 4.9 (`eng-s12` from 88dd55e6, droplet).
+- 2026-11-29 night: 4.12.7 early pass DONE read-only (`evidence/phase1-rebuild/4.12.7/`: CENSUS.md 208 reasons, FIXES.md,
+  grep.txt with the completeness check: 614 grep codes, 0 missing). Classes: 68 absent, 40 undefined, 18 other
+  day/instrument, 3 conditional, 6 outside the count, 18 retired by a built line, 20 being retired by 4.4, 3 planned,
+  15 FIX (23 rows with a fix part). Fix units, by first-build coverage cost: U1 DLM-GREEK-EXPOSURE's flip withheld when
+  any one contract's gamma fails at any of 81 grid points (`h3-iv-surface/src/stage.rs:705-711`, 1,240 roles; trace
+  why repricing fails first: a sub-resolution gamma is 4.12.8's resolution-aware zero, otherwise the profile over the
+  contracts that reprice with the unresolved share stated, as D-228's totals); U2 DLM-EXPECTED-MOVE's 25% half-spread
+  cut (`chain.rs:390` STRADDLE_MAX_RELATIVE_HALF_SPREAD, 1,122 roles): the quoted straddle publishes with its half-spread
+  as stated uncertainty; U3 DLM-IV-CRUSH's confirmed-event rule (93 roles, 0% complete); U4 FIELD-MHDEP01's 75% pair
+  gate (a `completeness_floor` site 4.7.1 missed) and its INCOMPATIBLE_COMMON_SUPPORT label on quote-less days; U5 a
+  fixed 100-contract cut; U6 MULTI_TAPE (investigate first); U7 a 3-contract cut; U8 DLM-ZERO-DTE whole sensor on one
+  unknown volume (4.3.4's lower bound not applied); U9-U12 no first-build witness (500-value line minimum, SAI-G01 zero
+  gamma cells, macro unit-label gate, M0 crossed quote and nonconvergence); U13 labels and private roles. Coordinator's
+  re-check (2 of the 15 FIX rows re-read, both hold: U1 at stage.rs:705-711, U2 at chain.rs:390) and two settlements:
+  (a) UNKNOWN_CLOCK (the census left it unclassified) is a ground: it fires only on a filing DATED T whose acceptance
+  time is unknown (`events.rs:384`), so whether it belongs to T or T+1 is unknown; from T+1 it is known (V7). (b) NEW
+  U14, ahead of U1 by cost: CDD-EVENTS01 withholds a filing dated BEFORE T whose acceptance is date-only (`events.rs:
+  376-377`, D-503: 804 of its 1,039 absences). The event is known by T; only its instant is not. It publishes at the
+  date's resolution, and a role whose value turns on the before- or after-close attribution states both sides
+  (LOWER_BOUND/UPPER_BOUND); census class changes from absent to published. Test census item: `eng-s9:
+  crates/h3-temporal/tests/d111_real.rs:180-190` edits real rows (4.12.6). The fix units are built after 4.4 frees the
+  laptop (U1 touches 4.4's crate) and 4.0 frees the droplet.
 
 ## The first build and the decisions of 2026-11-26 to 11-28 (the record the plan rests on; where it and the plan differ, the plan governs)
 
