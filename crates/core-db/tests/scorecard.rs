@@ -33,6 +33,10 @@ fn every_reading_of_every_layer_is_classed_by_the_census() {
     assert_eq!(line("SAI-EXQ01", "base"), "SAI-EXQ01\tbase\t3\t64\t64\t63\t98.4\t1\t0\t0\t0\t126\t0\t0\t1\tVGK 0.0%\tEMPTY_DELIVERED_POPULATION");
     // conditional roles (6.0 (h)) are in their own column, the reading complete: no flagged contract, a zero prior change
     assert_eq!(line("DLM-UNUSUAL-CONTRACTS", "day-local"), "DLM-UNUSUAL-CONTRACTS\tday-local\t3\t64\t190\t190\t100.0\t0\t0\t0\t0\t2\t26\t0\t0\t-\t-");
+    // SAI-ACT01-INTRADAY's shares with no qualifying trade (ZERO_DENOMINATOR exactly when the qualified total is 0) are
+    // conditional as SAI-ACT01's are, on the same two readings (the coordinator, 2026-11-29, by (h)'s definition)
+    assert_eq!(line("SAI-ACT01", "base"), "SAI-ACT01\tbase\t3\t64\t190\t65\t34.2\t125\t0\t0\t0\t2\t2\t0\t62\tEMB 0.0%, MDY 0.0%, AAPL 33.3%\tMISSING_REQUIRED_INPUT");
+    assert_eq!(line("SAI-ACT01-INTRADAY", "base"), "SAI-ACT01-INTRADAY\tbase\t3\t64\t190\t67\t35.2\t123\t0\t0\t0\t2\t2\t0\t62\tAAPL 33.3%, AMD 33.3%, AMZN 33.3%\tMISSING_REQUIRED_INPUT");
     assert_eq!(line("PATH-L03-L07", "base"), "PATH-L03-L07\tbase\t3\t64\t190\t190\t100.0\t0\t0\t0\t0\t0\t51\t0\t0\t-\t-");
     // NOT APPLICABLE by an outside fact (FIELD-DEP01's diagonals) leaves the reading to its other pieces
     assert_eq!(line("FIELD-DEP01", "base"), "FIELD-DEP01\tbase\t3\t1\t3\t1\t33.3\t2\t0\t0\t3\t0\t0\t0\t1\tFIELD.CORE64 33.3%\tINCOMPATIBLE_COMMON_SUPPORT");
