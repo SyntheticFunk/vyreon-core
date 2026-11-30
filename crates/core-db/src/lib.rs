@@ -13,6 +13,7 @@ pub mod coverage;
 pub mod daily;
 pub mod deaths;
 pub mod departure;
+pub mod discovered;
 pub mod evidence;
 pub mod instance;
 pub mod macro_context;

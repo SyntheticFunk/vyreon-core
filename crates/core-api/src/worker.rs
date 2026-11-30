@@ -37,6 +37,9 @@
 //!   POST /archives/{id}/done         {failed: null | why}               the upload is done (or failed) -> {kept, why}
 //!   POST /archives/unpacked          {category, session, why}           a category the worker could not pack (round w, 7)
 //!                                                                          -> {recorded} | {state: off}
+//!   POST /adjustments/discovered     {SYM: [{ex_date, kind, n | strike_offset | root, first_seen, source}]} -> {kept, new}
+//!                                    (C-118: the worker's discovered option adjustments, engine D-575 4.10.6; every claim
+//!                                    carries the kept ones as `adjustments_discovered`, `{}` when none)
 //!   POST /budget                     {requests}                         -> {budget_lease_id, requests, valid_seconds}
 //!                                                                          or {requests: 0, retry_after_seconds}
 //!   POST /budget/{id}/release        {used: {category: requests}}       -> {counted}
@@ -146,6 +149,7 @@ pub fn routes() -> Router<Arc<App>> {
         .route("/input-captures/{session}/{kind}/absence", post(capture_absent))
         .route("/input-captures/{session}/{kind}/{identity}", put(capture_put).get(capture_get))
         .route("/macro/{session}/previous", get(macro_previous))
+        .route("/adjustments/discovered", post(discovered_post))
         .route("/archives", post(archive_request))
         .route("/archives/{id}/done", post(archive_done))
         .route("/archives/unpacked", post(archive_unpacked))
@@ -220,11 +224,14 @@ async fn claim(State(app): Shared, headers: HeaderMap, Json(request): Json<Claim
     // C-055: the OCC adjustment ledger's entries of the same members
     let members = manifest["tickers"].as_object().into_iter().flat_map(|t| t.keys().map(String::as_str));
     let adjustments = crate::adjustments::for_members(members).map_err(failed)?;
+    // C-118 (plan line 5.5, engine D-575 4.10.6): the adjustments workers discovered, kept by core
+    let discovered = core_db::discovered::for_profile(&**client, &c.profile_id).await.map_err(failed)?;
     ok(json!({
         "job_id": c.job_id, "kind": c.kind, "profile_id": c.profile_id, "engine_build": c.engine_build, "sessions": c.sessions,
         "scope": c.scope.as_deref().map(serde_json::from_str::<Value>).transpose().map_err(|e| failed(e.to_string()))?,
         "attempt": c.attempt, "lease_token": c.token, "expires_at": c.expires_at, "lease_seconds": app.config.lease_seconds,
         "days": manifest["days"], "sources": manifest["sources"], "tickers": manifest["tickers"], "adjustments": adjustments,
+        "adjustments_discovered": discovered,
         // C-057: each member's first session with a listed option chain, where core has the
         // provider's evidence of it (`core.option_listing`); `{}` when none has one
         "first_option_sessions": manifest["first_option_sessions"],
@@ -588,6 +595,18 @@ async fn macro_previous(State(app): Shared, headers: HeaderMap, Path(session): P
     let client = app.db().await?;
     let held = caller(&client, &headers).await?;
     ok(core_db::macro_context::previous(&**client, &held.profile_id, &session).await.map_err(refused)?)
+}
+
+/// C-118 (plan line 5.5): a worker's discovered option adjustments (`{SYM: [{ex_date, kind, n | strike_offset | root,
+/// first_seen, source}]}`, engine D-575 4.10.6), kept for its profile's members; refused whole when one is malformed.
+async fn discovered_post(State(app): Shared, headers: HeaderMap, Json(report): Json<Value>) -> Reply {
+    let client = app.db().await?;
+    let lease = caller(&client, &headers).await?;
+    let members: Vec<String> =
+        client.query("SELECT asset_key FROM core.member WHERE profile_id = $1", &[&lease.profile_id]).await.map_err(|e| failed(e.to_string()))?.iter().map(|r| r.get(0)).collect();
+    let found = core_db::discovered::parse(&report, &members).map_err(refused)?;
+    let new = core_db::discovered::keep(&**client, lease.lease_id, &found).await.map_err(failed)?;
+    ok(json!({"kept": found.len(), "new": new}))
 }
 
 #[derive(Deserialize)]
