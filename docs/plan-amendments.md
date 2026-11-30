@@ -642,3 +642,7 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   ZERO_OPEN_INTEREST, ZERO_STRADDLE_COST, ZERO_PRIOR_OI_DENOMINATOR, ZERO_BENCHMARK_VARIANCE, ZERO_SPOT, FLAT_LEVEL_RANGE
   (INSUFFICIENT_ELIGIBLE and DEGENERATE_INPUT need a per-role decision). Its full workspace run was killed partway
   (failures so far only in crates D-584 does not touch): rerun first.
+- 2026-11-30 07:40 MT: the M0 method-pin test RESTORED on `eng-rel1` (owner: "restore the m0 method test"), origin "real
+  failure: labels drifted from their code before D-295"; pinned to eng-rel1's merged code (all six owners' digests
+  differ from eng-s18's pins, as expected: the merged code holds every change D-576..D-583 recorded with its label
+  decision); the test passes. When eng-s19 merges, its pins are recomputed the same way (D-584 bumped no M0 label).
