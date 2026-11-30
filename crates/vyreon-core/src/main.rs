@@ -64,12 +64,22 @@
 //!                                                     grain (slot, role, coordinate, cell, array) and stated reason (tab-separated)
 //!   vyreon-core history-census <bodies> <store-first>   C-106: BEFORE_DATA_BEGINS or ABSENT for each history reading
 //!                                     with nothing eligible in a day's derived bodies (engine D-572, H12), JSON lines
-//!   vyreon-core scorecard <profile> [<first> <last>] [<build>]   C-103: coverage by complete readings (a reading is one
-//!                                                     measurement of one object on one session; complete when nothing in it
-//!                                                     is withheld), per measurement over the published base revisions: its
-//!                                                     sessions, objects, readings, the complete share, the objects under 80%
-//!                                                     and under 90%, the worst three objects and the commonest reason; the
-//!                                                     worst first, tab-separated. Reads the counts, never a body
+//!   vyreon-core canary <profile> <build> <good-build> [--run | --sql | --from <b.json> <g.json>] <day>...
+//!                                                     C-111 (plan 5.7): the named days of a build against the last good
+//!                                                     build: the census's scorecard by day and by sensor, engine faults,
+//!                                                     the reference check, memory peak, download and compute time and the
+//!                                                     node-hour cost (VYREON_CORE_NODE_HOUR_USD); read-only unless --run,
+//!                                                     which queues the days as one-day blocks first
+//!   vyreon-core scorecard <profile> [<first> <last>] [<build>]   C-103, C-110: coverage by complete readings (a reading is
+//!                                                     one measurement of one object on one session), per measurement and
+//!                                                     layer over the published base, day-local and history revisions, each
+//!                                                     reading classed by plan line 6.0's census (PUBLISHED, ABSENT,
+//!                                                     UNDEFINED ON THE DAY, ENGINE FAULT in the count; NOT APPLICABLE and
+//!                                                     BEFORE DATA BEGINS outside it; the conditional and private columns
+//!                                                     beside): its sessions, objects, readings, the complete share, each
+//!                                                     class's readings, the objects under the 95% gate, the worst three
+//!                                                     objects and the commonest reason; the worst first, tab-separated.
+//!                                                     Reads the counts, never a body
 //!   vyreon-core steps <job>                           C-096: a job's steps, lease by lease, with how long each lasted
 //!   vyreon-core timings <profile> [<build>]           C-097: the published days' timings from their stored reports: the
 //!                                                     download, the compute, a worker's first day against its later
@@ -382,6 +392,53 @@ async fn history_census(bodies: &str, store_first: &str) -> Result<(), String> {
         for r in core_db::history_census::classes(&body, &starts)? {
             println!("{}", r.line());
         }
+    }
+    Ok(())
+}
+
+/// C-111 (plan line 5.7): the canary. Without a flag it reports the named days of `build` against the last good build
+/// `good` (read-only); `--run` first queues the days as one-day blocks of `build` (and reports what stands now);
+/// `--sql` prints the two read statements for psql instead; `--from <build.json> <good.json>` reports from their
+/// answers. The worker's list price VYREON_CORE_NODE_HOUR_USD prices the days, when set.
+async fn canary(profile: &str, build: &str, good: &str, rest: &[&str]) -> Result<(), String> {
+    let (mut run, mut sql, mut from, mut days) = (false, false, None, Vec::new());
+    let mut it = rest.iter();
+    while let Some(a) = it.next() {
+        match *a {
+            "--run" => run = true,
+            "--sql" => sql = true,
+            "--from" => from = Some((it.next().ok_or("--from needs two files")?.to_string(), it.next().ok_or("--from needs two files")?.to_string())),
+            d if core_contract::is_date(d) => days.push(d.to_owned()),
+            other => return Err(format!("{other} is neither a day (YYYY-MM-DD) nor --run, --sql or --from <build.json> <good.json>")),
+        }
+    }
+    if days.is_empty() {
+        return Err("name the canary's days".into());
+    }
+    days.sort();
+    days.dedup();
+    let price = usd_setting("VYREON_CORE_NODE_HOUR_USD")?.filter(|p| *p > 0.0);
+    if sql {
+        print!("{}", core_db::canary::psql(profile, build, &days)?);
+        print!("{}", core_db::canary::psql(profile, good, &days)?);
+        return Ok(());
+    }
+    let (b, g) = match from {
+        Some((fb, fg)) => {
+            let read = |f: &str| std::fs::read_to_string(f).map_err(|e| format!("{f}: {e}"));
+            (core_db::canary::parse(build, &read(&fb)?)?, core_db::canary::parse(good, &read(&fg)?)?)
+        }
+        None => {
+            let mut client = connect().await?;
+            if run {
+                let n = core_db::canary::run(&mut client, profile, build, &days).await?;
+                println!("queued {n} one-day blocks of {build}; the report below is what stands now");
+            }
+            core_db::canary::read_both(&client, profile, build, good, &days).await?
+        }
+    };
+    for line in core_db::canary::report(profile, &b, &g, &days, price) {
+        println!("{line}");
     }
     Ok(())
 }
@@ -1506,6 +1563,7 @@ async fn main() -> ExitCode {
         ["faults", profile, first, last] => faults(profile, first, last, None).await,
         ["faults", profile, first, last, engine_build] => faults(profile, first, last, Some(engine_build)).await,
         ["history-census", bodies, store_first] => history_census(bodies, store_first).await,
+        ["canary", profile, engine_build, good, ref rest @ ..] => canary(profile, engine_build, good, rest).await,
         ["scorecard", profile] => scorecard(profile, None, None).await,
         ["scorecard", profile, engine_build] => scorecard(profile, None, Some(engine_build)).await,
         ["scorecard", profile, first, last] => scorecard(profile, Some((first, last)), None).await,

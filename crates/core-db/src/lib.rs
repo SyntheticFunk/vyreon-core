@@ -5,6 +5,7 @@ pub mod archive;
 pub mod backfill;
 pub mod budget;
 pub mod build;
+pub mod canary;
 pub mod capture;
 pub mod census;
 pub mod history_census;
