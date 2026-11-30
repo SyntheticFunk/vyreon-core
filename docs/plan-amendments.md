@@ -576,3 +576,31 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   would report its chain section as a NameError; the coordinator confirmed it present on eng-s17 and eng-int2.
   Checked: push, clean tree, the bug. Release order: eng-prune (on eng-int2) finishes, then eng-s18 merges into it
   (M0 pin lines conflict: recompute).
+- 2026-11-30 06:35 MT: 4.12.2 and 4.12.3 DONE on core main (46b5a52, 72443b9, 20160f4; tag `sensors-2026-11-30`): docs/SENSORS.md
+  rewritten as the definitions of record on eng-int2 (107 registry rows: 94 active, 13 not built; each with label,
+  standard, inputs, qualifiers, undefined cases in D-580 terms, outside-fact NOT APPLICABLE, state BUILT NOT VERIFIED);
+  the old 1,404-line trace moved to docs/history/sensors-trace-2026-11-26.md (state vs record, 5.14); PROVIDER_FAULTS
+  handling in the present tense only where eng-int2 does it (P-04, P-07, P-08, P-10, P-11, P-14, P-16, P-20, P-21, P-23,
+  P-26..P-30, P-35..P-37 changed state). Its reading found DISAGREEMENTS between code and records, a PRE-CANARY FIX LIST
+  (new plan line 4.12.9, by 4.12.7's "anything else is a fix before the canary"):
+  (1) BLOCKER, PROVEN by the coordinator's reading: INT-TEMP-EVC01 rejects any negative SUPPORTED value
+  (`h3-temporal/src/evc01.rs` ~377, ~401) and reads UQTR's `midpoint_relative_width`, which D-574's NBBO now publishes
+  negative on a crossed close (QQQ, TSM 2026-09-18): an engine fault for that asset, as a prior, for up to 253 sessions.
+  By the lens a crossed width is measured: accept negative widths (volume and quadratic-variation measures stay
+  non-negative by definition). (2) Derived copies drop their parents' qualifiers (`h5-derived` ParentRole): IV30,
+  IV-TERM, IV-RV lose THIN_INPUT; volume totals and OI-CHANGE lose LOWER_BOUND: against D-570/D-572. (3) D-582's STATED
+  row 12 and `rulings.py` still say "nearest strike within 2%" though D-578 U2 retired the cut. (4) Arithmetically
+  undefined cases stated with codes core counts ABSENT (INSUFFICIENT_ELIGIBLE, DEGENERATE_INPUT, ZERO_ELIGIBLE_OI_MASS,
+  VOLUME_UNREPORTED, INSUFFICIENT_PRICE_HISTORY on 0/0; a log of zero as ZERO_DENOMINATOR). (5) Continuation-ratio
+  conditionals in ~7 more base sensors than 6.0 (h) names; exact-zero tests in ~7 more sensors than D-580's register.
+  (6) NOT APPLICABLE read from the day's own data (6.0 (d)): filer regime for the 15 domestic filers, JPM's deposit-taker
+  status, the banking template by ticker, SAI-G01's unlisted cells, M0-IV-CHANGE NO_PRIOR_HISTORY. (7) Core tables:
+  PRIVATE_SENSORS omits FIELD-SUP01; Table A row 30 and Table B row 76 disagree with the code; CONTROL_FAILED covers
+  provider failures in the company owners. (8) Small: D-576's "no residual yield assumed" vs the nearest expiry's carry
+  borrowed (`american_day.rs:807-831`); D-573's macro row; D-581 changed ACT01-INTRADAY and TV15 without label bumps;
+  stale definition text (`unusual.rs:288`). (9) Withholdings still without a ground (SENSORS.md section 7: VS-P07's 63
+  priors, the FB/META named-date challenge, SAI-PD01's exact-zero scale, one bad row faulting a slot or object, the
+  M0-GAMMA 20-cell and PRINT-SIZE minimums, TV15's 16 of 20, PRICE-LEVELS/CANDLESTICK bar minimums, CHARM, IMPLIED-
+  PROBABILITY tied to IV30, the 100-contract exclusion in readers, IV-CRUSH whole, FND01's fiscal-year span, CAPVAL's
+  receipt tolerance, VS-IVS01's whole-fit withholding, D-399). The coordinator re-checked (1) only; the rest is the
+  documentation agents' reading with code citations: HYPOTHESIS until each fix's agent confirms it.
