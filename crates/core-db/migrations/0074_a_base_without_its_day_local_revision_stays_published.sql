@@ -20,9 +20,10 @@ CREATE TABLE core.incomplete_base (
     -- the job that computes the day again (a requeued one-day block, or the successor's carried block); NULL when
     -- none was queued (a cancellation, or a requeue that itself failed: the day stands incomplete for the operator)
     requeued_job     bigint      REFERENCES core.job,
-    marked_at        timestamptz NOT NULL DEFAULT clock_timestamp(),
-    UNIQUE (job_id, revision_id)
+    marked_at        timestamptz NOT NULL DEFAULT clock_timestamp()
 );
+-- one row each time a block ends so (a block queued again that ends again adds its own)
+CREATE INDEX incomplete_base_by_job ON core.incomplete_base (job_id);
 CREATE INDEX incomplete_base_by_day ON core.incomplete_base (represented_date, profile_id);
 CREATE INDEX incomplete_base_by_requeue ON core.incomplete_base (requeued_job) WHERE requeued_job IS NOT NULL;
 

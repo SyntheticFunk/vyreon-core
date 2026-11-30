@@ -1608,7 +1608,7 @@ pub(crate) async fn keep_base_incomplete(tx: &impl GenericClient, job: i64, day:
     };
     tx.execute(
         "INSERT INTO core.incomplete_base (revision_id, job_id, represented_date, profile_id, ended, requeued_job)
-         VALUES ($1, $2, $3::text::date, $4, $5, $6) ON CONFLICT (job_id, revision_id) DO NOTHING",
+         VALUES ($1, $2, $3::text::date, $4, $5, $6)",
         &[&base, &job, &day, &profile, &ended, &requeued],
     )
     .await
