@@ -74,6 +74,41 @@ async fn after(client: &Client, base_revision: i64, hours: i32) -> String {
         .get(0)
 }
 
+/// C-119 (plan line 5.4): under the profile's `sample` plan a published day outside the sample, not a nightly day, is
+/// neither queued a re-run nor counted not run; once sampled it is queued (the real slice's day 2025-12-10).
+#[tokio::test]
+#[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
+async fn under_the_sample_plan_only_the_sampled_days_are_checked() {
+    let (scratch, mut client, build) = ready("refcheck_sample").await;
+    work::schedule(&mut client, Kind::DayBlock, PROFILE, &build, DAY, DAY, 30).await.unwrap();
+    let block = work::claim(&mut client, Kind::DayBlock, &build, "w1", HOUR).await.unwrap().unwrap();
+    let (header, scalars, files) = parts(BASE);
+    let path = bundle("sample-base", &header, &scalars, &files);
+    let base = publish_for_lease(&mut client, &path, &block.token).await.unwrap().revision_id;
+    std::fs::remove_file(&path).unwrap();
+    let (lh, ls, lf) = day_local_parts(&build, DAY, base);
+    let path = bundle("sample-day-local", &lh, &ls, &lf);
+    publish_for_lease(&mut client, &path, &block.token).await.unwrap();
+    std::fs::remove_file(&path).unwrap();
+    work::day_done(&mut client, &block.token, DAY).await.unwrap();
+    work::finish(&mut client, &block.token).await.unwrap();
+    let settings = Settings {
+        profile: PROFILE.into(), deadlines_from: None, volume_bytes: None, deadline_hour: watch::DEADLINE_HOUR, daily: None, archive: None,
+        refcheck_from: Some(DAY.into()), backup_days: None, spend: None, recompute: None,
+        refcheck_rerun_hours: Some(refcheck::RERUN_AFTER_HOURS), phase: None,
+    };
+    let reruns = "SELECT count(*) FROM core.job WHERE kind = 'REFCHECK'";
+    refcheck::set_plan(&client, PROFILE, "sample").await.unwrap();
+    let at = after(&client, base, 7).await;
+    watch::check(&mut client, &settings, &at).await.unwrap();
+    assert_eq!(count(&client, reruns).await, 0, "outside the sample, not a nightly day");
+    assert!(open(&client, "REFCHECK_NOT_RUN").await.is_empty(), "not expected is not a check not run");
+    assert_eq!(refcheck::record_sample(&mut client, PROFILE, &[DAY.to_owned()], &[], 20261130).await.unwrap(), 1);
+    watch::check(&mut client, &settings, &at).await.unwrap();
+    assert_eq!(count(&client, reruns).await, 1, "sampled: queued");
+    scratch.drop().await;
+}
+
 /// C-073: a day whose worker stopped before its check reported (hand-over 18 stopped three such
 /// workers on 2026-11-23) is not an alert at once: `RERUN_AFTER_HOURS` after publishing, once its
 /// worker's lease has ended, core queues one REFCHECK job for the day's revisions (never twice), its
