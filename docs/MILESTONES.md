@@ -47,7 +47,7 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
 (`~/claude-artifacts/evidence/phase1-rebuild/4.12.4/`); v3 closed its review; BUILT on engine `eng-s5` (D-570, dc2b8c6e..d912fac1) and core `core-s11`
 (C-104, 892f609..b5788b8), B1-B8 passing on frozen real slices; not merged; VERIFIED waits for the canary
 (V1-V3). In flight: line 4.8 (FIELD): assertions at v3, review closed (S27-S29); 4.8.1, 4.8.3-4.8.5 BUILT on engine `eng-s6` (D-571) and core `core-s12` (C-105);
-label bump and the suite's FIELD mirror built too; 4.8.2 waits for F1. In flight, in parallel: 4.2.8 redone on a spec NBBO (`eng-s9`, laptop) and 4.1/4.3/4.10 (`eng-s10`, droplet); then 4.4, 4.0, 4.9, 4.11, 4.12, core. Implementation starts after that report, on a new engine branch from `eng-s4`.
+label bump and the suite's FIELD mirror built too; 4.8.2 waits for F1. 4.2.8 BUILT on the replay's own NBBO (`eng-s9`). In flight (2026-11-29 night): 4.10.9's file-label correction and 4.3.5 (`eng-s10`, droplet); 4.4 volatility (`eng-s11` from 88dd55e6, laptop); core section 5 (`core-s16` from core-s15, built on the droplet with a throwaway test Postgres on port 55432). Then 4.0, 4.9, 4.11, 4.12, 5.14, the release. Implementation starts after that report, on a new engine branch from `eng-s4`.
 Witness map: `evidence/phase1-rebuild/WITNESSES.md`.
 
 **STOP POINT (owner, 2026-11-29: "We should try to get everything up to the canary done and then evaluate before the
