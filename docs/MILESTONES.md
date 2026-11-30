@@ -38,8 +38,9 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
 - **Coverage (restated by the owner, 2026-11-28):** a sensor's share of COMPLETE readings (nothing in the
   reading withheld), per sensor FOR EVERY ASSET it applies to, from the date its data begins: 80% is the floor
   (one day a week), 95% the gate for the full build (raised from 90% 2026-11-29). Not an average over assets. **Window floor (75%, D-404):**
-  what the code still runs at 760a8760; DECIDED TO CHANGE, NOT BUILT (owner, 2026-11-28): a history statistic
-  publishes from its arithmetic minimum with its count, and "below 75% complete" becomes a label on it. **Day hold (10%):** per day, a rule (`exports.rs`).
+  what the first build (760a8760) ran; BUILT on the release line (D-572, eng-rel1), not verified on a real day: a history
+  statistic publishes from its arithmetic minimum with its count, and "below 75% complete" is a label on it. **Day hold
+  (10%):** retired on the release line (D-577, 4.0.1): the day publishes with its missing and fault shares recorded.
 
 ## Resume here: THE PLAN OF RECORD, phase 1 rebuild (owner, 2026-11-28 evening: "make it the plan of record. yes go ahead")
 
@@ -990,8 +991,8 @@ Next:
    (4) provider faults per 1,000 asset-sessions; (5) operations: time, cost, requests, retry rates, daily time to
    publish, alerts that needed a person.
    **Expected absences in range (not faults):** P-23 tape eras (before 2025-11-26 thin trades, before 2025-09-04 no
-   quotes); replay quote widths withheld from 2026-11-06 (P-04, D-411); EVC01 quote-width flags from ~2026-06,
-   volume flags from ~2026-09 only if P-04 is reconciled; QQQ 2026-09-28 (P-21); EMB histories short to ~2025-10
+   quotes); replay quote widths published as measured from 2026-11-06 on the release line (D-411 retired: D-569/D-574); EVC01's
+   quote-width and volume flags as the release line publishes them; QQQ 2026-09-28 (P-21); EMB histories short to ~2025-10
    (D-290); SAI-EXQ01 and M0-PRINT-SIZE EVENT_SOURCE_NOT_RETAINED before 2026-10-23; IBIT before 2024-11-19 and
    ETHA before its options (EMPTY_DELIVERED_POPULATION); ACT01 before the trade-count feed 2024-11-26.
    FIELD null-coordinates check (before launch, cheap): delivered FIELD-SUB01/SUP01/DIM01 and M0-FIELD-ANALYTICS
@@ -1080,19 +1081,16 @@ Next:
 - Deeper history: the 2023-01-18..03-07 snapshot gap. EEM 2023-12-20 (P-22): accepted and stated; the
   coverage-start rule (total-return windows before an asset's dividend coverage start are unknown basis) goes to the
   census.
-- The day hold (10% of slots lacking a provider input): whether a held day publishes its good assets with the rest
-  stated, judged on the build's held days.
+- The day hold (10% of slots lacking a provider input): ANSWERED (retired by D-577, 4.0.1: no day is held; core alerts
+  and retries a departing share, C-115).
 - A tape-verify DIFFER (C-059), if one appears: recheck vs replace.
 - After phase 1: every superseded old-build revision deleted in one cleanup (owner, 2026-11-22: "i would literally
   overwrite them or delete them"; preview first).
 
 ## Standing owner rulings that still govern the work
-- **Spend:** ceiling **$500 in total** (2026-11-21, for phase 1 and its reruns; was $400);
-  running total kept here, owner warned before a step passes it; billing alert declined
-  (2026-11-21: "we will be watching"). Standing infrastructure is just "on". *[Retired 2026-11-26 (owner, census
-  #6/#7): "worker nodes and test droplets … without asking"; slots scale only through core.]*
-  *[Ceiling now $750 (owner, 2026-11-26): phase-1 brute force plus the fix pass; raise in steps rather than run
-  unbounded. Worker slots scale only through core (AGENTS "Running the build").]*
+- **Spend:** ceiling **$1,000** (owner, 2026-11-28 night, line 2.10; was $500 on 2026-11-21, $750 on 2026-11-26), live in
+  core (`VYREON_CORE_SPEND_CEILING_USD` 1000, applied by kubectl and on main's manifest); the owner is warned before a step
+  passes it; raised in steps, never unbounded. Worker slots scale only through core (AGENTS "Running the build").
 - **Sequence (2026-11-21):** phase 1 → verify phase 1 → Reporter → web, Reporter work beside phase 1;
   phase 1 the priority (2026-11-17: "The database build is 10-ish days alone for phase 1. Then we can
   sprint towards live launch readiness."). Phase 1 = 2024-07-09..2026-11-20 (C-060, owner 2026-11-21; was the newest two weeks, then back to 2025-04-10);
@@ -1158,9 +1156,12 @@ Next:
   75% coverage for the history required to compute a sensor requiring history is sensible"). The
   80% coverage target is a goal, not a rule.
 - **Recompute (owner, 2026-11-26, census #58, replacing 2026-11-24's "OR a method version changes"):** recompute
-  only where published values change. A day whose values do not change keeps its older method label (truthful).
+  only where published values change. A day whose values do not change keeps its older method label (truthful). (Census #58's
+  'applied' was docs only: core's recompute rule is unchanged in code; VYREON_CORE_RECOMPUTE stays off.)
   When it cannot be told whether values change, recompute. After phase 1: scoped recompute (D-104/D-462).
-- **Reference checks:** on every computed day in the worker before raws are deleted (2026-11-18);
+- **Reference checks:** SUPERSEDED for the full build by C-119 (2026-11-30, plan 5.4: a sample of about 100 days plus every
+  nightly and canary day; the in-block check off on main's manifest, not deployed); the canary keeps the in-block check
+  ON (6.1 draft). Was: on every computed day in the worker before raws are deleted (2026-11-18);
   tape owners by the tape worker's verdict; pre-verdict caches "cache code verified by sample".
 - **Operations:** workers stateless and credential-free, core signs one-object upload URLs
   (2026-11-17); restatable captures kept write-once in core (C-043); Discord one alert per problem
@@ -1231,7 +1232,7 @@ the reference-check regression, the D-458/VS-O04 validator, drains, ARKK caches,
 
 ## Machines and money
 - **Spend:** DigitalOcean $351.57 month-to-date at 2026-11-25 22:14 MT (balance API); baseline $180.41 at
-  2026-11-21 06:09 UTC, before phase 1. Ceiling **$750** (owner, 2026-11-26; live in core with the next release).
+  2026-11-21 06:09 UTC, before phase 1. Ceiling **$1,000** (owner, 2026-11-28; live in core).
   Measured from now on by core's hourly billing read (C-078). Estimate, unproven: production ~7–8 days, ~$230–260 at
   $0.167/node-h. Warn the owner before crossing the ceiling.
 - **Kubernetes cluster `vyreon`** (nyc1, id `5f56e6e0-1c74-4dc9-bfdb-962ee55ebff3`): pool `core` 1 ×
