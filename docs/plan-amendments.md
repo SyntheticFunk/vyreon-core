@@ -685,3 +685,16 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   12 days, about $12), added to C-119's sample plan (core). (3) AGENTS.md's four lines corrected to the code (owner:
   "yes go ahead and correct it, 8 worker nodes was a design but i mean its kubernetes now"). (4) the open science
   questions: elaboration given to the owner, answers pending.
+- 2026-11-30 evening, the OWNER's answers to the open questions: (1) D-136 (2) RETIRED: the projected ex-date known at T
+  stands (point-in-time, Rule 7); no recapture. (2) 4.5.1: the six feed ratios published as OBSERVATION roles on ACT01,
+  TV15 and EXQ01 (TV15 redesigned to carry them) BUILT NOW, before the canary, "to save the recompute" (owner). (3) D-569
+  (2) RETIRED: no 2% label on the tape-to-official ratio (a fitted threshold; the ratio is published). (4) D-201: run
+  identities may differ across runs of identical inputs (values compared, ids masked): accepted. (5) D-215's amendment:
+  superseded by D-573. (6) D-245: an agreeing as-reported copy stays scored once; revisit in the family review after
+  phase 1. (7) D-424 (a)(b)(c): moot (D-575). (8) D-431: a young asset never shows SPY's return in its place (that would
+  be filling); it publishes from its own history with the count and BELOW_75_COMPLETE. The owner notes many of these have
+  established standards. Also: (a) JPM's banking template chosen by ticker (`h5-company/src/lib.rs:32-37`, against Rules
+  in force 5): fixed by an outside fact, the issuer's SIC code (commercial banks 6021/6022) from Intrinio's company
+  record: engine follow-up. (b) AGENTS.md's "no slots by hand" rewritten as the owner meant it: the system runs without
+  an agent. (c) Parquet: decided, not built: built when Reporter, its first bulk reader, starts (owner asked where it is
+  needed; answer recorded in AGENTS.md's API line).

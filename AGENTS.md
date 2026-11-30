@@ -189,9 +189,11 @@ Context is lost over time; the files are the memory. Sessions run for days on th
   decided, not built), so the canary is run and read before a release by hand. No change reaches many nodes untested.
 - **Science is frozen during production:** only blocker and operations fixes ship mid-run. Science changes wait on a
   branch for the fix pass, small ones included.
-- **Scaling goes only through core:** the one-real-day gate, then the ramp the request budget allows. No slots are
-  opened by hand: a rule for people, not enforced in code (the by-hand manifests under `deploy/k8s/ops/` remain for
-  recovery, and a Job applied by hand would claim outside the ramp, C-086).
+- **The system runs without an agent (owner, 2026-11-30: "i just want the system to not need an agent to run it"):**
+  scaling goes through core (the one-real-day gate, then the ramp the request budget allows), and the build, the
+  nightly and their recovery need no person or agent at the keyboard. The by-hand manifests under `deploy/k8s/ops/` are
+  for recovery only (a Job applied by hand claims outside the ramp, C-086); a step done by hand twice is missing
+  automation (Working memory).
 - **Proven or hypothesis:** every finding brought to the owner is labelled. An agent's finding is verified, by me or
   a second reader, before it is stated as fact.
 - **Fresh session at stage boundaries** (for example, once production runs). MILESTONES and the loop carry the state;
