@@ -4638,7 +4638,7 @@ real discovery from its ex-date chain (2025-12-16, strikes lowered 0.16). **Not 
 `detail=full`; it is not projected into `detail=coordinates`, which carries the engine's own view.
 
 ## C-119 — The reference check as its own queued job on a sample, every nightly day and every canary day (plan line 5.4)
-*Status (2026-11-30): on `main` by the release core-rel1 (plan line 5.1; merge 74c05eb of core-s16 into main); not deployed; not verified on a real day.*
+*Status (2026-11-30): on `main` by the release core-rel1 (plan line 5.1; merge 74c05eb of core-s16 into main); not deployed; not verified on a real day. The sample gains `build_stride` (C-122, `core-s17`): every 50th built day sampled as it lands during the build; the post-build draw does not draw those again.*
 **State (decided is not built): BUILT, NOT VERIFIED ON A REAL DAY.** On `core-s16` (code `4b1b1d2`, deploy `832d816`, tests to `b120e24`; migration 0079).
 **First, what the standalone check does (PROVEN by the code; plan 5.4's question):** core's REFCHECK job (C-073) is worked by
 `vyreon-worker run refcheck` (engine `vyreon-worker.rs:342`, `rerun.rs:1-16`), which recomputes the day without publishing it
@@ -4773,3 +4773,36 @@ ETHA's first option session 2025-04-11 (build 1a532d8b): VS-O02's continuation r
 `field_observations_state_nothing_and_groups_are_read`: FIELD-SUP01 private. Untested: the other eight new reasons (no
 published real piece states them: ZERO_CALL_DENOMINATOR and ZERO_OPEN_INTEREST appear only in superseded revisions), PATH-L02's
 and VS-P03's continuation and VS-O04's path efficiency over a zero movement (no real case in the store).
+
+## C-122 — The thin reference check during the build: every 50th built day sampled as it lands (plan line 2.20; owner, 2026-11-30)
+**State (decided is not built): BUILT, NOT VERIFIED ON A REAL DAY.** On `core-s17` (code `18cb74c`, tests `9cb7710`, deploy
+note `37a9988`; migration 0081); not merged, nothing applied. Evidence `evidence/phase1-rebuild/2.20/`.
+**Decided** (owner, 2026-11-30 evening, `plan-amendments.md`): "the thin reference check during the full build: AGREED: about
+every 50th built day checked standalone as it lands (about 12 days, about $12), added to C-119's sample plan". It reports
+and never stops the build (plan 2.20, priority 1).
+**Built.** Under the profile's `sample` plan, the watch (each minute, before the re-runs) samples every running build's
+(`core.build_runs`) every `stride`-th built day as `build_stride` (`refcheck::record_stride`): the build's base revisions
+published under a day block that is not a nightly one (priority 1: each nightly day is checked already, C-119), in
+publication order (`published_at`, then revision; `refcheck::BUILT_ORDER`), each day counted once at its first publication
+(`refcheck::stride`), the row keeping the build, the position and the stride. The stride is the plan's (`core.refcheck_plan.
+stride`, 50 by default, NULL off; `vyreon-core refcheck stride <profile> <N>|off`), an operations setting. A day already
+sampled for any reason is not sampled again, and the post-build draw (`refcheck sample`) does not draw a `build_stride` day
+(one check per day; the 60 random days are other days). A sampled day is expected (`core.refcheck_expected`), so its re-run
+(C-073) is queued `VYREON_CORE_REFCHECK_RERUN_HOURS` after it publishes and a failed or disagreeing check is REFCHECK_NOT_RUN or
+REFCHECK_DISAGREES as today. **One change to the re-runs:** a `build_stride` day's re-run does not wait for the lease of the
+block that published it to end (`refcheck::STRIDE_DAY`): under the sample plan the in-block check is off (`VYREON_REFCHECK=off`,
+the engine's worker then sends nothing: `vyreon-cli/src/refcheck.rs:120`), so a live lease is no check under way, and a
+15-session block runs on for days; waiting would make the early warning late. If the in-block check were on under the
+sample plan, such a day could be checked twice (cost only).
+**Witness** (PROVEN on stored records, read-only 2026-11-30): `BUILT_ORDER` on the cluster for the first build
+`760a8760+93486ee1fd46` gives its 93 built days (94 base revisions, the nightly 2026-11-27 aside); the stride of 50 samples its
+50th, 2025-12-05 (revision 367, published 2026-11-28 05:32:08 UTC, job 30099), agreeing with an independent numbering of all
+94 base revisions with their jobs (`crosscheck-760a8760-publication-order.tsv`). Test `refcheck_sample.rs`. Migration 0081,
+`refcheck stride` and `refcheck plan` run on a throwaway database; `record_stride`'s statements prepared there.
+**Notes.** (1) The first build still runs (admitted, not withdrawn): with the plan set to `sample` its 50th built day,
+2025-12-05, is sampled at once, before the full build publishes it again (its re-run then waits for the republish, C-073
+amended); withdraw that build first if that day is not wanted. (2) A day before `VYREON_CORE_REFCHECK_FROM` is never queued.
+(3) `published_at` is stamped inside the publishing transaction, so two publishes committing in the same moment can be seen
+in one order and stamped in the other; a picked day stays picked, so the effect is at most one more day checked.
+**Untested:** `record_stride`'s insert and the watch's call on a real running build (no real build has published under a
+sample plan; proven when the full build's 50th day lands), the re-run's lease bypass, the draw's exclusion of a stride day.
