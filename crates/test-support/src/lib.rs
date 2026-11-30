@@ -131,6 +131,17 @@ pub const MACRO_BODIES_D573: &str = include_str!("../fixtures/macro-bodies-d573.
 /// report (NOT_REPORTED_BY_FILER) and one absent observation (`enterprise_value.preferred_as_reported`).
 pub const CAPVAL_TSM_2026_11_27: &str = include_str!("../fixtures/company-capval-TSM-2026-11-27-eng-s8.json");
 
+/// C-117 (plan line 5.13; engine D-574, line 4.2.4b): the engine's eng-s9 PCR-UACT-I01 bodies of every asset on
+/// 2024-07-09, 2024-07-17 and 2024-09-18 (the replay files start at 13:53 ET that day: 8 of 26 bins), emitted by
+/// `vyreon-cli frozen_tape_day` from the first build's frozen tape caches (`evidence/phase1-rebuild/4.2/built-bodies/`,
+/// those days' files' PCR-UACT-I01 lines unaltered; uncompressed SHA-256 85a25af2...): JSONL of `{measurement_id,
+/// object_id, represented_date, body_text}`.
+pub const UACT_BODIES_ENG_S9: &[u8] = include_bytes!("../fixtures/uact-bodies-eng-s9-2024-07-09-07-17-09-18.jsonl.gz");
+/// C-114 (engine D-577, 4.0.5): the engine's real FAILED company body, AAPL's CDD-FND01 of 2022-06-13 (terminal
+/// CONTROL_FAILED; from a real fundamentals capture retrieved 2026-11-17; the engine's `h5-company` containment fixture
+/// at eb3fafbd, copied unaltered; SHA-256 958df822...).
+pub const FND01_AAPL_CONTROL_FAILED: &str = include_str!("../fixtures/company-fnd01-AAPL-2022-06-13-control-failed.json");
+
 /// C-104 (engine D-570, plan line 4.12.4): PCR-UACT-I01's stored body of SPY 2025-04-11 as engine branch `eng-s5`
 /// computes it from that day's frozen tape cache (`h3-replay` `tests/fixtures/official`) and wraps it for export,
 /// its three day-volume figures observations: `[{variant, measurement_id, object_id, body_text}]`, "as published"
