@@ -1404,13 +1404,16 @@ async fn a_refused_upload_from_an_ended_lease_is_the_lease_gone() {
 /// Audit 2026-11-22 prebuild (changes-core.md) 2: a block whose last attempt published the day's
 /// base and failed before its day-local revision (C-031) left a day the engine's ordered pass refuses
 /// ("no published day-local derived revision on base revision N"); its pass was claimable, failed
-/// three times, and then held every later pass for ever. A day is now published for the passes only
-/// with its day-local revision on its base: the 10th here is a missing day, its pass never claimed,
-/// the later passes run past it; the notice and the digest name the base without its day-local
-/// revision; queued again, the 10th holds the passes until it publishes whole.
+/// three times, and then held every later pass for ever. A day is published for the passes only with
+/// its day-local revision on its base. C-109 (plan line 5.8, owner decision 2.10c; supersedes C-064 1's
+/// take-down, whose test is deleted): the base stays published, the day is recorded incomplete and said so
+/// to readers, and the block is queued again once, holding the later passes; when that attempt fails the
+/// same way the day stands incomplete, set aside, and the later passes run past it, reading its base. No
+/// real day has produced this (no base was ever published without its day-local revision on the cluster,
+/// read 2026-11-29): the scenario is the audit's, on the real slice's bodies.
 #[tokio::test]
 #[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
-async fn a_day_whose_block_failed_after_its_base_is_missing_for_the_passes() {
+async fn a_day_whose_block_failed_after_its_base_stays_published_incomplete_and_is_queued_again_once() {
     let (scratch, mut client, b, d) = ready("c061_base_only").await;
     admit(&client, &b).await;
     admit(&client, &d).await;
@@ -1418,92 +1421,71 @@ async fn a_day_whose_block_failed_after_its_base_is_missing_for_the_passes() {
     work::schedule(&mut client, Kind::DayBlock, PROFILE, &b, days[0], days[3], 1).await.unwrap();
     work::schedule(&mut client, Kind::OrderedPass, PROFILE, &d, days[0], days[3], 1).await.unwrap();
     client.execute("UPDATE core.job SET max_attempts = 1 WHERE kind = 'DAY_BLOCK'", &[]).await.unwrap();
-    let mut base10 = 0;
-    for day in days {
-        let claim = work::claim(&mut client, Kind::DayBlock, &b, "w1", HOUR).await.unwrap().unwrap();
-        if day == days[1] {
-            // the base commits, the day-local upload does not (a 422, or core restarting)
-            let (mut h, s, f) = parts(BASE);
-            h.represented_date = day.into();
-            let path = bundle(&unique("c061-base-only"), &h, &s, &f);
-            base10 = publish_for_lease(&mut client, &path, &claim.token).await.unwrap().revision_id;
-            std::fs::remove_file(&path).unwrap();
-            assert!(!work::fail(&mut client, &claim.token, &format!("day {day}"), "day-local derived: core answered 503", "log").await.unwrap());
-        } else {
-            publish_day(&mut client, &claim, day).await;
-            work::finish(&mut client, &claim.token).await.unwrap();
-        }
+    // the base commits, the day-local upload does not (a 422, or core restarting)
+    async fn base_only(client: &mut Client, claim: &work::Claim, day: &str) -> i64 {
+        let (mut h, s, f) = parts(BASE);
+        h.represented_date = day.into();
+        let path = bundle(&unique("c061-base-only"), &h, &s, &f);
+        let base = publish_for_lease(client, &path, &claim.token).await.unwrap().revision_id;
+        std::fs::remove_file(&path).unwrap();
+        base
     }
+    let claim = work::claim(&mut client, Kind::DayBlock, &b, "w1", HOUR).await.unwrap().unwrap();
+    assert_eq!(claim.sessions, [days[0]]);
+    publish_day(&mut client, &claim, days[0]).await;
+    work::finish(&mut client, &claim.token).await.unwrap();
+    let claim = work::claim(&mut client, Kind::DayBlock, &b, "w1", HOUR).await.unwrap().unwrap();
+    assert_eq!(claim.sessions, [days[1]]);
+    let base10 = base_only(&mut client, &claim, days[1]).await;
+    // queued again once: the failure answers that the job is queued
+    assert!(work::fail(&mut client, &claim.token, &format!("day {}", days[1]), "day-local derived: core answered 503", "log").await.unwrap());
+    let state = |id: i64| format!("SELECT state FROM vyreon.day_revision WHERE revision_id = {id}");
+    assert_eq!(client.query_one(&state(base10), &[]).await.unwrap().get::<_, String>(0), "PUBLISHED");
+    let tenth: i64 = count(&client, "SELECT job_id FROM core.job WHERE kind = 'DAY_BLOCK' AND first_session = '2025-12-10' AND state = 'QUEUED'").await;
     let said = notices(&client).await;
     assert!(
         said.iter().any(|n| n.contains(&format!(
-            "its base revision {base10} was published but no day-local derived revision on it: the base is superseded, so no later day's history reads 2025-12-10"
+            "its base revision {base10} is published but no day-local derived revision on it: the base stays published and 2025-12-10 stands incomplete; job {tenth} computes the day again"
         ))),
         "{said:?}"
     );
-    // round 2 core-r2 1: the engine's pass reads every published base, so the base is no longer
-    // published: the 10th is missing for the later days' windows too, and its row is kept
-    let state = |id: i64| format!("SELECT state FROM vyreon.day_revision WHERE revision_id = {id}");
-    assert_eq!(client.query_one(&state(base10), &[]).await.unwrap().get::<_, String>(0), "SUPERSEDED");
-    assert_eq!(count(&client, &format!("SELECT count(*) FROM core.dropped_base WHERE revision_id = {base10} AND represented_date = '2025-12-10'")).await, 1);
+    assert_eq!(
+        count(&client, &format!("SELECT count(*) FROM core.incomplete_base WHERE revision_id = {base10} AND ended = 'FAILED' AND requeued_job = {tenth}")).await,
+        1
+    );
+    let incomplete: Option<String> =
+        client.query_one("SELECT core.session_incomplete('2025-12-10')::text", &[]).await.unwrap().get(0);
+    assert_eq!(
+        incomplete.as_deref().map(|t| serde_json::from_str::<serde_json::Value>(t).unwrap()),
+        Some(serde_json::json!({"code": "DAY_LOCAL_NOT_PUBLISHED",
+                                "detail": format!("base revision {base10} is published; no day-local derived revision is published on it, job {tenth} computes the day again")}))
+    );
+    // the 9th's pass, then nothing: the 10th's block is queued again and holds the later passes
+    assert_eq!(run_pass(&mut client, &d).await.as_deref(), Some(days[0]));
+    assert_eq!(claimable_passes(&client).await, "");
+    // the second attempt fails the same way: the day stands incomplete, set aside, its new base published
+    let claim = work::claim(&mut client, Kind::DayBlock, &b, "w2", HOUR).await.unwrap().unwrap();
+    assert_eq!(claim.job_id, tenth);
+    let base10b = base_only(&mut client, &claim, days[1]).await;
+    assert!(!work::fail(&mut client, &claim.token, &format!("day {}", days[1]), "day-local derived: core answered 503", "log").await.unwrap());
+    assert_eq!(client.query_one(&state(base10b), &[]).await.unwrap().get::<_, String>(0), "PUBLISHED");
+    for day in [days[2], days[3]] {
+        let claim = work::claim(&mut client, Kind::DayBlock, &b, "w1", HOUR).await.unwrap().unwrap();
+        assert_eq!(claim.sessions, [day]);
+        publish_day(&mut client, &claim, day).await;
+        work::finish(&mut client, &claim.token).await.unwrap();
+    }
     assert_eq!(
         cause(&client, days[1]).await,
-        ("FAILED".into(), format!("base revision {base10} superseded, no day-local revision was published on it; day-local derived: core answered 503"))
+        (
+            "FAILED".into(),
+            format!("base revision {base10b} published, its day-local revision not: the day stands incomplete; day-local derived: core answered 503")
+        )
     );
-    // the 9th, then the 11th past the 10th, whose own pass is never handed out; the 12th's is next
-    assert_eq!(run_pass(&mut client, &d).await.as_deref(), Some(days[0]));
+    // the later passes run past it (its own pass waits for a day-local revision)
     assert_eq!(claimable_passes(&client).await, "2025-12-11", "the 10th's pass waits for a day-local revision; the 11th's is free");
     assert_eq!(run_pass(&mut client, &d).await.as_deref(), Some(days[2]));
     assert_eq!(claimable_passes(&client).await, "2025-12-12");
-    // the digest names the day set aside, with the base it left
-    let s = watch::Settings { profile: PROFILE.into(), deadlines_from: None, volume_bytes: None, deadline_hour: 10, daily: None, archive: None, refcheck_from: None, backup_days: None, spend: None, recompute: None, refcheck_rerun_hours: None, phase: None };
-    let now = watch::now(&client).await.unwrap();
-    let digest = watch::digest(&mut client, &s, &now).await.unwrap();
-    let line = format!("Set aside: Wed Dec 10, 2025 · FAILED · base revision {base10} superseded, no day-local revision was published on it; day-local derived: core answered 503");
-    assert!(digest.lines().any(|l| l == line), "{digest}");
-
-    // queued again, it holds the later passes until it publishes whole; then they run in order
-    assert_eq!(work::retry_failed(&client).await.unwrap(), 1);
-    assert_eq!(claimable_passes(&client).await, "");
-    let claim = work::claim(&mut client, Kind::DayBlock, &b, "w2", HOUR).await.unwrap().unwrap();
-    publish_day(&mut client, &claim, days[1]).await;
-    work::finish(&mut client, &claim.token).await.unwrap();
-    let mut ran = Vec::new();
-    while let Some(day) = run_pass(&mut client, &d).await {
-        ran.push(day);
-    }
-    assert_eq!(ran, [days[1], days[2], days[3]]);
-    // the retry published the 10th afresh: a new base, its day-local revision on it
-    let published = count(&client, "SELECT count(*) FROM vyreon.day_revision WHERE represented_date = '2025-12-10' AND state = 'PUBLISHED' AND base_revision IS NULL").await;
-    assert_eq!(published, 1);
-    assert_ne!(base_of(&client, days[1]).await, base10);
-    scratch.drop().await;
-}
-
-/// Audit 2026-11-22 prebuild round 2 (core-r2.md) 1, by hand: a day block cancelled after it published
-/// its day's base and before the day-local revision leaves no base for the later passes to read either:
-/// the base is superseded, the notice names it and the session's cause states it.
-#[tokio::test]
-#[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
-async fn a_day_block_cancelled_after_its_base_leaves_no_base_to_read() {
-    let (scratch, mut client, b, _) = ready("r2_cancelled_base").await;
-    admit(&client, &b).await;
-    let day = "2025-12-10";
-    work::schedule(&mut client, Kind::DayBlock, PROFILE, &b, day, "2025-12-11", 2).await.unwrap();
-    let claim = work::claim(&mut client, Kind::DayBlock, &b, "w1", HOUR).await.unwrap().unwrap();
-    let (mut h, s, f) = parts(BASE);
-    h.represented_date = day.into();
-    let path = bundle(&unique("r2-cancelled-base"), &h, &s, &f);
-    let base = publish_for_lease(&mut client, &path, &claim.token).await.unwrap().revision_id;
-    std::fs::remove_file(&path).unwrap();
-    assert_eq!(work::cancel(&mut client, &[claim.job_id]).await.unwrap(), 1);
-    assert_eq!(count(&client, "SELECT count(*) FROM vyreon.day_revision WHERE state = 'PUBLISHED'").await, 0);
-    let said = notices(&client).await;
-    assert!(said.iter().any(|n| n.starts_with(&format!("Day block job {} cancelled on {day}; its base revision {base} was published", claim.job_id))), "{said:?}");
-    assert_eq!(
-        cause(&client, day).await,
-        ("NOT_SCHEDULED".into(), format!("its day job {} was cancelled; base revision {base} superseded, no day-local revision was published on it", claim.job_id))
-    );
     scratch.drop().await;
 }
 
