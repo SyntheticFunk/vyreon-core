@@ -898,6 +898,8 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
 - Whether the split walk and one dear chain pass are the whole of the suite's slow era (about 65 minutes
   unexplained on the two worst days).
 - What Intrinio's daily volume contains.
+- That the replay's quote conditions 0, 3 and 4 are exactly the SIP's NBBO appendage (4.2.8 rests on the data, not on
+  the provider's documentation; a question for Intrinio, not a fault).
 - Every time and cost estimate in this file.
 
 ### Amendment log (the only way a line above changes)
@@ -1173,6 +1175,14 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   XLK 2025-12-05 quotes that P-11 proves belong to twice their stated strike. Labels are a property of the delivered
   file, so on a session the adjustment record marks with factor f, a file whose stated labels put quotes out of bounds
   while the f-mapping puts none is ABSENT whole, counts recorded; no threshold, no relabelling. 4.3.5 by a minimal fetch.
+- 2026-11-29 night: 4.2.8 BUILT on `eng-s9` (c84277f1..e0254573, D-574 amended; core `core-s15` 773a649): the replay
+  carries the SIP's national BBO as its own quote messages (condition 0, 3 or 4, tagged with the best venue), so the
+  reader's book IS that NBBO (METHOD @16); nothing is rebuilt from the participants' quotes, which the files deliver
+  conflated. Real downloads: locked or crossed closes 6 of 1,664 (2026-09-18) and 3 of 1,664 (2026-11-12), each the SIP's
+  own and cleared within milliseconds to seconds, published as measured; the participants read as quoted gave 1,290 and
+  351. Second pass by the coordinator: push, evidence hashes, workspace 1,947 passed / 0 failed, the counts and the code
+  re-derived. HYPOTHESIS (section 10): that 0/3/4 are exactly the NBBO appendage indicator (resting on the data; the
+  Intrinio FAQ does not say). The suite's 21 new tests include helper tests: pruned in 4.12.6.
 
 ## The first build and the decisions of 2026-11-26 to 11-28 (the record the plan rests on; where it and the plan differ, the plan governs)
 
