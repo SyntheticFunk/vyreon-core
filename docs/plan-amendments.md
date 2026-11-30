@@ -489,3 +489,16 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   oracle and the frozen lines in step, at the release; (b) PATH-L03-L07's resolution test, the b76 1e-9 and the CMI
   clamp have no witness; (c) core `docs/SENSORS.md` describes DLM-UNUSUALNESS@1.8.0 (4.12.2). Note: after the laptop's
   reboot kubectl is missing (Docker Desktop provides it and is not running), so agents cannot read the cluster store.
+- 2026-11-30 night: 4.10.4 BUILT on `eng-s16` (from eng-int1, fb825b6c..8287f94f, D-581): `split::crossing` translates T-5
+  through the adjustment's image (a whole split from the bar's ratio, or a strike reduction measured from the ex-date
+  chain) in VS-O03, M0-GAMMA-CHANGE, M0-IV-CHANGE, INT-IVSC01, VS-V03-MATCHED and ACT01; audit 3b's WITHHELD_BY_CHALLENGE
+  only where the adjustment has no image (new root, reverse or fractional split) or two adjustments share a window.
+  Real crossings: EWJ 2025-12-16 (0.16 measured from its own chain; 830 of 830 live contracts imaged), AVGO 2024-07-15,
+  XLE 2025-12-05; ETHA's 2026-10-06 reverse split stays challenged. 4.10.5 partly (the suite's windows and cohort through
+  F1); 4.10.8, P-11 as a role reason, 4.10.11's remainder not built yet: sent back. Second pass by the coordinator:
+  push, fixture hashes, the ex-date open-interest numbers. Finding, settled by market structure (OCC open interest is a
+  start-of-day count, from memory): on EWJ's ex-date the provider's 125,747 sits on the 906 old codes (= 12-15's total)
+  and 0 on the 906 image codes; the old codes' figure is a real start-of-day measurement on the pre-adjustment basis, the
+  image codes' 0 is not a measurement (ABSENT); a change with an ex-date endpoint compares like with like (as measured),
+  so DLM-OI-CHANGE's CORPORATE_ACTION_EX_DATE withholding goes. Not a provider fault. `local_progress` confirmed flaky
+  (a race; 4.12.6).
