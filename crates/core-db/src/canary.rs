@@ -241,5 +241,7 @@ pub async fn run(client: &mut Client, profile: &str, build: &str, days: &[String
     for day in &sorted {
         jobs += crate::work::schedule(client, crate::work::Kind::DayBlock, profile, build, day, day, 1).await?.jobs;
     }
+    // C-119 (plan 6.6): a reference check on every canary day, as the standalone job once each day publishes
+    crate::refcheck::sample_canary(&*client, profile, &sorted).await?;
     Ok(jobs)
 }

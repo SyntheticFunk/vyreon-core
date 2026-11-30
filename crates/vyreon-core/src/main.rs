@@ -124,6 +124,13 @@
 //!   vyreon-core evidence list [<job>]                 the failure evidence workers left (C-049), newest first
 //!   vyreon-core evidence show <job> [--attempt N]     one attempt's evidence in full (the latest by default):
 //!                                                     its stop message, the input plan's refusals and its log excerpt
+//!   vyreon-core refcheck sample <profile> <first> <last> [--seed N] [--preview]
+//!                                                     C-119 (plan 5.4): the reference check's sample after the base build:
+//!                                                     60 sessions drawn across months with the seed plus every day the
+//!                                                     engine's DLM-UNUSUALNESS flags; recorded, the profile's plan becomes
+//!                                                     `sample` (nightly and canary days are always checked)
+//!   vyreon-core refcheck plan <profile> all|sample    C-119: which published days the watch expects checked: every one
+//!                                                     (C-073), or the sample, the nightly days and the canary's
 //!   vyreon-core refcheck list [<first> [<last>]]    the reference checks (C-054) of the sessions, newest first: each
 //!                                                     day's outcome, counts and cost; "superseded" when the day has been
 //!                                                     published again since
@@ -456,6 +463,38 @@ fn scorecard_from(file: &str) -> Result<(), String> {
     let text = std::fs::read_to_string(file).map_err(|e| format!("{file}: {e}"))?;
     let p: core_db::coverage::Projection = serde_json::from_str(text.trim()).map_err(|e| format!("{file}: {e}"))?;
     print_card(&core_db::coverage::classify(&p), None, None);
+    Ok(())
+}
+
+/// C-119 (plan line 5.4): the full build's reference-check sample: `refcheck::SAMPLE_RANDOM` published sessions of
+/// `first..=last` drawn across months with the seed (`--seed N`, else the time's seconds, printed), plus every day the
+/// engine's DLM-UNUSUALNESS flags; `--preview` prints them and records nothing, else they are recorded and the profile's
+/// plan becomes `sample` (the watch's re-runs then check those days, every nightly day and the canary's).
+async fn refcheck_sample(profile: &str, first: &str, last: &str, flags: &[&str]) -> Result<(), String> {
+    let (mut preview, mut seed) = (false, None);
+    let mut it = flags.iter();
+    while let Some(f) = it.next() {
+        match *f {
+            "--preview" => preview = true,
+            "--seed" => seed = Some(it.next().and_then(|s| s.parse::<i64>().ok()).ok_or("--seed needs a whole number")?),
+            other => return Err(format!("{other} is neither --preview nor --seed N")),
+        }
+    }
+    let seed = seed.unwrap_or_else(|| std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0));
+    let mut client = connect().await?;
+    let (days, unusual) = core_db::refcheck::sample_inputs(&client, profile, first, last).await?;
+    let random = core_db::refcheck::choose(&days, core_db::refcheck::SAMPLE_RANDOM, seed);
+    println!("seed {seed}: {} of {} published sessions drawn across months; {} unusual days", random.len(), days.len(), unusual.len());
+    for d in &random {
+        println!("random\t{d}");
+    }
+    for d in &unusual {
+        println!("unusual\t{d}");
+    }
+    if !preview {
+        let n = core_db::refcheck::record_sample(&mut client, profile, &random, &unusual, seed).await?;
+        println!("recorded {n}; the profile's reference-check plan is now the sample");
+    }
     Ok(())
 }
 
@@ -1610,6 +1649,11 @@ async fn main() -> ExitCode {
         ["evidence", "list", job] => evidence_list(Some(job)).await,
         ["evidence", "show", job] => evidence_show(job, None).await,
         ["evidence", "show", job, "--attempt", attempt] => evidence_show(job, Some(attempt)).await,
+        ["refcheck", "sample", profile, first, last, ref flags @ ..] => refcheck_sample(profile, first, last, flags).await,
+        ["refcheck", "plan", profile, mode] => match connect().await {
+            Ok(client) => core_db::refcheck::set_plan(&client, profile, mode).await.map(|()| println!("{profile}: the reference-check plan is {mode}")),
+            Err(e) => Err(e),
+        },
         ["refcheck", "list"] => refcheck_list(None, None).await,
         ["refcheck", "list", from] => refcheck_list(Some(from), None).await,
         ["refcheck", "list", from, to] => refcheck_list(Some(from), Some(to)).await,

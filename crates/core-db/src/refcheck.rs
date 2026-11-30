@@ -426,7 +426,8 @@ fn current_days() -> String {
          FROM vyreon.day_revision d
          LEFT JOIN LATERAL (SELECT l.revision_id, l.published_at FROM vyreon.day_revision l
                             WHERE l.base_revision = d.revision_id AND l.day_local AND l.state = 'PUBLISHED' ORDER BY l.revision_id DESC LIMIT 1) lp ON true
-         WHERE d.profile_id = $1 AND d.state = 'PUBLISHED' AND d.base_revision IS NULL AND d.represented_date >= $2::text::date"
+         WHERE d.profile_id = $1 AND d.state = 'PUBLISHED' AND d.base_revision IS NULL AND d.represented_date >= $2::text::date
+           AND core.refcheck_expected($1, d.represented_date, d.revision_id)"
     )
 }
 
@@ -945,7 +946,7 @@ pub async fn state_with(c: &impl GenericClient, profile: &str, from: Option<&str
              unreported AS (
                  SELECT d.represented_date AS session FROM vyreon.day_revision d
                  WHERE $2::text IS NOT NULL AND d.represented_date >= $2::text::date AND d.profile_id = $1 AND d.state = 'PUBLISHED'
-                   AND d.base_revision IS NULL
+                   AND d.base_revision IS NULL AND core.refcheck_expected($1, d.represented_date, d.revision_id)
                    AND GREATEST(d.published_at, (SELECT max(l.published_at) FROM vyreon.day_revision l
                                                  WHERE l.base_revision = d.revision_id AND l.day_local AND l.state = 'PUBLISHED'))
                        <= $3::text::timestamptz - make_interval(secs => $4::float8 * 3600)
@@ -1247,4 +1248,137 @@ mod tests {
         assert_eq!((alone.disagree_summary(), alone.not_run_summary()), (None, None));
         assert_eq!(State::default().unjudged_line(), None);
     }
+}
+
+/// C-119 (plan line 5.4): how many days the full build's sample draws at random across its months (the plan's "60 random
+/// across months"; with every unusual day it makes "about 100"). An operations setting, from the plan.
+pub const SAMPLE_RANDOM: usize = 60;
+
+/// C-119: `n` sessions of `days` (published sessions, any order) drawn at random across months with `seed`, reproducibly:
+/// each month gets `n / months` (the remainder to the months first in the seed's order), never more than it holds, what a
+/// month cannot take going to the next months with room in the same order; within a month the sessions first in the seed's
+/// order are taken. The order is SHA-256 of "<seed>:<month or session>". Returned ascending.
+pub fn choose(days: &[String], n: usize, seed: i64) -> Vec<String> {
+    use std::collections::BTreeMap;
+    let key = |s: &str| sha256_hex(format!("{seed}:{s}").as_bytes());
+    let mut months: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for d in days {
+        months.entry(d.get(..7).unwrap_or(d).to_owned()).or_default().push(d.clone());
+    }
+    for v in months.values_mut() {
+        v.sort_by_key(|d| key(d));
+        v.dedup();
+    }
+    let mut order: Vec<String> = months.keys().cloned().collect();
+    order.sort_by_key(|m| key(m));
+    let total: usize = months.values().map(Vec::len).sum();
+    let mut left = n.min(total);
+    let mut take: BTreeMap<String, usize> = order.iter().map(|m| (m.clone(), 0)).collect();
+    // round by round, one more session to each month with room, in the seed's order
+    while left > 0 {
+        let mut moved = false;
+        for m in &order {
+            if left == 0 {
+                break;
+            }
+            let t = take.get_mut(m).expect("a month");
+            if *t < months[m].len() {
+                *t += 1;
+                left -= 1;
+                moved = true;
+            }
+        }
+        if !moved {
+            break;
+        }
+    }
+    let mut out: Vec<String> = order.iter().flat_map(|m| months[m].iter().take(take[m]).cloned()).collect();
+    out.sort();
+    out
+}
+
+/// C-119: the published base sessions of `profile` in `first..=last`, and those on which a published DLM-UNUSUALNESS
+/// reading states the engine's `flagged_count` above 0 (the unusual days: the engine's flag, no threshold of core's).
+pub async fn sample_inputs(c: &impl GenericClient, profile: &str, first: &str, last: &str) -> Result<(Vec<String>, Vec<String>), String> {
+    let days = c
+        .query(
+            "SELECT DISTINCT represented_date::text FROM vyreon.day_revision
+             WHERE profile_id = $1 AND state = 'PUBLISHED' AND base_revision IS NULL AND represented_date BETWEEN $2::text::date AND $3::text::date ORDER BY 1",
+            &[&profile, &first, &last],
+        )
+        .await
+        .map_err(db)?
+        .iter()
+        .map(|r| r.get(0))
+        .collect();
+    let flagged = c
+        .query(
+            "SELECT DISTINCT m.represented_date::text FROM vyreon.measurement m JOIN vyreon.day_revision d USING (revision_id, represented_date),
+                    jsonb_array_elements(CASE WHEN jsonb_typeof(m.body->'measurement'->'value'->'roles') = 'array' THEN m.body->'measurement'->'value'->'roles'
+                                              WHEN jsonb_typeof(m.body->'roles') = 'array' THEN m.body->'roles' ELSE '[]'::jsonb END) e
+             WHERE d.profile_id = $1 AND d.state = 'PUBLISHED' AND m.measurement_id = 'DLM-UNUSUALNESS' AND d.represented_date BETWEEN $2::text::date AND $3::text::date
+               AND e->>'role_id' = 'flagged_count' AND e->>'state' = 'SUPPORTED'
+               AND COALESCE(e->'value'->>'data', e->>'value')::numeric > 0
+             ORDER BY 1",
+            &[&profile, &first, &last],
+        )
+        .await
+        .map_err(db)?
+        .iter()
+        .map(|r| r.get(0))
+        .collect();
+    Ok((days, flagged))
+}
+
+/// C-119: records the sample (`random` and `unusual` sessions, with the seed) and sets the profile's plan to `sample`, in
+/// one transaction; the watch's re-runs (C-073) then queue a REFCHECK for those days, the nightly days and the canary's.
+pub async fn record_sample(client: &mut Client, profile: &str, random: &[String], unusual: &[String], seed: i64) -> Result<u64, String> {
+    let tx = client.transaction().await.map_err(db)?;
+    let mut n = 0;
+    for (days, reason) in [(random, "random"), (unusual, "unusual")] {
+        for d in days {
+            n += tx
+                .execute(
+                    "INSERT INTO core.refcheck_sample (profile_id, session, reason, seed) VALUES ($1, $2::text::date, $3, $4) ON CONFLICT DO NOTHING",
+                    &[&profile, d, &reason, &seed],
+                )
+                .await
+                .map_err(db)?;
+        }
+    }
+    tx.execute(
+        "INSERT INTO core.refcheck_plan (profile_id, mode, seed) VALUES ($1, 'sample', $2) ON CONFLICT (profile_id) DO UPDATE SET mode = 'sample', seed = EXCLUDED.seed, chosen_at = clock_timestamp()",
+        &[&profile, &seed],
+    )
+    .await
+    .map_err(db)?;
+    tx.commit().await.map_err(db)?;
+    Ok(n)
+}
+
+/// C-119 (plan 6.6): the canary's days are each checked: recorded as sampled (`canary`).
+pub async fn sample_canary(c: &impl GenericClient, profile: &str, days: &[String]) -> Result<u64, String> {
+    let mut n = 0;
+    for d in days {
+        n += c
+            .execute("INSERT INTO core.refcheck_sample (profile_id, session, reason) VALUES ($1, $2::text::date, 'canary') ON CONFLICT DO NOTHING", &[&profile, d])
+            .await
+            .map_err(db)?;
+    }
+    Ok(n)
+}
+
+/// C-119: sets the profile's reference-check plan: `sample` (only sampled, nightly and canary days are expected to be
+/// checked) or `all` (every published day, C-073 as before).
+pub async fn set_plan(c: &impl GenericClient, profile: &str, mode: &str) -> Result<(), String> {
+    if mode != "all" && mode != "sample" {
+        return Err(format!("a plan is all or sample, not {mode}"));
+    }
+    c.execute(
+        "INSERT INTO core.refcheck_plan (profile_id, mode) VALUES ($1, $2) ON CONFLICT (profile_id) DO UPDATE SET mode = EXCLUDED.mode, chosen_at = clock_timestamp()",
+        &[&profile, &mode],
+    )
+    .await
+    .map_err(db)?;
+    Ok(())
 }
