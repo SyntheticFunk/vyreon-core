@@ -9,7 +9,8 @@
 //!   an engine NOT_APPLICABLE no outside fact stands behind, 6.0 (d); a history statistic with a window member, C-106);
 //! - UNDEFINED ON THE DAY: applicable, arithmetically undefined on the day's data (`UNDEFINED_ON_THE_DAY_REASONS`);
 //! - ENGINE FAULT: the computation failed (`watch::ENGINE_REASONS`, PARENT_ENGINE_FAULT among them, 6.0 (a));
-//! - NOT APPLICABLE: by a declared fact outside the day's computation (`NOT_APPLICABLE_FACTS`): outside the count;
+//! - NOT APPLICABLE: by a declared fact outside the day's computation (`NOT_APPLICABLE_FACTS`, and a filing regime's
+//!   `REGIME_NOT_APPLICABLE` on its dated span, `FILING_REGIMES`): outside the count;
 //! - BEFORE DATA BEGINS: before the declared first date of the sensor for the asset (`before`): outside the count.
 //!
 //! A reading with several causes counts once against coverage and appears in each cause's column (6.0 (c)). Two more
@@ -51,8 +52,23 @@ pub const NOT_APPLICABLE_FACTS: [(&str, &str); 5] = [
     ("FIELD-MHDEP01", "the diagonals (a,a) of its Pearson and beta matrices (Table A, fixed mask)"),
     ("FIELD-SUB01", "k3_state and k5_state: the measurement is the rank-one projector (plan line 4.8.3)"),
     ("CDD-FND01", "the banking template's ratios for the other filers, current ratio for JPM, quarterly-only pieces for a 20-F filer (Table A; FILING_REGIMES)"),
-    ("CDD-CAPVAL01", "JPM's enterprise value (a deposit-taking institution, D-260) and a 20-F filer's cover-page float (Table A; FILING_REGIMES)"),
+    ("CDD-CAPVAL01", "JPM's enterprise value (a deposit-taking institution, D-260; Table A)"),
 ];
+/// C-120 (plan line 6.0 (d), (f); engine D-582 row 14 as amended, eng-s17 `capval.rs:533-538`): the absences a filing
+/// regime makes NOT APPLICABLE, each (the sensor, the reason its piece states, the form of the regime, the fact). The
+/// engine states a 20-F filer's public float with the state NOT_APPLICABLE and the reason NOT_REPORTED_BY_FILER (the one
+/// NOT_REPORTED_BY_FILER CDD-CAPVAL01 states), and reads the regime from the filer's annual-only flows (D-031), the day's
+/// own data; core decides it by the dated table `FILING_REGIMES` (6.0 (d)): the piece is NOT APPLICABLE on a day of a
+/// 20-F span and ABSENT anywhere else (C-107: a concept the filer did not report). The tally names no role: on the first
+/// build CDD-CAPVAL01 states NOT_REPORTED_BY_FILER on BABA and TSM only, once a reading (read from the frozen projection,
+/// 2026-11-30).
+pub const REGIME_NOT_APPLICABLE: [(&str, &str, &str, &str); 1] = [(
+    "CDD-CAPVAL01",
+    "NOT_REPORTED_BY_FILER",
+    "20-F",
+    "the public float: Form 20-F's cover page does not call for the aggregate market value of the common equity held by \
+     non-affiliates, which Form 10-K's cover page does (from memory, not re-read)",
+)];
 /// C-107 (plan line 6.0 (f), fixed before the canary): a concept the filer did not report (the engine's
 /// NOT_REPORTED_BY_FILER, which the company owners state with the state NOT_APPLICABLE) is ABSENT, not NOT
 /// APPLICABLE: the input did not arrive. A piece stating it makes its reading incomplete, and it is never added to
@@ -66,7 +82,25 @@ pub const FILER_ABSENCE_CLASS: &str = "ABSENT";
 /// "arithmetically undefined on that day's data, such as a zero denominator"): the engine's zero denominators
 /// likewise. None is ever added to `NOT_APPLICABLE_REASONS` (a unit test fails if it is). A zero denominator of a
 /// conditional role (`CONDITIONAL_ROLES`) is outside the count instead, by the owner's decision (6.0 (h)).
-pub const UNDEFINED_ON_THE_DAY_REASONS: [&str; 4] = ["NO_QUALIFYING_COHORT", "ZERO_DENOMINATOR", "ZERO_TOTAL_VOLUME", "ZERO_POST_SESSION_EXPIRY_VOLUME"];
+/// C-120 (engine D-580, plan line 4.12.8, the numerical-domain policy `h1-numerics/src/domain.rs`): FLAT_HISTORY (a robust
+/// scale of zero, or at or below the floating-point resolution of its values, SUB_RESOLUTION_SCALE: the z divides by
+/// it) and NUMERICAL_DOMAIN (a result that is NaN or infinite, or an operation outside its domain) are UNDEFINED ON THE
+/// DAY; so are the policy's own cause codes (`domain::Cause::code`: "the reason where the caller has none of its own"),
+/// which no engine branch states as a reason yet (eng-s17: details only). Both reasons predate D-580 (the first build's
+/// engine states them in DLM-UNUSUALNESS and in the M0 and path owners); the first build states neither (frozen
+/// projections, 2026-11-30).
+pub const UNDEFINED_ON_THE_DAY_REASONS: [&str; 10] = [
+    "NO_QUALIFYING_COHORT",
+    "ZERO_DENOMINATOR",
+    "ZERO_TOTAL_VOLUME",
+    "ZERO_POST_SESSION_EXPIRY_VOLUME",
+    "FLAT_HISTORY",
+    "NUMERICAL_DOMAIN",
+    "SUB_RESOLUTION",
+    "NON_FINITE_RESULT",
+    "LOG_OF_NON_POSITIVE",
+    "SQRT_OF_NEGATIVE",
+];
 /// The census class of a piece stating one of `UNDEFINED_ON_THE_DAY_REASONS` (6.0's words).
 pub const UNDEFINED_ON_THE_DAY_CLASS: &str = "UNDEFINED ON THE DAY";
 /// 6.0 (h), DECIDED by the owner (2026-11-28 night: "i would agree that it doesnt count"): a conditional role is
@@ -91,12 +125,24 @@ pub const CONDITIONAL_ROLES: [(&str, &str, &str); 5] = [
 /// 240.13a-16): a 20-F filer reports annually and furnishes its results on Form 6-K, so its quarterly-only pieces
 /// (`*.sequential_difference` of CDD-FND01) and the 8-K release anchor are NOT APPLICABLE and the 6-K anchor applies;
 /// every other company filer of the profile reports on Forms 10-K, 10-Q and 8-K, the converse. Each row: the asset,
-/// the form, and the first day of the span the row holds for, as the kept captures show it: the company capture of
-/// 2024-07-09 (input capture 471, the first build's first day) shows BABA's latest periodic report a 20-F accepted
-/// 2024-05-23 and TSM's one accepted 2024-04-18, and that of 2026-11-27 (921) their 20-Fs of 2026-05-20 and
-/// 2026-04-16: one span over every first-build day. Days before 2024-07-09 are not established here; a change of
-/// regime is a new row, dated by the filing that shows it.
+/// the form, and the first day of the span the row holds for: the regime on a day is the form of the latest periodic
+/// report accepted by then, and a span holds while no periodic report of another form is filed. Established (C-120) from
+/// the filings lists of the engine's real company captures (`h5-company/tests/fixtures/captures`, eng-s17), each a year
+/// back from its day: TSM's of 2025-07-09 (496), 2026-02-12 (601) and 2026-11-27 (921), unbroken from 2024-07-08, hold
+/// its 20-Fs of 2025-04-17 and 2026-04-16 and no 10-K or 10-Q; BABA's of 2026-05-06 (896) and 921, from 2025-05-05,
+/// its 20-Fs of 2025-06-26 and 2026-05-20 and none. Before those windows (BABA's 2024-07-09..2025-05-04, and each
+/// issuer's latest report on 2024-07-09) Intrinio's filings list, read 2026-11-30 for 2023-01-01..2026-11-27, shows the
+/// 20-Fs accepted 2024-05-23 (BABA) and 2024-04-18 (TSM) and no 10-K or 10-Q for either, as core's read of the
+/// production capture 471 had. So each span starts on 2024-07-09, phase 1's first day, and holds to the newest
+/// filing read (2026-11-27). Days before 2024-07-09 are not established here; a change of regime is a new row, dated by
+/// the filing that shows it.
 pub const FILING_REGIMES: [(&str, &str, &str); 2] = [("BABA", "20-F", "2024-07-09"), ("TSM", "20-F", "2024-07-09")];
+
+/// The form of `object`'s filing regime on `day` (`FILING_REGIMES`: the latest row on or before it), or none where the
+/// table does not establish one.
+pub fn filing_regime(object: &str, day: &str) -> Option<&'static str> {
+    FILING_REGIMES.iter().filter(|(a, _, from)| *a == object && *from <= day).max_by_key(|(_, _, from)| *from).map(|(_, form, _)| *form)
+}
 /// C-105 (engine D-571, plan line 4.8.3, S6): the sensors that serve no role to readers (the engine's sensor
 /// table, `vyreon-sensors/src/lib.rs:248-249`: FIELD-SUB01 and FIELD-DIM01 are `Reader::Other`). They stay outside
 /// the coverage count and are reported in a private column (`Scorecard::private`), as the census reports them.
@@ -327,6 +373,9 @@ pub fn piece_class(p: &Projection, day: &str, measurement: &str, object: &str, g
         return UNDEFINED_ON_THE_DAY_CLASS;
     }
     if NOT_APPLICABLE_REASONS.contains(&reason) && NOT_APPLICABLE_FACTS.iter().any(|(m, _)| *m == measurement) {
+        return NOT_APPLICABLE;
+    }
+    if REGIME_NOT_APPLICABLE.iter().any(|(m, r, form, _)| *m == measurement && *r == reason && filing_regime(object, day) == Some(*form)) {
         return NOT_APPLICABLE;
     }
     ABSENT
