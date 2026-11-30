@@ -44,7 +44,8 @@ fn every_reading_of_every_layer_is_classed_by_the_census() {
     // NOT APPLICABLE on its filing regime's dated span, 6 readings; TSM's three readings are complete, BABA's two of
     // three (2026-11-27's slot REPRESENTATION_INCOMPATIBLE stays ABSENT); a 10-K filer's absence stays ABSENT (FND01)
     assert_eq!(line("CDD-CAPVAL01", "base"), "CDD-CAPVAL01\tbase\t3\t17\t51\t41\t80.3\t10\t0\t0\t9\t0\t0\t0\t6\tJPM 0.0%, MSTR 0.0%, BABA 66.6%\tMISSING_REQUIRED_INPUT");
-    assert_eq!(card.private.iter().map(|s| s.measurement_id.as_str()).collect::<Vec<_>>(), ["FIELD-DIM01", "FIELD-SUB01"]);
+    // C-121 (plan line 4.12.9 (7)): FIELD-SUP01, a FIELD body no reader is served (no projection), joins the private column
+    assert_eq!(card.private.iter().map(|s| s.measurement_id.as_str()).collect::<Vec<_>>(), ["FIELD-DIM01", "FIELD-SUB01", "FIELD-SUP01"]);
     assert_eq!(
         coverage::header(&card, None, Some("760a8760+93486ee1fd46")).split("; ").next().unwrap(),
         "every session: 3 published sessions read (build 760a8760+93486ee1fd46)"

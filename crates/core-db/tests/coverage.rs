@@ -444,12 +444,15 @@ async fn field_observations_state_nothing_and_groups_are_read() {
     let line = |id: &str| card.sensors.iter().find(|s| s.measurement_id == id).map(|s| (s.readings, s.complete));
     assert_eq!(line("FIELD-DIST01"), Some((2, 2)));
     assert_eq!(line("FIELD-OPTBR01"), Some((2, 2)));
-    assert_eq!(line("FIELD-SUP01"), Some((2, 2)));
     assert_eq!(line("M0-FIELD-ANALYTICS"), Some((2, 0)));
-    assert_eq!(line("FIELD-DIM01"), None);
-    assert_eq!(line("FIELD-SUB01"), None);
-    assert_eq!(card.private.iter().map(|s| s.measurement_id.as_str()).collect::<Vec<_>>(), ["FIELD-DIM01", "FIELD-SUB01"]);
-    assert!(coverage::header(&card, Some((d1, d2)), None).ends_with("; outside the count (private column): FIELD-DIM01, FIELD-SUB01"));
+    // C-121: FIELD-SUP01, served to no reader, is in the private column beside DIM01 and SUB01, its observations still
+    // stating nothing
+    for private in ["FIELD-DIM01", "FIELD-SUB01", "FIELD-SUP01"] {
+        assert_eq!(line(private), None);
+    }
+    assert_eq!(card.private.iter().map(|s| s.measurement_id.as_str()).collect::<Vec<_>>(), ["FIELD-DIM01", "FIELD-SUB01", "FIELD-SUP01"]);
+    assert_eq!(card.private.iter().find(|s| s.measurement_id == "FIELD-SUP01").map(|s| (s.readings, s.complete)), Some((2, 2)));
+    assert!(coverage::header(&card, Some((d1, d2)), None).ends_with("; outside the count (private column): FIELD-DIM01, FIELD-SUB01, FIELD-SUP01"));
     drop(client);
     scratch.drop().await;
 }
@@ -478,6 +481,75 @@ async fn a_20f_filers_float_is_not_applicable_by_its_regime() {
     let card = coverage::scorecard(&client, PROFILE, None, None).await.unwrap();
     let capval = lines(&card).into_iter().find(|l| l.starts_with("CDD-CAPVAL01\t")).unwrap();
     assert_eq!(capval, "CDD-CAPVAL01\tbase\t1\t1\t1\t1\t100.0\t0\t0\t0\t1\t0\t0\t0\t0\t-\t-");
+    drop(client);
+    scratch.drop().await;
+}
+
+/// C-121 (plan line 4.12.9, census 6.0 (h)): a conditional role is keyed by its role, not its sensor. Witness: seven real
+/// bodies read once from the cluster's database (read-only, 2026-11-30) and frozen unaltered with their stored digests
+/// (`test_support/fixtures/conditional-bodies-4129.json.gz`): the first build's (760a8760) continuation ratios withheld
+/// ZERO_DENOMINATOR for a zero prior change, PATH-L03-L07 of VTV 2026-02-13 (both), VS-P01 of UUP 2024-09-20, VS-L01 of KRE
+/// 2026-02-19, PATH-L01 of WMT 2024-11-27 and VS-O02 of VGK 2024-09-18; and ETHA's first option session 2025-04-11 (build
+/// 1a532d8b), on which VS-O02's continuation ratios and VS-O04's path efficiency are withheld NO_PRIOR_HISTORY (not their
+/// condition: counted), VS-O02's shares ZERO_ELIGIBLE_OI_MASS (an open-interest total of 0: UNDEFINED ON THE DAY) and
+/// VS-O04's expiry and DTE-band shares ZERO_DENOMINATOR (shares, not the path efficiency: UNDEFINED ON THE DAY). Each body is
+/// stored under its own object on one published session (the counts read a body's stated withholdings, never its date).
+#[tokio::test]
+#[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
+async fn a_continuation_ratio_over_a_zero_prior_change_is_conditional_by_its_role() {
+    use std::io::Read;
+    let (scratch, mut client, _) = ready("coverage_conditional_roles").await;
+    publish(&mut client, "conditional", "2025-12-10").await;
+    let mut text = String::new();
+    flate2::read::GzDecoder::new(std::fs::File::open(test_support::fixtures().join("conditional-bodies-4129.json.gz")).unwrap())
+        .read_to_string(&mut text)
+        .unwrap();
+    let bodies: Vec<Value> = serde_json::from_str(&text).unwrap();
+    assert_eq!(bodies.len(), 7);
+    for b in &bodies {
+        let body = b["body_text"].as_str().unwrap();
+        assert_eq!(core_contract::sha256_hex(format!("{body}\n").as_bytes()), b["body_sha256"].as_str().unwrap(), "the body as published");
+        store(&client, "2025-12-10", b["measurement_id"].as_str().unwrap(), body, &[b["object_id"].as_str().unwrap().to_owned()]).await;
+    }
+    count(&mut client).await;
+    let said: Vec<String> = client
+        .query(
+            "SELECT measurement_id, grain, reason, n, objects FROM core.withheld_tally
+             WHERE measurement_id IN ('PATH-L01', 'PATH-L03-L07', 'VS-L01', 'VS-O02', 'VS-O04', 'VS-P01') ORDER BY 1, 2, 3",
+            &[],
+        )
+        .await
+        .unwrap()
+        .iter()
+        .map(|r| format!("{} {} {} {} {}", r.get::<_, String>(0), r.get::<_, String>(1), r.get::<_, String>(2), r.get::<_, i32>(3), r.get::<_, Vec<String>>(4).join(",")))
+        .collect();
+    assert_eq!(
+        said,
+        [
+            "PATH-L01 conditional ZERO_DENOMINATOR 1 WMT",
+            "PATH-L03-L07 conditional ZERO_DENOMINATOR 2 VTV",
+            "VS-L01 conditional ZERO_DENOMINATOR 1 KRE",
+            "VS-O02 conditional ZERO_DENOMINATOR 1 VGK",
+            "VS-O02 role NO_PRIOR_HISTORY 10 ETHA",
+            "VS-O02 role ZERO_ELIGIBLE_OI_MASS 6 ETHA",
+            "VS-O04 role NO_PRIOR_HISTORY 5 ETHA",
+            "VS-O04 role ZERO_DENOMINATOR 2 ETHA",
+            "VS-P01 conditional ZERO_DENOMINATOR 1 UUP",
+        ]
+    );
+    let card = coverage::scorecard(&client, PROFILE, None, None).await.unwrap();
+    let mine: Vec<String> = lines(&card).into_iter().filter(|l| ["PATH-L01\t", "PATH-L03-L07\t", "VS-L01\t", "VS-O02\t", "VS-O04\t", "VS-P01\t"].iter().any(|p| l.starts_with(p))).collect();
+    assert_eq!(
+        mine,
+        [
+            "VS-O04\tbase\t1\t1\t1\t0\t0.0\t1\t1\t0\t0\t0\t0\t0\t1\tETHA 0.0%\tNO_PRIOR_HISTORY",
+            "VS-O02\tbase\t1\t2\t2\t1\t50.0\t1\t1\t0\t0\t0\t1\t0\t1\tETHA 0.0%\tNO_PRIOR_HISTORY",
+            "PATH-L01\tbase\t1\t1\t1\t1\t100.0\t0\t0\t0\t0\t0\t1\t0\t0\t-\t-",
+            "PATH-L03-L07\tbase\t1\t1\t1\t1\t100.0\t0\t0\t0\t0\t0\t1\t0\t0\t-\t-",
+            "VS-L01\tbase\t1\t1\t1\t1\t100.0\t0\t0\t0\t0\t0\t1\t0\t0\t-\t-",
+            "VS-P01\tbase\t1\t1\t1\t1\t100.0\t0\t0\t0\t0\t0\t1\t0\t0\t-\t-",
+        ]
+    );
     drop(client);
     scratch.drop().await;
 }
