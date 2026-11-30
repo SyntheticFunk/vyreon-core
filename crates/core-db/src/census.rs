@@ -89,27 +89,27 @@ pub fn stated(m: &str) -> String {
          SELECT x.*, 'slot', x.b->>'support_reason' FROM x
          WHERE x.mv IS NULL AND x.b->>'support_reason' IS NOT NULL AND COALESCE(x.b->>'support_state', '') <> 'SUPPORTED'
          UNION ALL
-         SELECT x.*, 'role', e->>'reason' FROM x,
+         SELECT x.*, CASE WHEN COALESCE(e->>'visibility', '') = ANY({private}) THEN 'private' ELSE 'role' END, e->>'reason' FROM x,
                 jsonb_array_elements({value_roles} || {top_roles}) e
          WHERE e->>'reason' IS NOT NULL AND {value_role}
          UNION ALL
-         SELECT x.*, 'role', e->>'reason' FROM x, jsonb_array_elements({array_refs}) e
+         SELECT x.*, CASE WHEN COALESCE(e->>'visibility', '') = ANY({private}) THEN 'private' ELSE 'role' END, e->>'reason' FROM x, jsonb_array_elements({array_refs}) e
          WHERE e->>'reason' IS NOT NULL AND {value_role}
            AND NOT EXISTS (SELECT FROM jsonb_array_elements({value_roles}) r WHERE r->>'role_id' = e->>'role_id')
          UNION ALL
-         SELECT x.*, 'coordinate', e->>'reason' FROM x, jsonb_array_elements({value_coordinates}) e
+         SELECT x.*, CASE WHEN COALESCE(e->>'visibility', '') = ANY({private}) THEN 'private' ELSE 'coordinate' END, e->>'reason' FROM x, jsonb_array_elements({value_coordinates}) e
          WHERE e->>'reason' IS NOT NULL AND {value_role}
          UNION ALL
          SELECT x.*, 'qualifier', q.code FROM x, jsonb_array_elements({value_roles} || {top_roles} || {value_coordinates}) e,
                 jsonb_array_elements_text(CASE WHEN jsonb_typeof(e->'qualifiers') = 'array' THEN e->'qualifiers' ELSE '[]'::jsonb END) q(code)
          WHERE e->>'state' = 'SUPPORTED' AND {value_role} AND q.code = ANY({incomplete_codes})
          UNION ALL
-         SELECT x.*, 'coordinate', COALESCE(e->>'reason', e->'support'->>'reason_code')
+         SELECT x.*, CASE WHEN COALESCE(e->>'visibility', '') = ANY({private}) THEN 'private' ELSE 'coordinate' END, COALESCE(e->>'reason', e->'support'->>'reason_code')
          FROM x, jsonb_array_elements({top_coordinates}) e
          WHERE x.mv IS NULL AND {value_role} AND (e->>'reason' IS NOT NULL
                                  OR (e->'support'->>'reason_code' IS NOT NULL AND COALESCE(e->'support'->>'state', '') <> 'SUPPORTED'))
          UNION ALL
-         SELECT x.*, 'cell', c->>'reason' FROM x,
+         SELECT x.*, CASE WHEN COALESCE(a->>'visibility', '') = ANY({private}) THEN 'private' ELSE 'cell' END, c->>'reason' FROM x,
                 jsonb_array_elements({top_arrays}) a, jsonb_array_elements({cells}) c
          WHERE x.mv IS NULL AND {value_array} AND jsonb_typeof(c) = 'object' AND c->>'reason' IS NOT NULL
          UNION ALL
@@ -125,6 +125,7 @@ pub fn stated(m: &str) -> String {
                 jsonb_each({named_arrays}) a
          WHERE x.mv IS NULL AND jsonb_typeof(a.value) = 'object' AND a.value->>'state' IS NOT NULL AND a.value->>'state' <> 'SUPPORTED'",
         value_roles = array("x.mv->'roles'"),
+        private = format!("ARRAY[{}]::text[]", PRIVATE_VISIBILITIES.iter().map(|v| format!("'{v}'")).collect::<Vec<_>>().join(", ")),
         value_role = "COALESCE(e->>'visibility', '') <> 'OBSERVATION'",
         value_array = "COALESCE(a->>'visibility', '') <> 'OBSERVATION'",
         groups = array("x.b->'groups'"),
@@ -140,6 +141,13 @@ pub fn stated(m: &str) -> String {
         named_arrays = object("x.b->'arrays'"),
     )
 }
+
+/// C-110 (plan line 6.0 (c): "private roles are reported in their own column"): the visibilities of a piece a reader
+/// is never served (the engine's `vyreon-coordinates` projects each to PERSIST, never to an export disposition). A
+/// withheld piece of one is stated at the grain `private`, which the scorecard reports in its own column outside the
+/// count. The engine's sensor table also keeps some roles private whatever their visibility (`private_roles`); core
+/// does not hold that table, so those are counted as the body states them.
+pub const PRIVATE_VISIBILITIES: [&str; 3] = ["PRIVATE", "PERSIST", "PERSIST_SUPPORT"];
 
 /// C-104 (engine D-570, plan line 4.12.4): the qualifier codes that keep a SUPPORTED value out of coverage. The
 /// line: "No code besides BELOW_75_COMPLETE keeps a value out of coverage." Such a value is published; the count

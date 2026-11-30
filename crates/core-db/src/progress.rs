@@ -19,7 +19,7 @@
 //! the headline's one quiet line; with no work left and nothing new, no post. A window's post is queued
 //! with the window, in one transaction, so a window is never posted twice nor lost (C-027's outbox).
 use crate::notice;
-use crate::watch::{self, LIMIT, ZONE, one_line};
+use crate::watch::{LIMIT, ZONE, one_line};
 use serde_json::Value;
 use tokio_postgres::{Client, GenericClient};
 
@@ -88,43 +88,10 @@ pub fn refcheck_words(r: &Value) -> String {
     }
 }
 
-/// One published day's line, in plain words (owner, 2026-11-25): "New: Jul 18 done in 3.6 h — 99.6% of
-/// readings; 2 withheld by engine bugs (ARKK); 9 withheld: provider had no data (IBIT, ETHA)". The share of
-/// its slots with a value; its engine faults (a defect, never hidden) and its provider absences, each by
-/// its stated reason and with the assets behind it, up to 3; a reference check that disagrees or did not
-/// complete (one that agrees, or is not in yet, is not news).
-pub fn day_line(date: &str, t: watch::Tally, faulted: &[String], absent: &[String], refcheck: Option<&Value>, minutes: Option<f64>) -> String {
-    let share = if t.slots > 0 { 100.0 * (t.slots - t.withheld) as f64 / t.slots as f64 } else { 0.0 };
-    let took = minutes.map_or(String::new(), |m| format!(" in {}", duration(m)));
-    let mut line = format!("New: {date} done{took} — {} of readings", percent(share));
-    let who = |a: &[String]| if a.is_empty() { String::new() } else { format!(" ({})", names_max(a, 3)) };
-    if t.engine_faults > 0 {
-        line.push_str(&format!("; {} withheld by engine bugs{}", thousands(t.engine_faults), who(faulted)));
-    }
-    // (engine investigation, 2026-11-25) a provider's stated absence is no engine bug: said apart
-    if t.provider_withheld > 0 {
-        line.push_str(&format!("; {} withheld: provider had no data{}", thousands(t.provider_withheld), who(absent)));
-    }
-    if let Some(flag) = refcheck.and_then(refcheck_flag) {
-        line.push_str(&format!("; {flag}"));
-    }
-    line
-}
-
 /// "a, b, c and 4 more".
 pub fn names_max(names: &[String], max: usize) -> String {
     let shown = names.iter().take(max).cloned().collect::<Vec<_>>().join(", ");
     if names.len() > max { format!("{shown} and {} more", names.len() - max) } else { shown }
-}
-
-/// A reference check worth a line (C-073): one that disagrees or did not complete; None for one
-/// that agrees or is not judged yet (the digest counts those).
-pub fn refcheck_flag(r: &Value) -> Option<String> {
-    match r["outcome"].as_str() {
-        Some("COMPLETED") => r["unexplained"].as_i64().filter(|u| *u > 0).map(|u| format!("its reference check disagrees on {}", thousands(u))),
-        Some(_) => Some("its reference check did not finish".to_owned()),
-        None => None,
-    }
 }
 
 /// "99.1%", "100%", "0.7%".
@@ -789,26 +756,32 @@ pub fn span(first: &str, last: &str) -> String {
     }
 }
 
-/// C-091: the database's progress at `now`, one line: "Database: 212 of 597 days kept (current build) · 99.4% of
-/// readings measured · finish ~Dec 14".
+/// C-091: the database's progress at `now`, one line: "Database: 212 of 597 days kept (current build) · complete
+/// readings 96.1% (census, plan 6.0), 71 of 86 sensors at the 95% gate · finish ~Dec 14".
 /// The days kept are the phase's sessions (VYREON_CORE_PROGRESS_FROM/TO; unset: every session a backfill block
 /// covers) published whole (base and day-local) by the newest running build. The finish is at the build's own
 /// measured rate: its days kept in the last 24 hours (or since its first, if later), said once it has kept
 /// `ETA_MIN_DAYS` days and run `ETA_MIN_HOURS`; before, no date.
-pub async fn database_line(c: &impl GenericClient, profile: &str, phase: Option<&(String, String)>, now: &str) -> Result<String, String> {
+/// C-110 (plan line 5.11): the share is the scorecard's (`coverage::read`, every layer, the census's classes) over the
+/// phase's published sessions (every published session when no phase is set), read under the counting limits; a
+/// failure of that read leaves the part out. It replaces "x% of readings measured" (whole-slot engine faults only) and
+/// C-100's "whole readings withheld a day for stated reasons".
+pub async fn database_line(c: &mut impl GenericClient, profile: &str, phase: Option<&(String, String)>, now: &str) -> Result<String, String> {
     let n = database_counts(c, profile, phase, now).await?;
-    let (total, kept, recent, hours, slots, withheld) = (n.total, n.kept, n.recent, n.hours, n.slots, n.withheld);
+    let (total, kept, recent, hours) = (n.total, n.kept, n.recent, n.hours);
     let mut line = if total > 0 { format!("Database: {} of {} days kept (current build)", thousands(kept), thousands(total)) } else { format!("Database: {} days kept (current build)", thousands(kept)) };
-    // (owner, 2026-11-26: "worth keeping the % of readings number") the share of the kept days' slots with a value,
-    // over the day's two layers as the watch has counted them (`core.revision_tally`)
-    if let (Some(slots), Some(withheld)) = (slots.filter(|n| *n > 0), withheld) {
-        line.push_str(&format!(" · {} of readings measured", percent(100.0 * (slots - withheld) as f64 / slots as f64)));
-    }
-    // C-100: that share counts a reading as withheld only when it carries the engine's fault marker; beside it,
-    // the whole readings withheld for a stated reason, a day (the canary day read "100%" with SAI-EXQ01 and
-    // M0-PRINT-SIZE withheld whole on all 64: 128), over the kept days whose withholdings are counted
-    if let Some(a_day) = stated_a_day(n.stated, n.stated_days) {
-        line.push_str(&format!(" · {} whole readings withheld a day for stated reasons", thousands(a_day)));
+    let range = phase.map(|p| (p.0.as_str(), p.1.as_str()));
+    if let Some(card) = crate::coverage::read_limited(c, profile, range, now, None, "the database line's coverage").await {
+        let (readings, complete) = card.totals();
+        if readings > 0 {
+            line.push_str(&format!(
+                " · complete readings {}% (census, plan 6.0), {} of {} sensors at the {}% gate",
+                crate::coverage::pct(complete, readings),
+                card.at_gate(),
+                card.sensors.len(),
+                crate::coverage::GATE_PCT
+            ));
+        }
     }
     if total > 0 && kept >= total {
         line.push_str(" · done");
@@ -824,29 +797,14 @@ pub async fn database_line(c: &impl GenericClient, profile: &str, phase: Option<
     Ok(line)
 }
 
-/// C-100: the whole readings withheld a day for a stated reason: their sum over the days counted, a day (rounded);
-/// None when no kept day's withholdings are counted yet, or none is withheld.
-pub fn stated_a_day(stated: Option<i64>, days: i64) -> Option<i64> {
-    match (stated, days) {
-        (Some(s), d) if d > 0 && s > 0 => Some(((s as f64) / (d as f64)).round() as i64),
-        _ => None,
-    }
-}
-
 /// What `database_line` says, counted: the phase's sessions, those kept by the newest running build, the kept of
-/// the last 24 hours and the hours they span, the kept days' slots and the slots the watch counted withheld, and
-/// (C-100) the whole readings withheld for a stated reason over the kept days whose withholdings are counted
-/// (`core.withheld_counted`, both layers), and how many days those are.
+/// the last 24 hours and the hours they span.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct DatabaseCounts {
     pub total: i64,
     pub kept: i64,
     pub recent: i64,
     pub hours: Option<f64>,
-    pub slots: Option<i64>,
-    pub withheld: Option<i64>,
-    pub stated: Option<i64>,
-    pub stated_days: i64,
 }
 
 /// The phase's sessions (`s`), the newest running build (`cur`) and the days it has kept whole (`kept`: base and
@@ -874,43 +832,13 @@ pub async fn database_counts(c: &impl GenericClient, profile: &str, phase: Optio
                 "{KEPT}
              SELECT (SELECT count(*) FROM s), (SELECT count(*) FROM kept),
                     (SELECT count(*) FROM kept WHERE published_at > $2::text::timestamptz - interval '24 hours'),
-                    extract(epoch FROM $2::text::timestamptz - GREATEST((SELECT min(published_at) FROM kept), $2::text::timestamptz - interval '24 hours'))::float8 / 3600,
-                    (SELECT sum(t.slots)::bigint FROM kept k JOIN core.revision_tally t ON t.revision_id IN (k.base, k.local)),
-                    (SELECT sum(t.withheld)::bigint FROM kept k JOIN core.revision_tally t ON t.revision_id IN (k.base, k.local))"
+                    extract(epoch FROM $2::text::timestamptz - GREATEST((SELECT min(published_at) FROM kept), $2::text::timestamptz - interval '24 hours'))::float8 / 3600"
             ),
             &[&profile, &now, &from, &to],
         )
         .await
         .map_err(db)?;
-    // C-100: the whole readings withheld for a stated reason. Read apart and only where its tables are (asking
-    // for a table that is not there would fail the line, and inside a transaction everything after it): without
-    // them, or on any failure of the read, the line goes without this part.
-    let there: bool = c
-        .query_one("SELECT to_regclass('core.withheld_tally') IS NOT NULL AND to_regclass('core.withheld_counted') IS NOT NULL", &[])
-        .await
-        .map_err(db)?
-        .get(0);
-    let (stated, stated_days): (Option<i64>, i64) = if there {
-        let engine: Vec<&str> = crate::watch::ENGINE_REASONS.to_vec();
-        let w = c
-            .query_one(
-                &format!(
-                    "{KEPT},
-                  counted AS (SELECT k.base, k.local FROM kept k
-                              WHERE (SELECT count(*) FROM core.withheld_counted x WHERE x.revision_id IN (k.base, k.local)) = 2)
-             SELECT (SELECT COALESCE(sum(w.n), 0)::bigint FROM counted k JOIN core.withheld_tally w ON w.revision_id IN (k.base, k.local)
-                     WHERE w.grain = 'slot' AND w.reason <> ALL ($5::text[])),
-                    (SELECT count(*) FROM counted)"
-                ),
-                &[&profile, &now, &from, &to, &engine],
-            )
-            .await
-            .map_err(db)?;
-        (w.get(0), w.get(1))
-    } else {
-        (None, 0)
-    };
-    Ok(DatabaseCounts { total: r.get(0), kept: r.get(1), recent: r.get(2), hours: r.get(3), slots: r.get(4), withheld: r.get(5), stated, stated_days })
+    Ok(DatabaseCounts { total: r.get(0), kept: r.get(1), recent: r.get(2), hours: r.get(3) })
 }
 
 /// C-091: the finish is said once the build has kept this many days within the rate's window, and
@@ -1139,27 +1067,10 @@ mod tests {
         assert_eq!(thousands(1234567), "1,234,567");
     }
 
-    /// C-073 (owner, 2026-11-24): a day reads as its date, the share of its readings with a value,
-    /// its engine faults flagged, a check that disagrees or did not complete flagged, and its hours;
-    /// provider absences are not in the line. The counts are the real slice's AAPL day; the minutes
-    /// are made up for the test.
+    /// C-073: shares and the reference check in words. (C-110: the day's "x% of readings" line, `day_line`, was no
+    /// longer posted anywhere and is retired with its asserts.)
     #[test]
     fn a_published_day_reads_in_one_line() {
-        let untriaged = json!({"outcome": "COMPLETED", "unexplained": null});
-        // (owner, 2026-11-25) plain words, the assets behind the engine faults named (3, then counted)
-        // the real slice's AAPL day: 6 engine-fault slots and 288 provider absences (its 294 withheld less the 6)
-        let assets: Vec<String> = ["ARKK", "IBIT", "MSTR", "TSLA"].map(String::from).to_vec();
-        let t = watch::Tally { slots: 3904, withheld: 294, provider_withheld: 288, engine_faults: 6 };
-        assert_eq!(
-            day_line("Dec 16", t, &assets, &["ETHA".to_owned(), "IBIT".to_owned()], Some(&untriaged), Some(318.0)),
-            "New: Dec 16 done in 5.3 h — 92.5% of readings; 6 withheld by engine bugs (ARKK, IBIT, MSTR and 1 more); 288 withheld: provider had no data (ETHA, IBIT)"
-        );
-        let clean = watch::Tally { slots: 3904, withheld: 0, provider_withheld: 0, engine_faults: 0 };
-        assert_eq!(day_line("Aug 13", clean, &[], &[], None, Some(52.0)), "New: Aug 13 done in 52 min — 100% of readings");
-        let disagrees = json!({"outcome": "COMPLETED", "unexplained": 254});
-        assert_eq!(day_line("Oct 28", clean, &[], &[], Some(&disagrees), None), "New: Oct 28 done — 100% of readings; its reference check disagrees on 254");
-        let timeout = json!({"outcome": "TIMEOUT"});
-        assert_eq!(day_line("Oct 28", clean, &[], &[], Some(&timeout), None), "New: Oct 28 done — 100% of readings; its reference check did not finish");
         assert_eq!((percent(0.67), percent(100.0), percent(99.14)), ("0.7%".to_string(), "100%".to_string(), "99.1%".to_string()));
         assert_eq!(refcheck_words(&json!({"outcome": "COMPLETED", "checked": 91066, "failed": 0})), "reference check agrees (91,066 comparisons)");
         assert_eq!(
@@ -1343,11 +1254,6 @@ mod tests {
             "Published: 8 days (Mar 1, 2025; Mar 2, 2025; Mar 3, 2025; Mar 4, 2025; Mar 5, 2025; Mar 6, 2025 and 2 more)"
         );
         assert_eq!(published_line(&[d("2026-09-18")], Some((3, 0))).unwrap(), "Published: 1 day (Sep 18, 2026) · 3 kept");
-        // C-100: the whole readings withheld a day for a stated reason (the canary day's 128; the new build's
-        // first day's 129), over the days counted
-        assert_eq!(stated_a_day(Some(128), 1), Some(128));
-        assert_eq!(stated_a_day(Some(257), 2), Some(129));
-        assert_eq!((stated_a_day(Some(0), 3), stated_a_day(Some(40), 0), stated_a_day(None, 2)), (None, None, None));
         assert_eq!(running_words(&[]), "Running now: nothing");
         let o = |k: &str, n: i64| (k.to_owned(), n);
         assert_eq!(running_with(&[], &[o("TAPE", 3), o("ORDERED_PASS", 1)]), "Running now: 3 tape captures, 1 history pass");

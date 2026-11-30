@@ -135,7 +135,9 @@ pub async fn starts(client: &tokio_postgres::Client, store_first: &str) -> Resul
     let e = |e: tokio_postgres::Error| e.to_string();
     let calendar = client.query("SELECT session::text FROM core.session ORDER BY 1", &[]).await.map_err(e)?.iter().map(|r| r.get(0)).collect();
     let listed = client
-        .query("SELECT security_id, min(lower(during))::text FROM core.ticker_span GROUP BY 1", &[])
+        // keyed by the asset key a body's `object_id` names (C-110: the spans are keyed by the provider's security id,
+        // which is not the asset key, so the first version's lookup never matched)
+        .query("SELECT m.asset_key, min(lower(t.during))::text FROM core.member m JOIN core.ticker_span t USING (security_id) GROUP BY 1", &[])
         .await
         .map_err(e)?
         .iter()
