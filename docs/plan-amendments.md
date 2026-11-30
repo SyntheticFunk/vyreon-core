@@ -710,3 +710,13 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   unaltered from core.tape_cache: its sha equals checks 748 and 1768's recomputed digest), the rebinding helpers deleted;
   C-104/C-105's altered-body tests trimmed to their unaltered real bodies; full run 78 passed / 0 failed with the
   ignored database tests. Untested paths listed in evidence/phase1-rebuild/4.12.6/prune-core/untested-paths.tsv.
+- 2026-11-30 evening: ENGINE RELEASE CANDIDATE `eng-rel1` at 976d2632 = eng-prune + eng-s18 + eng-s19 (D-584) + the restored
+  M0 pin test + origin/worker (the owner's docs 118afc6e, da8d436a, d94ccf69: AGENTS.md and PRODUCT_INTENT.md now equal
+  worker's): full workspace 592 passed / 0 failed, suite 177 passed; D-584 re-checked on the merged line (EVC01 publishes
+  QQQ's and TSM's negative 2026-09-18 bin-25 widths; UUP 2026-09-24 IV30 keeps THIN_INPUT); one D-584-caused failure
+  fixed (P07's history oracle expected ZERO_DENOMINATOR for a log of zero); M0 pins unchanged (no hashed file in
+  D-584's diff). Checked by the coordinator: push, clean tree, hashes, totals. Settled: the pinned kernel contracts that
+  state a stale method version (P07 @2 while it runs @3-D-584; P03, PD01, PATH-L03-L07 @2 while @4-D-572) are records
+  that must say what runs: updated in the engine follow-ups (their task pins move). Next: the engine audit (Codex and
+  Gemini, all engine scopes) on 976d2632 now; the engine follow-ups on `eng-s20` from it in parallel, then a scoped audit
+  of the follow-ups.
