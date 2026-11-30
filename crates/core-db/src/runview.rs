@@ -88,6 +88,8 @@ pub async fn count_uncounted(c: &mut impl GenericClient, profile: &str, now: &st
             )
             .await
             .map_err(db)?;
+            // C-117 (plan line 5.13): each tape day's bins present and capture ratio, in the same batch
+            tx.execute(crate::departure::TAPE_BINS_INSERT, &[&batch]).await.map_err(db)?;
             // C-112 (plan line 5.2): the recorded observations beside the withholdings, in the same batch
             tx.execute(
                 &format!(
@@ -381,6 +383,8 @@ pub async fn run_block(c: &mut impl GenericClient, profile: &str, now: &str) -> 
     };
     // C-103: coverage by complete readings, over every published session counted so far, read on its own
     lines.extend(crate::coverage::digest_block(c, profile, now).await);
+    // C-117 (plan line 5.13): the newest tape session's bins present of scheduled and capture ratio
+    lines.extend(crate::departure::bins_block(c, profile).await);
     lines
 }
 

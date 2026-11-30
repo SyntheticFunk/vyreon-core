@@ -12,6 +12,7 @@ pub mod history_census;
 pub mod coverage;
 pub mod daily;
 pub mod deaths;
+pub mod departure;
 pub mod evidence;
 pub mod instance;
 pub mod macro_context;

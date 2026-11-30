@@ -272,6 +272,9 @@ const REFUSED: Part = Part { key: "refused days", what: "check for days the inpu
 const PROVIDER: Part = Part { key: "provider", what: "check the provider's errors", kinds: &["PROVIDER_AUTH", "PROVIDER_ERRORS", "PROVIDER_THROTTLED"] };
 /// C-103: a sensor withheld across assets from one session to the next (`coverage::dark`).
 const DARK: Part = Part { key: "dark sensors", what: "check for a sensor that went dark across assets", kinds: &["SENSOR_WENT_DARK"] };
+/// C-115, C-117 (plan lines 5.9, 5.13): a day's final-slot shares, an asset's tape bins, beyond their own record.
+const SHARES: Part = Part { key: "hollow days", what: "check for days published with a share of their slots beyond its record", kinds: &["SHARE_DEPARTED"] };
+const TAPE_BINS: Part = Part { key: "tape bins", what: "check for tape bins missing beyond each asset's record", kinds: &["TAPE_BINS_DEPARTED"] };
 const STALLS: Part = Part { key: "stalls", what: "check for stalled work", kinds: &["STALLED"] };
 const CLAIMS: Part = Part { key: "claims", what: "check for workers leaving while work waits", kinds: &["CLAIMS_EMPTY"] };
 const DAILY: Part = Part { key: "daily", what: "check the daily runs", kinds: &["DAILY_STOPPED"] };
@@ -295,7 +298,10 @@ const SPEND_LINE: Part = Part { key: "spend line", what: "queue the morning's sp
 const RECOMPUTE: Part = Part { key: "recompute", what: "plan the recompute of days a new build's methods changed", kinds: &[] };
 /// C-103: the read of which sensors went dark (`coverage::refresh_dark`), after the minute's counting.
 const DARK_READ: Part = Part { key: "dark read", what: "read which sensors went dark across assets", kinds: &[] };
-const TICK_PARTS: [&Part; 6] = [&CHECK, &DIGEST, &WEEKLY, &SPEND_LINE, &RECOMPUTE, &DARK_READ];
+/// C-115 and C-116: the judging of the days' shares (which may queue a day again) and the refused days' one retry.
+const SHARES_JUDGE: Part = Part { key: "shares judge", what: "judge the published days' final-slot shares and queue a departing day again", kinds: &[] };
+const REFUSAL_RETRY: Part = Part { key: "refusal retry", what: "queue a held refused day again once", kinds: &[] };
+const TICK_PARTS: [&Part; 8] = [&CHECK, &DIGEST, &WEEKLY, &SPEND_LINE, &RECOMPUTE, &DARK_READ, &SHARES_JUDGE, &REFUSAL_RETRY];
 
 /// (owner, 2026-11-25) a failure's cause in plain words: the engine's reason, not its stop message's
 /// framing ("day D: stop: D not published: <reason>" says "<reason>").
@@ -427,6 +433,8 @@ async fn current(c: &impl GenericClient, s: &Settings, now: &str, open: &[Open],
                 .collect())
         })
         .await?;
+    checked.part(c, &SHARES, async { crate::departure::shares_found(c, &s.profile).await }).await?;
+    checked.part(c, &TAPE_BINS, async { crate::departure::bins_found(c, &s.profile).await }).await?;
     checked
         .part(c, &STALLS, async {
             let mut found = Vec::new();
@@ -1680,6 +1688,8 @@ pub fn consequence(kind: &str) -> (bool, &'static str, Option<&'static str>) {
         "WATCH_FAILING" => (false, "other problems may go unreported meanwhile", None),
         "JOB_THRASHING" => (false, "that work keeps restarting; its day stays unpublished until it finishes", None),
         "NO_PROGRESS" => (false, "that work is stuck; its day stays unpublished until it moves", None),
+        "SHARE_DEPARTED" => (true, "the day is published with those slots withheld and their cause stated; it is computed again once", None),
+        "TAPE_BINS_DEPARTED" => (true, "the readings of those assets' missing bins are absent that day, with their cause", None),
         "DAY_REFUSED" => (true, "that day stays unpublished (readers see it missing, with its cause); nothing more is tried on it", None),
         "STOP_RULE" => (true, "the owner's rule stops phase 1 for a fix and a restart, once the coordinator confirms it is the engine", None),
         "SPEND" => (false, "the spend nears or passes the owner's ceiling", Some("decide whether to go on: raise the ceiling, or stop the workers")),
@@ -1859,17 +1869,21 @@ const COUNTED: &str = "SELECT d.revision_id, count(m.measurement_id)::int AS slo
 /// Audit 2026-11-26 (C-094): never NULL (a healthy body with no terminal reason gave NULL, which `bool_and` ignores:
 /// one faulted asset read as every asset's); and a direct owner's body states its reason on `failure_reason` and each
 /// of its `coordinates` (M0-PRINT-SIZE: no terminal reason, no roles), read as well.
-pub const FAULT: &str = "COALESCE(m.body->'measurement'->'value'->>'terminal_reason' IN ('ENGINE_FAULT', 'PARENT_ENGINE_FAULT', 'TAPE_LISTING_RESTATED')
-     OR m.body->'measurement'->'value'->>'failure_reason' IN ('ENGINE_FAULT', 'PARENT_ENGINE_FAULT', 'TAPE_LISTING_RESTATED')
+/// C-114 (engine D-577, plan line 4.0.5): a FAILED control (CONTROL_FAILED) is the engine's too, and a company body states
+/// it at its top-level `terminal_reason` (no `measurement.value`), read as well.
+pub const FAULT: &str = "COALESCE(m.body->'measurement'->'value'->>'terminal_reason' IN ('ENGINE_FAULT', 'PARENT_ENGINE_FAULT', 'TAPE_LISTING_RESTATED', 'CONTROL_FAILED')
+     OR m.body->'measurement'->'value'->>'failure_reason' IN ('ENGINE_FAULT', 'PARENT_ENGINE_FAULT', 'TAPE_LISTING_RESTATED', 'CONTROL_FAILED')
+     OR (m.body->'measurement' IS NULL AND m.body->>'terminal_reason' IN ('ENGINE_FAULT', 'PARENT_ENGINE_FAULT', 'TAPE_LISTING_RESTATED', 'CONTROL_FAILED'))
      OR EXISTS (SELECT FROM jsonb_array_elements(CASE WHEN jsonb_typeof(m.body->'measurement'->'value'->'roles') = 'array'
                                                      THEN m.body->'measurement'->'value'->'roles' ELSE '[]'::jsonb END
                                                  || CASE WHEN jsonb_typeof(m.body->'measurement'->'value'->'coordinates') = 'array'
                                                      THEN m.body->'measurement'->'value'->'coordinates' ELSE '[]'::jsonb END) r
-                WHERE r->>'reason' IN ('ENGINE_FAULT', 'PARENT_ENGINE_FAULT', 'TAPE_LISTING_RESTATED')), false)";
+                WHERE r->>'reason' IN ('ENGINE_FAULT', 'PARENT_ENGINE_FAULT', 'TAPE_LISTING_RESTATED', 'CONTROL_FAILED')), false)";
 
 /// The stated withholding reasons whose cause class is the engine (`FAULT` lists them): an engine fault,
-/// a parent's, and (engine D-468) a tape session not derivable again under a moved provider listing record.
-pub const ENGINE_REASONS: [&str; 3] = ["ENGINE_FAULT", "PARENT_ENGINE_FAULT", "TAPE_LISTING_RESTATED"];
+/// a parent's, (engine D-468) a tape session not derivable again under a moved provider listing record, and (C-114,
+/// engine D-577 4.0.5) a FAILED control of ours, which the census classes ENGINE FAULT (6.0 (a)), never ABSENT.
+pub const ENGINE_REASONS: [&str; 4] = ["ENGINE_FAULT", "PARENT_ENGINE_FAULT", "TAPE_LISTING_RESTATED", "CONTROL_FAILED"];
 
 /// C-071: the revisions one statement counts. A statement counts its revisions' bodies whole, so
 /// its time grows with them; this bounds it (a day's history revision holds every slot of the 64).
@@ -2696,6 +2710,10 @@ pub async fn tick_within(client: &mut Client, s: &Settings, now: &str, budget: D
                 // C-079: a new build's methods compared with the published days', once; C-091: not while the
                 // backfill is stopped by the owner (a decision would queue blocks)
                 let stopped = crate::backfill::stopped(&*client).await.unwrap_or(false);
+                if Instant::now() < until {
+                    outcomes.push((&SHARES_JUDGE, crate::departure::judge_shares(client, &s.profile, stopped).await.map(|_| ())));
+                    outcomes.push((&REFUSAL_RETRY, crate::departure::retry_refused(client, &s.profile, now, stopped).await.map(|_| ())));
+                }
                 if let Some(r) = s.recompute.as_ref().filter(|_| !stopped) {
                     outcomes.push((&RECOMPUTE, crate::recompute::auto(client, &s.profile, r, s.spend.as_ref(), now).await.map(|_| ())));
                 }
