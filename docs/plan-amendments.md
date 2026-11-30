@@ -727,3 +727,11 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   Proven read-only on the first build's real publication order (93 built days; stride 50 picks 2025-12-05). Release
   note: build 760a8760 is still admitted; withdraw it before setting the sample plan, or its 50th day is checked once
   more. Checked: merge, hashes.
+- 2026-11-30 evening: CORE AUDIT (release 1, core 0d44721; Codex and Gemini, read-only) TRIAGED by an independent reader
+  (`~/claude-artifacts/audits/2026-11-30-release/core/triage/`): of 49 findings and sub-items, 36 REAL (none a wrong
+  number in a published measurement; several change coverage verdicts: pre-listing option days counted complete through
+  role-grain BEFORE_DATA_BEGINS, DLM-IV-RV/IV-TERM missing from the option list, a sensor with no readings reported "at
+  the gate"; canary report mislabels; departure retries judged once; nightly checks lost while the backfill is stopped;
+  verification tools stale against D-572/D-578), 5 not real, 4 by decision (-0: the engine's D-580 owns it; C-099's
+  budget mechanism, its "30 in an instant" sentence false), 4 uncertain. All real ones being fixed on `core-s18`
+  (C-123). Owner's earlier ruling applied: constructed operational test records deleted.
