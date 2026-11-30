@@ -1315,6 +1315,13 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   integration of eng-s9..s12 on 88dd55e6 (laptop), then U1 and U16 on `eng-s14` from it; 5.4 the queued reference check
   (core-s16, droplet); fix units U2-U15, U17, U18 (`eng-s13`, droplet). 4.10.4/4.10.5/4.10.8 wait for eng-int1 (4.10.4
   touches the volatility owners eng-s11 rewrote).
+- 2026-11-30 small hours: 5.4 BUILT on `core-s16` (4b1b1d2..d1ec052, C-119, migration 0079): the standalone reference check
+  RECOMPUTES the day (PROVEN: `vyreon-worker run refcheck`, publishing off; 4 to 7 node-hours a day on the cluster's two
+  completed leases); a sample plan (60 days across months with a recorded seed, every day DLM-UNUSUALNESS flags, every
+  nightly day, every canary day); the in-block check off in the manifests (not applied). Checked: push, 300 passed / 1
+  failed (the suite variable), hashes, the 60-day draw. Untested: the nightly-day branch, `canary --run`'s sampling.
+  For the evaluation (6.1 draft item 4): the in-block check is the cheaper way to check every canary day (about 1.2
+  node-hours a day against 4 to 7). Core section 5 is built except 5.1 and 5.12's remainder (the release) and 5.14.
 
 ## The first build and the decisions of 2026-11-26 to 11-28 (the record the plan rests on; where it and the plan differ, the plan governs)
 
