@@ -617,3 +617,16 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   canary's dumps; any the canary does not run is deleted at the post-canary prune (a test no environment runs tests
   nothing). The tests reading the build host's large data (the 238 MB replay slice, the 219 MB 2025-12-10 exports) stay:
   they run on the build host (VYREON_FIXTURES, VYREON_H5_EXPORTS).
+- 2026-11-30 07:15 MT PACKED UP (owner mobilizing). Stopped work, both trees clean, nothing running on the droplet:
+  `eng-s19` (4.12.9 pre-canary fixes, from eng-int2) last pushed 26cd8225; its agent was interrupted before reporting,
+  so which fix items are done is NOT established: the next session reads eng-s19's log and D-584 first, second-passes
+  it, and finishes the EVC01 negative-width blocker if it is not complete. `eng-rel1` = eng-prune 6af3390f + eng-s18,
+  merge commit 03022481 pushed: build of tests exits 0, suite 177 passed / 0 failed, the full workspace run was killed
+  after 53 targets (136 passed, 0 failed): rerun it first (VYREON_FIXTURES=/home/diggz/wt/eng-s1/workspace/fixtures),
+  then write CONFLICTS.md and SHA256SUMS under evidence/phase1-rebuild/6.2/release-1/ (merge-log.txt has a duplicate
+  block: regenerate). OPEN QUESTION found at the merge: the 4.12.6 prune deleted the M0 method-pin test
+  (`each_m0_label_pins_its_method_code`, D-295's guard that a method's code cannot change without its label), as a byte
+  pin; the test rules allow digests only for "determinism checks that need them", and this one protects label honesty
+  (a changed method under an unchanged label). Coordinator's recommendation for the next alignment: restore it with
+  origin "real failure: labels drifted from their code before D-295", because it is the only thing that forces a label
+  bump; D-583 still cites it. Disk: /home/diggz/wt/target-eng-s1 is 220 GB (delete when eng-rel1 is released).
