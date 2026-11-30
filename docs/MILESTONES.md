@@ -1132,6 +1132,14 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   4.2.8 is redone on it. Owed to core's list: check whether core would schedule recaptures of every historical tape
   under the new reader version (HYPOTHESIS from the implementer). Older constructed tests found (the D-460
   `upath-scenarios/cases.json` and others) go to the test census (4.12.6).
+- 2026-11-29 evening: 4.1.1-4.1.4, 4.3.1-4.3.4, 4.3.6, 4.10.1, 4.10.2, 4.10.6 (engine side), 4.10.7 BUILT on `eng-s10`
+  (D-575); 4.10.3 partly; not built: 4.3.5, 4.10.4, 4.10.5, 4.10.8-4.10.11, and 4.10.1's record is not yet wired into
+  the overlay or walks. Remote workspace run: 22 failures, all environment (9 also fail on the base commit on the
+  droplet; 13 a hard-coded fixture path), none from the change. Real-data finding: UNG 2024-06-10's eleven "lost
+  merges" were caused by the 0.5% agreement test itself. Sent back for the rest with the second-pass list. The
+  Intrinio MCP (owner: "query mcp and investigate. Intrinio is a licensed provider"): Tick History, the replay's source,
+  is "Consolidated Tape (CTA/UTP)" with "NBBO quotes" and "Condition Codes"; interval bars give a Cboe-only closing
+  bid/ask (SPY 2026-11-12 close 757.16/757.19), a sanity reference, not the NBBO; passed to the NBBO work.
 
 ## The first build and the decisions of 2026-11-26 to 11-28 (the record the plan rests on; where it and the plan differ, the plan governs)
 
