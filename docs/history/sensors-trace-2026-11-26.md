@@ -1,4 +1,8 @@
-# Sensors: the map
+# Sensors: the map (record, 2026-11-26)
+
+*Superseded as the sensor document on 2026-11-30 by `docs/SENSORS.md` (the definitions of record as built on engine
+`eng-int2`, plan line 4.12.2). Kept as a record of engine fd319730: most withholding rules listed below are retired;
+`docs/SENSORS.md` names the decision that retired each. Tag before the move: `sensors-2026-11-30`.*
 
 What each measurement reads, depends on and can withhold, for reading the phase-1 run (owner, 2026-11-26: "a
 memory/guide while we follow the plan"). A map, not a rulebook: the engine's code and `docs/DECISIONS.md` are the

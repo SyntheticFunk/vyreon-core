@@ -225,7 +225,7 @@ Seen before the canary, on the 11-25 nightly (job 30062, build 714e47a3; logs co
   nightly and what is not is a question for the population (`vyreon-core faults`). SCIENCE / OPS.
 - A core test failed once under load and passed alone (`watch.rs::a_problem_opens_while_the_digest_counts`, a
   timing assertion). TESTS.
-- **From the sensor trace** (`docs/SENSORS.md` section 4; the agent's reading unless marked verified). SCIENCE:
+- **From the sensor trace** (`docs/history/sensors-trace-2026-11-26.md` section 4; the agent's reading unless marked verified). SCIENCE:
   - PCR-UQTR-I01 is withheld on every asset for every session from 2026-11-06 by a date constant (D-411 gate 3,
     provider fault P-04: the replay book's width is not verified). Verified in code
     (`h3-replay/src/official.rs:60`). 100% withheld on phase 1's last sessions and on every nightly until a
@@ -279,7 +279,7 @@ Seen before the canary, on the 11-25 nightly (job 30062, build 714e47a3; logs co
   and its dependants (40.9%) cost the full day. The overhead is the whole input download (5,796 s, options and
   quotes included for a tape sensor), intent A's history nodes (2,744 s) and one job per day. Proposed (not decided)
   as an early engineering item of the fix pass: fetch only the inputs a sensor reads (core caches the reduced tapes),
-  skip the stages it does not depend on (`docs/SENSORS.md` section 3), run scoped days in blocks. OPS, HIGH.
+  skip the stages it does not depend on (`docs/history/sensors-trace-2026-11-26.md` section 3), run scoped days in blocks. OPS, HIGH.
 - **Audit of the evening batch, core** (Codex and Gemini, 2026-11-26; triage
   `~/claude-artifacts/audits/2026-11-26-evening/triage/core-evening.triage.md`): 17 findings, 14 real, 2 by
   decision, 1 uncertain; NO BLOCKER. C-097 and engine D-567 were not in the audited diff. Catalogued, OPS:
