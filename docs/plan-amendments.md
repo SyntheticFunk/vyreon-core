@@ -841,3 +841,17 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   coordinator: push, clean tree, hashes. Settled (the coordinator's earlier ruling: a label names the method):
   M0-ANALYTICS bumped to @1.3.0 because D-589 changes how M0 itself prices its endpoints (not only an input), pin test
   passing; the crates it touches re-run.
+- 2026-12-01 02:00 MT: THE STOP POINT EVALUATION (owner). (1) Gamma-flip cover wording: "agreed" with the coordinator's
+  recommendation: the flip's cover is a share of the open interest of the contracts WITH Greeks (the code since D-579);
+  the no-Greeks share stays stated once, by D-228's `solved_open_interest_share`. Built as engine D-590 on `eng-rel3`
+  (7587ce8d: definition text and comments; rides DLM-GREEK-EXPOSURE@2.3.0, already this release's; no value moves).
+  (2) "i believe we can proceed with the canary": the canary is approved, at the draft's cost (about $23, 135
+  node-hours; spend at 02:35 MT $286 of the $1,000 ceiling). Settled by the coordinator under that approval, by the
+  plan's own text: (a) no prior sessions: plan line 6.4 already reads the history layer at 8.4 (a 252-session statistic
+  cannot be measured from scattered days), so the history readings of the canary days are reported apart and no day's
+  prior session is run; (b) the nightly moves to the new build with the release: `release.sh` hands every kind over and
+  sets VYREON_CORE_DAILY_BUILD to the new build (no split is built), and the nightly is one day on one node a day, which
+  is the canary's own scale ("no change reaches many nodes untested" is kept); the first build's nightly days are not
+  better than the new build's (760a8760 is the build being replaced); (c) the old build 760a8760 is handed over, not
+  withdrawn: its published days stay readable as the comparison; withdrawn before the sample plan (C-122); (d) the
+  in-block reference check stays ON for the canary (draft item 4), the refcheck plan `all`.
