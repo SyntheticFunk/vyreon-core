@@ -154,9 +154,18 @@ def close_enough(ours: float, theirs: float | None) -> bool:
     return theirs is not None and abs(ours - theirs) <= TOL * max(1.0, abs(theirs))
 
 
+_XNYS = None
+
+
 def close_of(d: str) -> datetime:
-    y, m, dd = map(int, d.split("-"))
-    return datetime(y, m, dd, 16, 0, tzinfo=NY).astimezone(timezone.utc)
+    """T's close by the XNYS calendar (`exchange_calendars`, as flags.py reads it): 13:00 New York on an early close
+    (2025-12-24 among them), as the engine's clock reads its calendar's close. Core C-123 (release audit 2026-11-30,
+    core 8): 16:00 on every day admitted filings of the next three hours on an early close."""
+    global _XNYS
+    if _XNYS is None:
+        import exchange_calendars as xc
+        _XNYS = xc.get_calendar("XNYS")
+    return _XNYS.session_close(d).to_pydatetime().astimezone(timezone.utc)
 
 
 def is_currency(u: str) -> bool:
@@ -810,13 +819,27 @@ def events_one(d: str, obj: str, body: dict, filings: list[dict]) -> list[dict]:
     ours = {k: pc[k]["value"] for k in keys}
     cands = [f for f in filings if f["form"] == ours["report_type"] and f["report_date"] == ours["period_end"]]
     acc = _instant(ours["accepted_at"]).replace(microsecond=0)
-    exact = [f for f in cands if f["filing_date"] == ours["filing_date"] and f["accepted"].replace(microsecond=0) == acc]
+    # engine D-578 U14 (core C-123, release audit 2026-11-30, core 4): a date-only acceptance publishes as the earliest
+    # instant its date allows, qualified LOWER_BOUND, its latest (exclusive) beside it as an observation: EDGAR's
+    # acceptance matches when it lies in [lower, upper), never only at the lower second
+    hi = None
+    if "LOWER_BOUND" in (pc["accepted_at"].get("qualifiers") or []):
+        ub = cs.get("sec_filing.accepted_at.upper_bound_exclusive")
+        if ub is None or not ub.get("value"):
+            row("periodic_report", "NOT_COMPARABLE", ours=ours, reason="a LOWER_BOUND acceptance without its upper_bound_exclusive")
+            return out
+        hi = _instant(ub["value"])
+        ours["accepted_at_upper_bound_exclusive"] = ub["value"]
+    inside = (lambda a: acc <= a.replace(microsecond=0) and a < hi) if hi is not None else (lambda a: a.replace(microsecond=0) == acc)
+    exact = [f for f in cands if f["filing_date"] == ours["filing_date"] and inside(f["accepted"])]
     if exact:
         row("periodic_report", "MATCH", ours=ours, accn=exact[0]["accn"])
     else:
         ed = [{"accn": f["accn"], "filing_date": f["filing_date"], "accepted": _iso(f["accepted"])} for f in cands]
         if not cands:
             why = "no EDGAR filing of that form and period"
+        elif hi is not None:
+            why = "filing date differs from EDGAR's, or EDGAR's acceptance is outside the stated [lower, upper) interval"
         elif ours["accepted_at"].endswith("T00:00:00Z"):
             why = "accepted_at is midnight UTC (a date stated as an instant); EDGAR's acceptance differs"
         else:
