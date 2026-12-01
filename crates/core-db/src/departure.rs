@@ -239,6 +239,14 @@ pub async fn bins_found(c: &impl GenericClient, profile: &str) -> Result<Vec<Fou
 
 /// C-115: judges the unjudged published base revisions of `profile` that carry `report.final_slots`, the oldest first,
 /// and queues a departing day again once. Returns how many were judged. A part of the watch's tick (it may schedule).
+///
+/// C-123 (release audit 2026-11-30, core R4, core.agy 4.1, 4.2, 4.4): a revision is judged only once no unfinished
+/// (QUEUED or LEASED) day block or republish spans its day: the backfill's multi-day block that published it is still
+/// LEASED while it computes its later days, and a retry would then be refused, so the day was judged once with no retry.
+/// A retry is not tried over a FAILED day block or a republish of the day either (`work::schedule` refuses both: the
+/// refusal stopped the tick's part every minute), and a refusal that still comes is said, not raised. The retry is read
+/// back whatever its state (a worker may claim it at once) and keeps the departing job's priority (a nightly day's retry
+/// is the nightly's: daily workers take it, and its reference check stays expected).
 pub async fn judge_shares(client: &mut Client, profile: &str, stopped: bool) -> Result<u64, String> {
     let rows = client
         .query(
@@ -248,6 +256,8 @@ pub async fn judge_shares(client: &mut Client, profile: &str, stopped: bool) -> 
              WHERE d.profile_id = $1 AND d.state = 'PUBLISHED' AND d.base_revision IS NULL
                AND d.report->'final_slots'->>'schema' = 'VYREON-FINAL-SLOTS@1'
                AND NOT EXISTS (SELECT FROM core.share_judged j WHERE j.revision_id = d.revision_id)
+               AND NOT EXISTS (SELECT FROM core.job b WHERE b.kind IN ('DAY_BLOCK', 'REPUBLISH') AND b.profile_id = $1 AND b.state IN ('QUEUED', 'LEASED')
+                                 AND d.represented_date BETWEEN b.first_session AND b.last_session)
              ORDER BY d.represented_date, d.revision_id LIMIT $2",
             &[&profile, &JUDGE_BATCH],
         )
@@ -277,7 +287,8 @@ pub async fn judge_shares(client: &mut Client, profile: &str, stopped: bool) -> 
             let free: bool = client
                 .query_one(
                     "SELECT NOT EXISTS (SELECT FROM core.share_judged j WHERE j.profile_id = $1 AND j.represented_date = $2::text::date AND j.retry_job IS NOT NULL)
-                        AND NOT EXISTS (SELECT FROM core.job j WHERE j.kind = 'DAY_BLOCK' AND j.profile_id = $1 AND j.state IN ('QUEUED', 'LEASED')
+                        AND NOT EXISTS (SELECT FROM core.job j WHERE j.kind IN ('DAY_BLOCK', 'REPUBLISH') AND j.profile_id = $1
+                                          AND j.state IN ('QUEUED', 'LEASED', 'FAILED')
                                           AND $2::text::date BETWEEN j.first_session AND j.last_session)
                         AND core.build_runs($3)",
                     &[&profile, &day, &build],
@@ -286,15 +297,29 @@ pub async fn judge_shares(client: &mut Client, profile: &str, stopped: bool) -> 
                 .map_err(db)?
                 .get(0);
             if free {
-                crate::work::schedule(client, crate::work::Kind::DayBlock, profile, &build, &day, &day, 1).await?;
-                retry = client
-                    .query_opt(
-                        "SELECT max(job_id) FROM core.job WHERE kind = 'DAY_BLOCK' AND profile_id = $1 AND engine_build = $2 AND first_session = $3::text::date AND state = 'QUEUED'",
-                        &[&profile, &build, &day],
-                    )
-                    .await
-                    .map_err(db)?
-                    .and_then(|r| r.get(0));
+                match crate::work::schedule(client, crate::work::Kind::DayBlock, profile, &build, &day, &day, 1).await {
+                    Ok(_) => {
+                        retry = client
+                            .query_one(
+                                "SELECT max(job_id) FROM core.job WHERE kind = 'DAY_BLOCK' AND profile_id = $1 AND engine_build = $2
+                                   AND first_session = $3::text::date AND last_session = $3::text::date",
+                                &[&profile, &build, &day],
+                            )
+                            .await
+                            .map_err(db)?
+                            .get(0);
+                        client
+                            .execute(
+                                "UPDATE core.job SET priority = (SELECT COALESCE(max(j.priority), 0) FROM core.lease_revision lr JOIN core.lease l USING (lease_id)
+                                                                 JOIN core.job j ON j.job_id = l.job_id WHERE lr.revision_id = $2)
+                                 WHERE job_id = $1",
+                                &[&retry, &revision],
+                            )
+                            .await
+                            .map_err(db)?;
+                    }
+                    Err(e) => crate::notice::log(&*client, &format!("Day {day} departed from its record; its retry was refused: {e}.")).await?,
+                }
             }
         }
         client
