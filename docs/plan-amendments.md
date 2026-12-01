@@ -772,3 +772,7 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   print-check binding): handed to a fresh agent now. Checked: push, 595 passed / 0 failed, fixture hashes. Owed: core's
   SENSORS.md still describes the borrowing (VS-IVS01); `the_m0_lockstep_leaves_a_bounded_worker_room` fails under
   --release on the laptop (debug passes): check on eng-rel1.
+- 2026-11-30 night: the engine audit ran all nine scopes with Codex; Gemini ran tape, overlay and surface, then hit its
+  quota (429, "Individual quota reached", resets ~00:30 MT): m0, optsensors, daily, company, field and orchestration are
+  Codex alone (AGENTS.md: "Codex alone when Gemini's quota is out, recorded"). Triage of the remaining seven reports
+  started. Gemini's six missing scopes may be run after its reset if the fix pass is still open.
