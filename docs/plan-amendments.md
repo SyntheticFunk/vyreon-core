@@ -800,3 +800,13 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   option source requotes). Settled by the coordinator: the three capture.rs items (MULTI_TAPE, a stated zero volume,
   agy 14.1) are not an owner cost: D-574's reader identity @16 is unpublished, so the full build recaptures every tape
   cache anyway; queued in round 2 after the M0-IV-PROFILE blocker.
+- 2026-11-30 night: 4.5.1 BUILT on `eng-s22` (from eng-s20, D-587): the pooled option-feed check written once a day as a bound
+  source (`option_feed`, the same bytes for every asset) and published as OBSERVATION roles: SAI-ACT01 and INTRADAY
+  `feed_check.c30.*`, INT-ACT-TV15 `feed_check.c15.*` and `c5.*` (TV15 now exports observations), SAI-EXQ01
+  `print_check.*` (print volume, EOD volume, their ratio), M0-PRINT-SIZE copying its parent's three; labels bumped once
+  per owner (M0-PRINT-SIZE@1.4.0, pin renewed). Two departures from D-585's map, both by the lens and accepted: EXQ01
+  takes its EOD counts from the feed view instead of binding T's chain (a binding would withhold measured prints when
+  the chain is absent); TV15 reads the view through its parent. Untested on a real day (no frozen day holds the pooled
+  check's inputs; the canary's V3). Settled: a NONE body states its own reason on the feed roles (witness note D1); the
+  draft checker follows D1. Checked: push. Next on the laptop: `eng-rel2` = eng-rel1 + eng-s22 (contains eng-s20);
+  eng-s21 joins after its round 2.
