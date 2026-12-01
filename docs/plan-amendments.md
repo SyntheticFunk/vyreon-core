@@ -887,3 +887,11 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   nightly of 2026-11-30 (job 30153) runs on the same build and will fail the same way; the fix release's hand-over takes
   it. Evidence: `6.3/canary-30112-pod.log`; core job evidence 125. Fix: engine branch eng-s23 into eng-rel3, released
   through the gate as a blocker fix, then the canary re-run.
+
+- 2026-12-01 12:30 MT: D-591 RELEASED AS A BLOCKER FIX (coordinator, under the standing pre-authorization). eng-s23 tested on
+  the droplet (h3-act01, h3-asset, h3-macro, vyreon-cli: 241 passed, 2 failed on 9dffcedc). One failure confirmed the D-591
+  release audit's finding (Codex): the three M0 method pins (M0-ANALYTICS, M0-GAMMA, M0-GAMMA-CHANGE) stale since 7587ce8d,
+  whose D-590 doc-comment edit was never run against h3-asset; renewed with labels kept (33eb278a, D-591 (4); D-590 moves no
+  value). The other, the lockstep's uncapped negative control, is scheduling-dependent (its capped case passed): fix list,
+  not a blocker. eng-rel3 fast-forwarded to 33eb278a; release 33eb278a+f3d75c96c2a2 with evidence
+  `6.3/passed-33eb278a.json`. The canary requeues on it against 760a8760 once it is live.
