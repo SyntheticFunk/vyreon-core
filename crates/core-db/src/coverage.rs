@@ -654,7 +654,7 @@ pub fn classify(p: &Projection) -> Scorecard {
     // the worst first: the largest share of its objects under the gate, then the lowest share of complete readings
     // (both compared exactly, as cross products), then by name and layer. C-123: a sensor not judged (no reading in the
     // count: 0 of 0) goes after every judged one; compared as a cross product it equalled every share, which is no
-    // total order (the canary's report on the first build's ten days panicked in the sort)
+    // total order (with the whole-reading rule the canary's report on the first build's ten days panicked in the sort)
     card.sensors.sort_by(|a, b| {
         (a.objects == 0)
             .cmp(&(b.objects == 0))
