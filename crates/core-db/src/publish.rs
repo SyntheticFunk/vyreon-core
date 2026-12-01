@@ -607,15 +607,20 @@ async fn same_as_published(tx: &Transaction<'_>, revision: i64, header: &Header,
     }
     let head: (bool, bool) = tx
         .query_one(
-            "SELECT snapshot_cutoff = $2::text::timestamptz, day_local = $3 AND ($4::bigint IS NULL OR base_revision = $4) FROM vyreon.day_revision WHERE revision_id = $1",
-            &[&revision, &header.snapshot_cutoff, &header.day_local, &header.base_revision],
+            // C-123 (release audit 2026-11-30, core R2): the members it states listed too (as sets), as `published_before`
+            // reads them; a resend declaring other members was acknowledged
+            "SELECT snapshot_cutoff = $2::text::timestamptz,
+                    day_local = $3 AND ($4::bigint IS NULL OR base_revision = $4)
+                    AND (SELECT array_agg(x ORDER BY x) FROM unnest(listed_members) x) IS NOT DISTINCT FROM (SELECT array_agg(x ORDER BY x) FROM unnest($5::text[]) x)
+             FROM vyreon.day_revision WHERE revision_id = $1",
+            &[&revision, &header.snapshot_cutoff, &header.day_local, &header.base_revision, &header.listed_members],
         )
         .await
         .map(|r| (r.get(0), r.get(1)))
         .map_err(db)?;
     if head != (true, true) {
         return refuse(format!(
-            "the bundle sent again for {} is not published revision {revision}: its snapshot cutoff, layer or base differs",
+            "the bundle sent again for {} is not published revision {revision}: its snapshot cutoff, layer, base or listed members differ",
             header.represented_date
         ));
     }
