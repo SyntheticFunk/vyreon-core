@@ -168,7 +168,7 @@ const SESSION_ENTRY: &str = "jsonb_build_object(
                ORDER BY d.base_revision NULLS FIRST, d.revision_id)
         FROM vyreon.day_revision d WHERE d.represented_date = s.session AND d.state = 'PUBLISHED'), '[]'::jsonb))
     || CASE WHEN EXISTS (SELECT FROM vyreon.day_revision d WHERE d.represented_date = s.session AND d.state = 'PUBLISHED')
-            THEN COALESCE(jsonb_build_object('incomplete', core.session_incomplete(s.session)), '{}'::jsonb)
+            THEN COALESCE((SELECT jsonb_build_object('incomplete', i) FROM core.session_incomplete(s.session) i WHERE i IS NOT NULL), '{}'::jsonb)
             ELSE jsonb_build_object('cause', core.session_cause(s.session, NULL)) END";
 
 #[derive(Deserialize)]
