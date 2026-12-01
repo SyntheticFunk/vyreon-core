@@ -4836,7 +4836,7 @@ nothing deployed or applied). The audit: Codex `audits/2026-11-30-release/core/c
   places only readings with a stated piece.
 - (Codex 5) A sensor with no reading in the count is not judged (`Scorecard::judged`, "N not judged"); it was counted at the
   gate (the print sensors on any canary day before 2026-10-23). Found on the way: the sensors' sort compared 0 of 0 equal to
-  every share, no total order (the canary's report on the first build's ten days panicked); a sensor not judged sorts last.
+  every share, no total order (with the whole-reading rule the canary's report on the first build's ten days panicked in it); a sensor not judged sorts last.
 - (agy 3.1, 3.2) DLM-IV-RV and DLM-IV-TERM in `OPTION_SENSORS` (they read VS-IVS01; IBIT's pre-option DEPENDENCY_WITHHELD
   was ABSENT); `history_census::OPTION_OWNERS` holds every option history owner (DLM-IV30, DLM-OI-CHANGE, DLM-IV-RV, -TERM).
 - (Codex 10, agy 3.3; S32 decided 2026-11-29, built here) FIELD-MHDEP01, -FDSYNC01, -FDRMT01, -FDDIM01 in `TAPE_SENSORS`.
