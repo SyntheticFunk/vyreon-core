@@ -1043,6 +1043,8 @@ Next:
    forward-looking research and the no-signal line as PRODUCT_INTENT.md states them.
 
 ## Decisions waiting on the owner
+- (Waiting on Intrinio, not the owner) their answer to the owner's 2026-12-01 reply on replay limits (budget and window,
+  concurrency, transfer, link expiry, API-limit counting): sets the replay-file budget's numbers (12/h until then).
 - **Rulings census** (`~/claude-artifacts/rulings-census-2026-11-26.md`; 71 rulings: retire 24, engineering 24,
   intent 9, standard 8, keep 6, unsure 7).
   - The owner's five decisions are applied (8d0b685).

@@ -910,3 +910,9 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   a per-file budget, 12 replay files a trailing hour, the worker asking core before each file (the request budget's shape;
   engine and core, in the fix pass). No stored raw extracts (stands). Also decided: a second canary on the fix-pass release
   before the build ("another canary before the build is necessary").
+
+- 2026-12-01 17:45 MT: THE OWNER REPLIED TO INTRINIO (text and their email in
+  `~/claude-artifacts/correspondence/2026-12-01-intrinio-replay-downloads.md`). It asks them for their limits: bulk request
+  budgets and windows, concurrent downloads and ranged requests, transfer allowances, link expiry, and whether bulk
+  downloads count against the API limit. Their answer sets the replay-file budget's numbers (12 files an hour until then)
+  and, if links get short, the relist count (8 per file today, `h3-replay/src/fetch.rs`).
