@@ -5,9 +5,14 @@ standard it follows, its inputs, its qualifiers and observation roles (D-570), i
 policy's terms (D-580; plan 4.12.8), what is NOT APPLICABLE by which outside fact (plan 6.0 (d)), and its state. A state
 file: it says what the code does now; git holds its history.
 
-**Code of record.** The engine's integration line `eng-int2` (0fbd7120: eng-s9..s17 merged, D-569..D-582), read in its
-code on 2026-11-30, plus `eng-s18` (3f5764c2, D-583: speed only, values identical, labels kept; its labels are not read
-here because it branched before eng-s13 and eng-s16). Neither is released. **Every entry is BUILT, NOT VERIFIED ON A REAL
+**Code of record.** The engine's release line `eng-rel2` (ce8bef3a, read 2026-11-30): `eng-int2` (0fbd7120: eng-s9..s17
+merged, D-569..D-582) with `eng-s18` (D-583: speed only, values identical, labels kept), `eng-s19` (D-584), `eng-s20`
+(D-585) and `eng-s22` (D-587) merged. The entries were written from eng-int2's code and brought to eng-rel2 for what
+D-584, D-585 and D-587 changed and for the 2026-11-30 sweep's list of places this file lagged
+(`~/claude-artifacts/checks/decided-not-built-2026-11-30-sensors.md`). A `file.rs:line` citation is eng-int2's unless
+marked `(rel2)`: on eng-rel2 many have drifted (the 4.12.6 test prune removed in-file test modules), and a State line
+that says "BUILT on eng-int2" holds on eng-rel2 unless it names D-584, D-585 or D-587. Not described yet: `eng-s21`
+(D-586, the release audit's fixes, in progress). Not released to production. **Every entry is BUILT, NOT VERIFIED ON A REAL
 DAY** until the canary (plan 5.7, 6.1) runs on the release line; an entry whose definition the rebuild did not change
 says so and names the first build's label, under which it published on the first build's days.
 
@@ -40,8 +45,14 @@ column. Core's list: DLM-UNUSUAL-CONTRACTS' shares (NO_FLAGGED_CONTRACTS); SAI-A
 qualifying trades (ZERO_DENOMINATOR); CDD-EVENTS01's event anchors (NOT_APPLICABLE when no event fell in the window); and,
 keyed by the role (`CONDITIONAL_ROLE_SUFFIXES`, counted at the grain `conditional`, C-121), the `.continuation_ratio`
 roles of VS-P01, PATH-L01, PATH-L02, PATH-L03-L07, VS-P03, VS-O02 and VS-L01 and VS-O04's `native_expiry.path_efficiency`
-stated ZERO_DENOMINATOR (the prior change, or the curve's movement, is zero). The condition role (the count, the event,
-the prior change) is published.
+stated ZERO_DENOMINATOR (the prior change, or the curve's movement, is zero), and DLM-GREEK-EXPOSURE's `gamma_flip_level`
+and `gamma_flip_distance` stated NO_SIGN_CHANGE_WITHIN_20_PERCENT (engine D-585 (7), core C-124: a flip exists only when
+the gamma profile changes sign inside spot ±20%). The condition role (the count, the event, the prior change, the
+profile's sign `gamma.net_conventional`) is published. The rows keyed by sensor and reason (`CONDITIONAL_ROLES`, kept for
+the counts made before the grain existed) class every piece of that sensor stating that reason: so every
+ZERO_DENOMINATOR of SAI-ACT01 (its two TV roles included), SAI-ACT01-INTRADAY and PATH-L03-L07 (net-to-gross and the QV
+ratios on a flat path included) is counted conditional, not UNDEFINED ON THE DAY; DLM-GREEK-EXPOSURE's row is exact (the
+engine states the reason on the two flip roles only). Core C-121 and C-124 record it.
 
 **Observations and qualifiers (D-570).** What a check measured is a role of visibility OBSERVATION: published beside the
 values, never scored, outside coverage, never carrying qualifiers. A value role carries `qualifiers`, a list from the
@@ -59,7 +70,8 @@ small or large. Causes: ZeroDenominator (ZERO_DENOMINATOR), SubResolution (SUB_R
 Where it is wired: h5-derived's one NUMBER writer (a NaN or ∞ is WITHHELD NUMERICAL_DOMAIN, detail
 `NON_FINITE_RESULT:<role>`), h5-field's and h5-company's writers (NUMERICAL_DOMAIN), DLM-UNUSUALNESS's robust scale, the
 American IV's no-time-value test, the surface pipeline. **Not wired (owed per crate, D-580):** every h3 crate writes its
-numbers directly; its body serialises through RFC 8785, which refuses NaN and ∞, so a non-finite value there fails the
+numbers directly (since D-584 (4) the five-session log changes of PATH-L02, VS-P03, VS-O02, VS-O03 and VS-L01 go through
+`domain::div` and `ln`, but their bodies are still written directly); its body serialises through RFC 8785, which refuses NaN and ∞, so a non-finite value there fails the
 whole body (ENGINE FAULT, never a silent value) instead of one role being UNDEFINED. Entries say which applies.
 
 **Remaining withholdings without a ground.** Where an agent found a withholding that is none of absent, stamped for
@@ -179,7 +191,7 @@ only from older sealed sources or the owners' own all-rows-Missing tests.
 - **Retired here:** D-572: the 95-of-126 floor (INSUFFICIENT_ELIGIBLE now only with no eligible reference); D-439 (before the rebuild): NVDA's 2024 split challenge.
 - **Remaining withholdings without a ground:** (1) WITHHELD_BY_CHALLENGE on any return whose endpoint is FB 2022-06-08 or META 2022-06-09 (`h3-p01/src/lib.rs:12-16`, `:517-519`): a named-asset, named-date registry row (Rules in force 5: never on named assets), kept "until it is ruled on" (D-439). Inside the build's span (from 2022-05-27). (2) An unordered OHLC (high below open or close, low above them) withholds the close itself and every return using it (`:504-506`): the close was delivered; whether bar inconsistency is a ground is not established (census row 63 classed the tape analogue FIX).
 - **State:** BUILT on eng-int2, NOT VERIFIED ON A REAL DAY; changed by D-572 (label `@3-D-572`; was `@2-D-404`).
-- **Disagreements:** (1) Old map: INSUFFICIENT_ELIGIBLE "fewer than 95 eligible in CAP126" (`SENSORS.md` 2.2 item 1): now one (`h3-p01/src/lib.rs:296-299`, `:550`). (2) The pinned kernel contract still states `VS-P01-RAW-ADJUSTED-HIST63-CAP126@1` and `cap126_minimum_eligible` 63 (`h3-asset/p01-spy-2026-09-18-kernel-contract.json`, `history`), stale against the code. (3) D-577 4.9.5's BREAK_IN_SERIES on a restarted bar history is built only in the derived layer (`technical::break_in_series`; D-577); a VS-P01 history across a bar without a usable factor states INVALID_REQUIRED_INPUT on the earlier bars and carries no BREAK_IN_SERIES (grep, PROVEN: no such code in `h3-p01`).
+- **Disagreements:** (1) Old map: INSUFFICIENT_ELIGIBLE "fewer than 95 eligible in CAP126" (`SENSORS.md` 2.2 item 1): now one (`h3-p01/src/lib.rs:296-299`, `:550`). (2) Closed on eng-rel2: the pinned kernel contract states `@3-D-572` and the method the owner runs (D-585 (6)); on eng-int2 it still stated `@1` and `cap126_minimum_eligible` 63. (3) D-577 4.9.5's BREAK_IN_SERIES on a restarted bar history is built only in the derived layer (`technical::break_in_series`; D-577); a VS-P01 history across a bar without a usable factor states INVALID_REQUIRED_INPUT on the earlier bars and carries no BREAK_IN_SERIES (grep, PROVEN: no such code in `h3-p01`).
 
 ### PATH-L01: Gap and intraday decomposition
 - **Method:** `PATH-L01-RAW-PATH-HCONTEXT5-CAP126@4-D-572` (`h3-asset/src/h4_path.rs:15`). Layer: base. Reader: `EXPORT` (`vyreon-sensors/src/lib.rs:199`). No private roles.
@@ -201,13 +213,13 @@ only from older sealed sources or the owners' own all-rows-Missing tests.
 - **Standard:** the log high-low range is Parkinson's (1980) range input (from memory, not re-read); the context as VS-P01 (D-572, D-083).
 - **Inputs:** Intrinio daily stock prices; parent VS-P01 (`vyreon-graph/src/lib.rs:83`); span 132 sessions.
 - **Qualifiers and observations:** BELOW_75_COMPLETE as PATH-L01, members before the listing advanced by 5 (`h3-asset/src/h4_path.rs:63-66`).
-- **Undefined on the day:** the change ZERO_DENOMINATOR when either range is not positive (`h3-path/src/lib.rs:153-156`; a zero range at T−5 is a zero denominator, a zero range at T is the log of zero, both stated ZERO_DENOMINATOR, own test); continuation ZERO_DENOMINATOR on an exactly zero prior change (`:204`), conditional (6.0 (h)); DEGENERATE_INPUT on a non-finite value; percentile INSUFFICIENT_ELIGIBLE with none eligible. Non-finite elsewhere: RFC 8785 (ENGINE FAULT); per-role UNDEFINED owed (D-580).
+- **Undefined on the day:** the change, through `h1_numerics::domain::div` and `ln` (D-584 (4); `h3-path/src/lib.rs:158-160` (rel2)): ZERO_DENOMINATOR for a zero range at T−5, LOG_OF_NON_POSITIVE for a zero range at T; continuation ZERO_DENOMINATOR on an exactly zero prior change (`:204`), conditional (6.0 (h)); DEGENERATE_INPUT on a non-finite value; percentile INSUFFICIENT_ELIGIBLE with none eligible. Non-finite elsewhere: RFC 8785 (ENGINE FAULT); per-role UNDEFINED owed (D-580).
 - **Absent:** NO_PRIOR_HISTORY, INVALID_REQUIRED_INPUT; set C. (No challenge: the range reads one bar, `:136`.)
 - **Not applicable:** none.
 - **Retired here:** D-572: the 95-of-126 floor.
 - **Remaining withholdings without a ground:** an unordered bar (`:117-124`); a mixed provider security id in the window faults the slot (`:376-377`); as PATH-L01.
-- **State:** BUILT on eng-int2, NOT VERIFIED ON A REAL DAY; changed by D-572 (label `@4-D-572`; was `@3-D-404`).
-- **Disagreements:** the log of a zero range at T is stated ZERO_DENOMINATOR, not D-580's LogOfNonPositive (`h3-path/src/lib.rs:153-156`).
+- **State:** BUILT on eng-rel2, NOT VERIFIED ON A REAL DAY; changed by D-572 (label `@4-D-572`; was `@3-D-404`) and D-584 (4) (the log of a zero range, label rides); its pinned kernel contract states the method it runs (D-585 (6)).
+- **Disagreements:** none on eng-rel2 (eng-int2 stated the log of a zero range ZERO_DENOMINATOR; D-584 (4) closed it).
 
 ### PATH-L03-L07: W21 close-path geometry
 - **Method:** `PATH-L03-L07-W21-RAW-PATH-HCONTEXT5-CAP126@4-D-572` (`h3-asset/src/h4_daily_owner.rs:300`). Layer: base. Reader: `EXPORT`, `qv_hhi` PERSIST (`vyreon-sensors/src/lib.rs:201`).
@@ -215,7 +227,7 @@ only from older sealed sources or the owners' own all-rows-Missing tests.
 - **Standard:** maximum drawdown as the peak-to-trough decline (market convention, here in log terms); net-to-gross is Kaufman's efficiency ratio on log increments (from memory, not re-read); the QV shares and HHI are Vyreon's own (D-106). D-582 (converged, second pass, D-106 2.10): a five-session change compares both endpoints on the change's common adjustment basis, which the code does by one window basis for the whole span (`w21.rs:487-490`).
 - **Inputs:** Intrinio daily stock prices; parent VS-P01 (`vyreon-graph/src/lib.rs:84`); span 153 sessions T included (`w21.rs:418`).
 - **Qualifiers and observations:** BELOW_75_COMPLETE on a supported percentile under ceil(0.75 × (126 − members before the listing advanced by 26)) (`h3-path/src/w21_result.rs:112`; `h3-asset/src/h4_daily_owner.rs:332`).
-- **Undefined on the day:** net-to-gross when Σ|r| is not positive, the four QV ratios when Σr² is not positive (a flat 22-close path): ZERO_DENOMINATOR by own exact test `gross > 0`, `q > 0` (`w21.rs:87-96`, the reason filled by `unwrap_or("ZERO_DENOMINATOR")` at `:270`, `:272`, `:518`); a change touching such a level states it too; continuation ZERO_DENOMINATOR on an exactly zero prior change (`:337`, `:356`), conditional (6.0 (h)) on the prior change, core's listed case; DEGENERATE_INPUT on a non-finite change (`:274`); percentile INSUFFICIENT_ELIGIBLE with none eligible (`:351-357`). −0 publishes +0 (`bounded_continuation`, D-580). The resolution test of a computed prior change is OWED (D-580; `EPSILONS.md`). Non-finite elsewhere: RFC 8785 (ENGINE FAULT); per-role UNDEFINED owed (D-580).
+- **Undefined on the day:** net-to-gross when Σ|r| is not positive, the four QV ratios when Σr² is not positive (a flat 22-close path): ZERO_DENOMINATOR by own exact test `gross > 0`, `q > 0` (`w21.rs:87-96`, the reason filled by `unwrap_or("ZERO_DENOMINATOR")` at `:270`, `:272`, `:518`); a change touching such a level states it too; continuation ZERO_DENOMINATOR on an exactly zero prior change (`:337`, `:356`), conditional (6.0 (h)) on the prior change (core's role row; core's sensor-level row also counts the flat-path ZERO_DENOMINATOR of net-to-gross and the QV ratios as conditional, section 0); DEGENERATE_INPUT on a non-finite change (`:274`); percentile INSUFFICIENT_ELIGIBLE with none eligible (`:351-357`). −0 publishes +0 (`bounded_continuation`, D-580). The resolution test of a computed prior change is OWED (D-580; `EPSILONS.md`). Non-finite elsewhere: RFC 8785 (ENGINE FAULT); per-role UNDEFINED owed (D-580).
 - **Absent:** NO_PRIOR_HISTORY (fewer than 21 prior sessions or a calendar gap in the 22, `w21.rs:503-505`); INVALID_REQUIRED_INPUT (an unordered or non-positive bar in the 22, `:505-506`); set C.
 - **Not applicable:** none.
 - **Retired here:** D-572: the 95-of-126 floor.
@@ -229,26 +241,26 @@ only from older sealed sources or the owners' own all-rows-Missing tests.
 - **Standard:** Parkinson (1980), Garman and Klass (1980), Rogers and Satchell (1991), Yang and Zhang (2000) (from memory, not re-read); annualisation by 252 sessions (market convention); the context as VS-P01.
 - **Inputs:** Intrinio daily stock prices; parent VS-P01 (`vyreon-graph/src/lib.rs:85`).
 - **Qualifiers and observations:** BELOW_75_COMPLETE on the supported CC.W21 percentile under ceil(0.75 × (126 − members before the listing advanced by 26)) (`h3-p03/src/production_result.rs:154`; `h3-asset/src/h4_daily_owner.rs:168`).
-- **Undefined on the day:** an estimator whose variance estimate is negative (Garman-Klass and Yang-Zhang can be) or non-finite is withheld NUMERICAL_DOMAIN (`h3-p03/src/lib.rs:144-147`; `production.rs:307`): a square root of a negative number (D-580's SqrtOfNegative), stated NUMERICAL_DOMAIN by own test; the CC.W21 change ZERO_DENOMINATOR when either σ is not positive (`production.rs:74`; σ_T = 0 is the log of zero, stated ZERO_DENOMINATOR); continuation ZERO_DENOMINATOR on an exactly zero prior change (`:118`), conditional (6.0 (h)); percentile INSUFFICIENT_ELIGIBLE with none eligible (`:138-139`). Non-finite elsewhere: RFC 8785 (ENGINE FAULT); per-role UNDEFINED owed (D-580).
+- **Undefined on the day:** an estimator whose variance estimate is negative (Garman-Klass and Yang-Zhang can be) or non-finite is withheld NUMERICAL_DOMAIN (`h3-p03/src/lib.rs:144-147`; `production.rs:307`): a square root of a negative number (D-580's SqrtOfNegative), stated NUMERICAL_DOMAIN by own test; the CC.W21 change, through `domain::div` and `ln` (D-584 (4); `production.rs:76-78` (rel2)), ZERO_DENOMINATOR when σ_{T−5} is 0 and LOG_OF_NON_POSITIVE when σ_T is 0; continuation ZERO_DENOMINATOR on an exactly zero prior change (`:118`), conditional (6.0 (h)); percentile INSUFFICIENT_ELIGIBLE with none eligible (`:138-139`). Non-finite elsewhere: RFC 8785 (ENGINE FAULT); per-role UNDEFINED owed (D-580).
 - **Absent:** NO_PRIOR_HISTORY (window short or with a calendar gap, `production.rs:168-169`); INVALID_REQUIRED_INPUT (a non-positive or unordered bar in the window, `:170-175`); set C.
 - **Not applicable:** none.
 - **Retired here:** D-572: the 95-of-126 floor.
 - **Remaining withholdings without a ground:** one unordered bar withholds every window holding it (`production.rs:172-173`), as VS-P01; a mixed provider security id in the window faults the slot (`production.rs:200`).
-- **State:** BUILT on eng-int2, NOT VERIFIED ON A REAL DAY; changed by D-572 (label `@4-D-572`; was `@3-D-404`).
+- **State:** BUILT on eng-rel2, NOT VERIFIED ON A REAL DAY; changed by D-572 (label `@4-D-572`; was `@3-D-404`) and D-584 (4) (the log of a zero σ, label rides); its pinned kernel contract states the method it runs (D-585 (6)).
 - **Disagreements:** (1) Old map: "close-to-close, Garman-Klass, Rogers-Satchell, Yang-Zhang" (`SENSORS.md` 2.2 item 5): five estimators, Parkinson included (`h3-p03/src/lib.rs:7-13`). (2) A negative variance estimate is labelled NUMERICAL_DOMAIN, not D-580's SqrtOfNegative (`lib.rs:144`).
 
 ### VS-P07: Underlying reported activity
-- **Method:** `VS-P07-RAW-VOLUME-PRIOR63-HIST63@2` (`h3-asset/src/h4_daily_owner.rs:193`). Layer: base. Reader: `EXPORT` (`vyreon-sensors/src/lib.rs:203`). No private roles.
+- **Method:** `VS-P07-RAW-VOLUME-PRIOR63-HIST63@3-D-584` (`h3-asset/src/h4_daily_owner.rs:195` (rel2)). Layer: base. Reader: `EXPORT` (`vyreon-sensors/src/lib.rs:203`). No private roles.
 - **Measures:** T's reported share volume and its log ratio to the median of the 63 sessions before it, ln(V_T/median(V_{T−63..T−1})), the median the 32nd of 63 sorted (`h3-p07/src/production.rs:84-115`); both as 63-session history arrays ending at T (`:146-171`; roles `production_result.rs:7-12`). Volumes on the window's split-consistent D-024 basis (`production.rs:124-125`). Units: shares; dimensionless.
 - **Standard:** Vyreon's own convention (relative volume against a 63-session prior median; none published).
 - **Inputs:** Intrinio daily stock prices (volume field); parent VS-P01 (`vyreon-graph/src/lib.rs:86`).
 - **Qualifiers and observations:** none (no BELOW_75_COMPLETE: no count beside the median).
-- **Undefined on the day:** ratio ZERO_DENOMINATOR when T's volume is 0 (the log of zero) or any prior volume is 0 (`production.rs:105-107`), own exact test; NUMERICAL_DOMAIN on a non-finite log (`:112-113`). Non-finite elsewhere: RFC 8785 (ENGINE FAULT); per-role UNDEFINED owed (D-580).
+- **Undefined on the day:** ratio LOG_OF_NON_POSITIVE when T's volume is 0 (the log of zero; D-584 (4), `production.rs:111-113` (rel2)) and ZERO_DENOMINATOR when any prior volume is 0 (`:105-108` (rel2)), own exact tests; NUMERICAL_DOMAIN on a non-finite log (`:112-113`). Non-finite elsewhere: RFC 8785 (ENGINE FAULT); per-role UNDEFINED owed (D-580).
 - **Absent:** volume MISSING_REQUIRED_INPUT (null or missing field, or no bar, `:46`, `:148-151`); INVALID_REQUIRED_INPUT (invalid or negative, or marked by an unknown split ratio, `:42-48`; `h3-p01/src/lib.rs:85-92`); ratio NO_PRIOR_HISTORY when any of the 63 prior sessions has no bar (`production.rs:153-161`); set C.
 - **Not applicable:** none.
 - **Retired here:** none.
 - **Remaining withholdings without a ground:** (1) The ratio needs all 63 prior volumes present and valid (`production.rs:90-103`, `:153-161`): one missing or invalid prior session withholds it, where the median of the priors present is defined (D-572: "every history statistic publishes from its arithmetic minimum with its count beside it"). (2) Any prior volume of exactly 0 withholds the ratio ZERO_DENOMINATOR (`:105`) though the denominator is the median, which a zero among the priors does not make zero: no arithmetic ground.
-- **State:** BUILT on eng-int2, NOT VERIFIED ON A REAL DAY; definition unchanged by the rebuild (D-569..D-582) since the first build (label `VS-P07-RAW-VOLUME-PRIOR63-HIST63@2`).
+- **State:** BUILT on eng-rel2, NOT VERIFIED ON A REAL DAY; changed by D-584 (4) only (label `@3-D-584`; the first build's `VS-P07-RAW-VOLUME-PRIOR63-HIST63@2`): T's zero volume is LOG_OF_NON_POSITIVE; its pinned kernel contract states that method (D-585 (6)). No real zero-volume day of the 64 is known: untested.
 - **Disagreements:** D-572 (Rules in force 6) states every history statistic publishes from its arithmetic minimum with its count beside it; VS-P07's prior-63 median was not converted (D-572's list names P01, P03, PATH, PD01 and the option owners; `h3-p07/src/production.rs:84-115`).
 
 ### SAI-PD01: Multi-horizon price displacement
@@ -285,12 +297,12 @@ only from older sealed sources or the owners' own all-rows-Missing tests.
 - **Standard:** the Herfindahl-Hirschman index and its inverse as an effective count (concentration convention, e.g. the US Horizontal Merger Guidelines; from memory, not re-read); normalised entropy H/ln n (Shannon; from memory); OCC By-Laws Art. VI §11A for the split factor (D-575, not re-read here). Open interest dated T is the previous close's (OCC start-of-day count, D-026, D-581; from memory).
 - **Inputs:** the option input above; parents VS-Q01, VS-Q03, VS-Q04 (`vyreon-graph/src/lib.rs:89`); history: the asset's own VS-O02 history-endpoint bodies of the 131 sessions before T recomputed in the day (`h4_o02.rs:31-89`, `history.rs:323`).
 - **Qualifiers and observations:** LOWER_BOUND on `reported_oi_total` where some rows state a count and some do not (null or overlay-unknown) (`lib.rs:226`; `result.rs:163-165`; D-575 4.3.1); BELOW_75_COMPLETE on a supported percentile under ceil(0.75 × (126 − members before the option series start advanced by 5)) (`temporal_result.rs:127`; `history.rs:15-20`; `h4_o02.rs:176-179`).
-- **Undefined on the day:** the six shares and concentrations ZERO_ELIGIBLE_OI_MASS when the total is 0 (0/0; `lib.rs:230-232`, `result.rs:181-185`), own exact test; the total's change ZERO_DENOMINATOR when either total is not positive (`history.rs:231-233`; a zero at T is the log of zero, stated ZERO_DENOMINATOR); continuation ZERO_DENOMINATOR on an exactly zero prior change (`history.rs:254-267`), conditional (6.0 (h)); percentile INSUFFICIENT_ELIGIBLE with none eligible (`:300`). Non-finite: RFC 8785 (ENGINE FAULT); per-role UNDEFINED owed (D-580).
+- **Undefined on the day:** the six shares and concentrations ZERO_ELIGIBLE_OI_MASS when the total is 0 (0/0; `lib.rs:230-232`, `result.rs:181-185`), own exact test; the total's change, through `domain::div` and `ln` (D-584 (4); `history.rs:233-238` (rel2)), ZERO_DENOMINATOR when T−5's total is 0 and LOG_OF_NON_POSITIVE when T's is 0; continuation ZERO_DENOMINATOR on an exactly zero prior change (`history.rs:254-267`), conditional (6.0 (h)); percentile INSUFFICIENT_ELIGIBLE with none eligible (`:300`). Non-finite: RFC 8785 (ENGINE FAULT); per-role UNDEFINED owed (D-580).
 - **Absent:** PROVIDER_OI_INCOMPLETE on all eleven current roles when no row states a count (null, invalid or cleared; D-478; `lib.rs:225`, `result.rs:142-143`); EMPTY_DELIVERED_POPULATION; PROVIDER_INPUT_MISSING for a history session not delivered (`h4_o02.rs:128-141`); NO_PRIOR_HISTORY before the series; WITHHELD_BY_CHALLENGE (members before a CORPORATE_ACTION history terminal, `h3-calendar/src/lib.rs:276-280`; HHI before an ex-date whose split merged cells, `h4_o02.rs:213-219`: another partition); set C.
 - **Not applicable:** none.
 - **Retired here:** D-572: the 95-of-126 floor; D-575 4.1.4/4.3.1: the 1% unknown-mass gate (now LOWER_BOUND), 4.10.3: an ex-date endpoint with supported open interest no longer refused.
 - **Remaining withholdings without a ground:** (1) One row failing strict identity faults the slot (`lib.rs:126-150`), as VS-Q03. (2) Opposite direction: normalised entropy is published 0 when one cell holds all the mass (`lib.rs:234-239`), where H/ln n is 0/0: a value set by convention where the arithmetic is undefined.
-- **State:** BUILT on eng-int2, NOT VERIFIED ON A REAL DAY; changed by D-572 (members, minimum 1), D-575 (LOWER_BOUND, ex-date compared, adjustment note; label `@6-D-575`).
+- **State:** BUILT on eng-rel2, NOT VERIFIED ON A REAL DAY; changed by D-572 (members, minimum 1), D-575 (LOWER_BOUND, ex-date compared, adjustment note; label `@6-D-575`), D-584 (4) (the log of a zero total, label rides).
 - **Disagreements:** (1) Old map: method `VS-O02-CURRENT-NATIVE-CELL-OI@1` at `h4_history_endpoint.rs:517` (`SENSORS.md` 2.3 item 2): that is the history-endpoint body's label (still `@1`, `h3-asset/src/h4_history_endpoint.rs:517`); the sensor's is `h4_o02.rs:25`. Old map lists SOURCE_CLOCK_AFTER_CUTOFF (`temporal_result.rs:404`): on eng-int2 the code appears only in test modules (`history.rs:680`, `temporal_result.rs:420`, both after `mod tests`). (2) The pinned kernel contract still states the context as `MAGNITUDE_CAP126_FIXED_SPAN_MIN95` beside `minimum_eligible` 1 (`h3-asset/o02-spy-2026-09-18-kernel-contract.json`). (3) The change and shares over a LOWER_BOUND total carry no qualifier (D-575 "Not built" for shares; the change is not named there).
 
 ### VS-O03: OI marginal strike and DTE geometry
@@ -299,12 +311,12 @@ only from older sealed sources or the owners' own all-rows-Missing tests.
 - **Standard:** weighted inverse-CDF quantile (no interpolation; the inverted empirical distribution, Hyndman and Fan type 1 in weighted form; from memory, not re-read); translation through OCC By-Laws Art. VI §11A(d)(i),(h) and Rule 2803 (D-581; not re-read).
 - **Inputs:** the option input above at T and T−5; T's and the ex-date's daily bars for a split's factor; parents VS-O02, VS-P01, VS-Q01, VS-Q03, VS-Q04 (`vyreon-graph/src/lib.rs:90`).
 - **Qualifiers and observations:** none (D-581: ADJUSTMENT_IN_WINDOW not built).
-- **Undefined on the day:** a population with no positive open interest: its seven roles INSUFFICIENT_ELIGIBLE (zero total weight; `production.rs:240-247`), a code core's UNDEFINED list does not hold; the change ZERO_DENOMINATOR when a median is not positive (`:269-270`; strikes are positive, so reachable only through a translated non-positive strike). Non-finite: RFC 8785 (ENGINE FAULT); per-role UNDEFINED owed (D-580).
+- **Undefined on the day:** a population with no positive open interest: its seven roles INSUFFICIENT_ELIGIBLE (zero total weight; `production.rs:240-247`), a code core's UNDEFINED list does not hold; the change, through `domain::div` and `ln` (D-584 (4); `production.rs:270-272` (rel2)), ZERO_DENOMINATOR when T−5's median is 0 and LOG_OF_NON_POSITIVE when the ratio is not positive (strikes are positive, so reachable only through a translated non-positive strike). Non-finite: RFC 8785 (ENGINE FAULT); per-role UNDEFINED owed (D-580).
 - **Absent:** EMPTY_DELIVERED_POPULATION (T or T−5 delivered empty); PROVIDER_OI_INCOMPLETE (every row's open interest Missing at an endpoint, `lib.rs:228-229`, `production.rs:243-244`, `:274`); PROVIDER_INPUT_MISSING (T−5 not delivered, D-481; `:262-264`); WITHHELD_BY_CHALLENGE on the two changes when an adjustment without an image (or two) lies in [T−5, T] (D-581; `production.rs:262`, `:268`; `h3-asset/src/catalogue.rs:67-79`); set C.
 - **Not applicable:** none.
 - **Retired here:** D-581: the challenge of every change across a known adjustment strictly inside (T−5, T) (D-162, D-163; audit 3b), now translated; the ex-date on T included.
 - **Remaining withholdings without a ground:** one row failing strict identity faults the slot (`lib.rs:128-152`), as VS-Q03.
-- **State:** BUILT on eng-int2, NOT VERIFIED ON A REAL DAY; changed by D-581 (label `@4-D-581`; was `@3`).
+- **State:** BUILT on eng-rel2, NOT VERIFIED ON A REAL DAY; changed by D-581 (label `@4-D-581`; was `@3`) and D-584 (4) (the log of a non-positive ratio, label rides).
 - **Disagreements:** (1) Old map: "WITHHELD_BY_CHALLENGE: a registered challenge covers T−5..T" (`SENSORS.md` 2.3 item 3): now only an adjustment without an image (D-581). (2) The registry's `spot_log_moneyness` PERSIST prefix names no role of this body (roles `oi_marginal.*` and the two changes; `production.rs:248-281`): vestigial. (3) D-581's finding stands unbuilt: on an ex-date T the provider's open interest is the previous close's on the old codes; D-581 amended makes the image codes' open interest absent in the overlay, so a change with T = ex-date compares the translated T−5 book with the old codes' previous-day counts (D-581 "Finding").
 
 ### VS-O04: Native-expiry OI allocation
@@ -355,12 +367,12 @@ only from older sealed sources or the owners' own all-rows-Missing tests.
 - **Standard:** quoted spread and relative quoted spread to the midpoint (market microstructure convention; e.g. the quoted-spread measures of SEC Rule 605; from memory, not re-read); type-7 quantiles (Hyndman and Fan 1996; from memory).
 - **Inputs:** the option input above (closing bid/ask); the asset's own current widths of the 131 sessions before T recomputed in the day; parents VS-Q01, VS-Q02, VS-Q03, VS-Q04 (`vyreon-graph/src/lib.rs:94`).
 - **Qualifiers and observations:** BELOW_75_COMPLETE on a supported percentile under ceil(0.75 × (126 − members before the option series start advanced by 5)) (`production_result.rs:285`).
-- **Undefined on the day:** `eligible_fraction` ZERO_DENOMINATOR with no delivered row (`production_result.rs:194-200`); the width quantiles INSUFFICIENT_ELIGIBLE with no eligible quote (`:149-155`); the change ZERO_DENOMINATOR when a relative median is not positive (every eligible quote locked; a zero at T is the log of zero) (`history.rs:208-209`); continuation ZERO_DENOMINATOR on an exactly zero prior change (`history_production.rs:170`), conditional (6.0 (h)); percentile INSUFFICIENT_ELIGIBLE with none eligible (`:211`). Non-finite: RFC 8785 (ENGINE FAULT); per-role UNDEFINED owed (D-580).
+- **Undefined on the day:** `eligible_fraction` ZERO_DENOMINATOR with no delivered row (`production_result.rs:194-200`); the width quantiles INSUFFICIENT_ELIGIBLE with no eligible quote (`:149-155`); the change, through `domain::div` and `ln` (D-584 (4); `history.rs:211-214` (rel2)), ZERO_DENOMINATOR when T−5's relative median is 0 and LOG_OF_NON_POSITIVE when the ratio is not positive (every eligible quote locked at T); continuation ZERO_DENOMINATOR on an exactly zero prior change (`history_production.rs:170`), conditional (6.0 (h)); percentile INSUFFICIENT_ELIGIBLE with none eligible (`:211`). Non-finite: RFC 8785 (ENGINE FAULT); per-role UNDEFINED owed (D-580).
 - **Absent:** EMPTY_DELIVERED_POPULATION; the change MISSING_REQUIRED_INPUT when an endpoint has no median (no eligible quote, `history.rs:214`); PROVIDER_INPUT_MISSING (history session not delivered); NO_PRIOR_HISTORY and WITHHELD_BY_CHALLENGE (changes before a terminal, `history_production.rs:147-153`); set C. A quote with bid = ask = 0 counts invalid (`lib.rs:120-123`).
 - **Not applicable:** none.
 - **Retired here:** D-572: the 95-of-126 floor; D-575 4.10.3: the restart at a clean split (census row 43: VS-L01 108 WITHHELD_BY_CHALLENGE on the first build).
 - **Remaining withholdings without a ground:** one row failing strict identity faults the slot (`lib.rs:96-108`), as VS-Q03.
-- **State:** BUILT on eng-int2, NOT VERIFIED ON A REAL DAY; changed by D-572, D-575 (label `@4-D-575`; was `@2-D-404`).
+- **State:** BUILT on eng-rel2, NOT VERIFIED ON A REAL DAY; changed by D-572, D-575 (label `@4-D-575`; was `@2-D-404`), D-584 (4) (the log of zero, label rides).
 - **Disagreements:** (1) The legacy `h3-l01/src/history.rs:224-295` (`evaluate`, SPY 2026-09-18 only, no production caller found) states INSUFFICIENT_HISTORY where production states INSUFFICIENT_ELIGIBLE (`history.rs:274`; census row 4 cites it). (2) The pinned kernel contract still says `CAP126_FIXED_SPAN_MIN95_MAGNITUDE_PERCENTILE` beside `minimum_eligible_count` 1 (`h3-asset/l01-spy-2026-09-18-kernel-contract.json`). (3) The history-endpoint body keeps `VS-L01-TYPE7-WIDTH@1` (`h4_history_endpoint.rs:865`). (4) The p90 change is computed (`history_production.rs:155`) and published by no role.
 
 ## 2. Volatility, provider analytics, the surface and the own-model (M0) family
@@ -439,7 +451,8 @@ VERIFIED ON A REAL DAY.
   NO_GLOBAL_MEASURABLE_SLICE, INSUFFICIENT_ELIGIBLE) (D-576 4.4.1); D-560's per-expiry withholding upstream (D-576 4.4.6).
 - **Remaining withholdings without a ground:** none in this crate; see VS-IVS01 for the fit's own.
 - **State:** BUILT on eng-int2, NOT VERIFIED ON A REAL DAY; changed by D-576 (4.4.1; first build
-  `VS-V03-CURRENT-AMERICAN-IV-FIT@3`), its input by D-576 4.4.6, D-577 4.0.3, D-579 U16, D-580 (H5-SURFACE@28).
+  `VS-V03-CURRENT-AMERICAN-IV-FIT@3`), its input by D-576 4.4.6, D-577 4.0.3, D-579 U16, D-580 (H5-SURFACE@28) and D-585 (1) (H5-SURFACE@29: no expiry borrows
+  another's carry).
 - **Disagreements:** (1) the readout carries no fit reason, so an asset VS-IVS01 states INSUFFICIENT_SURFACE_QUOTES
   (provider-limited, `h3-iv-surface/src/body.rs:136-141`) reads NO_SURFACE_FIT (engine-limited) here
   (`result.rs:159-162`). (2) Old map: title "Selected own-IV geometry", per-right roles, fit minimums, NOT_APPLICABLE: all
@@ -534,7 +547,7 @@ VERIFIED ON A REAL DAY.
   global support failed") still current, the 20-cell gate gone.
 
 ### VS-IVS01: Implied-volatility surface (American)
-- **Method:** `H5-SURFACE@28` (`h3-iv-surface/src/stage.rs:613`); body method text
+- **Method:** `H5-SURFACE@29` (`h3-iv-surface/src/stage.rs`, `METHOD` (rel2)); body method text
   `IV-SURFACE v0.2 am_full (D-084/D-086/D-095/D-576)` (`body.rs:157`). Layer: base (stage SURFACE, no graph parents,
   `graph:154`). Reader: Other, no private roles (`sensors:271`).
 - **Measures:** the asset-day's SSVI surface fitted to the American σ of every quote of both rights, 7–200 days
@@ -560,8 +573,11 @@ VERIFIED ON A REAL DAY.
   475, 738); it gates LOW_VEGA at 1e-4·S (`american.rs:740-756`).
 - **Inputs:** Intrinio chain and closing snapshot, carry captures (dividends, splits, specials, security codes), the H.15
   curve and T's FEDFUNDS for commodity pools (`h5_surface.rs:160-230`); forward per expiry from its own fit, else its
-  quotes' parity forward, else its quotes' forward range (`american_day.rs:763-806`); the day's pooled financing spread
-  (D-579 U16, `h5_surface.rs:296-311`).
+  quotes' parity forward, else its quotes' forward range (`american_day.rs:763-806`); an expiry whose quotes bound no
+  forward (quoted on one right only, or quotes that contradict each other) is not inverted: its rows state 10, the
+  limits its quotes put on the forward are kept in the surface file (`forward_unbounded`), its contracts have no Greeks,
+  and no other expiry's carry is borrowed (D-585 (1); `american_day.rs` `solve_day`, `carry_for` (rel2)); the day's
+  pooled financing spread (D-579 U16, `h5_surface.rs:296-311`).
 - **Qualifiers and observations:** THIN_INPUT on iv30/iv60/iv90/skew30/term/smile where the reading rests on a range-priced
   slice (`body.rs:24-30, 77-89`). OBSERVATION: `iv60/iv90.standard_error.calibration` "NOT_ESTABLISHED",
   `fitted_expiries.parity_forward`, `fitted_expiries.forward_range`, and `dividend_records_left_out` when a dividend record
@@ -580,18 +596,21 @@ VERIFIED ON A REAL DAY.
 - **Not applicable:** none emitted (NOT_TWO_SIDED_OPTION_MARKET kept only for stored bodies, `body.rs:11, 20`; D-095).
 - **Retired here:** IV30_NOT_IDENTIFIED and the 60/90 dependence on IV30 (D-576 4.4.3); NO_STANDARD_ERROR's withholding of
   the level (4.4.4); D-560's per-expiry withholding (row state 11 no longer set) and D-185's book borrowing (4.4.6); D-359's
-  under-half snapshot refusal (4.4.7); D-192's whole-asset curve withholding (D-577 4.0.3); D-184's se(r) cut (D-579 U16).
+  under-half snapshot refusal (4.4.7); D-192's whole-asset curve withholding (D-577 4.0.3); D-184's se(r) cut (D-579 U16);
+  the borrowing of the nearest identified expiry's carry by an expiry without its own (D-185 rule 1, D-096's book
+  fallback, D-490's tie; D-585 (1)).
 - **Remaining withholdings without a ground:** (1) a fit still violating static no-arbitrage after the penalty continuation
   is withheld whole, NO_SURFACE_FIT (`lib.rs:853-855`, audit 2026-11-14 surface 13); (2) a non-finite covariance
   pseudo-inverse withholds the whole fit (`lib.rs:875`), levels included; (3) the fit's minimum of three point quotes with
   both sides of the money (`lib.rs:689`); (4) the day without any identified joint (r, q) fit faults every asset (never
   fired; `h5_surface.rs:305-311`).
-- **State:** BUILT on eng-int2, NOT VERIFIED ON A REAL DAY; changed by D-576 (4.4.3, 4.4.4, 4.4.6, 4.4.7), D-577 (4.0.3),
-  D-579 (U16; U1 changes the gamma profile in the file, not a role), D-580 (NoTimeValue) (first build `H5-SURFACE@26`).
+- **State:** BUILT on eng-rel2, NOT VERIFIED ON A REAL DAY; changed by D-576 (4.4.3, 4.4.4, 4.4.6, 4.4.7), D-577 (4.0.3),
+  D-579 (U16; U1 changes the gamma profile in the file, not a role), D-580 (NoTimeValue), D-585 (1) (no borrowed carry,
+  `@29`) (first build `H5-SURFACE@26`). No frozen real expiry is unbounded (D-585 (1): about 260 expiries read); the
+  unbounded path is untested until a real day produces one (the canary counts `forward_unbounded`).
 - **Disagreements:** (1) the D-576 4.4.4 rule "a level without a finite band publishes" vs `lib.rs:875` (a non-finite
-  covariance withholds the fit). (2) An expiry with neither an own fit nor a forward its quotes bound still has its
-  contracts inverted at the nearest identified expiry's carry (`american_day.rs:807-831`, D-096); D-576's "no residual
-  yield is assumed" holds for the expiry's own carry row only. (3) `h1-contract/src/lib.rs:58-61` still defines
+  covariance withholds the fit). (2) Closed on eng-rel2 (D-585 (1)): on eng-int2 an expiry with neither an own fit nor a
+  forward its quotes bound was inverted at the nearest identified expiry's carry. (3) `h1-contract/src/lib.rs:58-61` still defines
   CARRY_NOT_IDENTIFIED as "fewer than three call/put pairs"; since D-576 it also needs no bounded forward
   (`h5_surface.rs:359`). (4) Old map: `H5-SURFACE@26`, 11 roles, IV30_NOT_IDENTIFIED, the per-expiry D-560 withholding.
 
@@ -617,7 +636,8 @@ VERIFIED ON A REAL DAY.
   row state 9 IMPRECISE (`american.rs:229`), an engine limit, not a ground (FIXES U12, decided, not built: D-578). Non-finite
   values: an error (F64Hex), ENGINE FAULT; per-role UNDEFINED owed (D-580).
 - **Absent:** MISSING_REQUIRED_INPUT / INVALID_REQUIRED_INPUT (no or bad quote; a crossed quote, `american.rs:202-207`,
-  `trace.rs:51-60`); MODEL_INPUT_UNAVAILABLE (exercise style unidentified, `trace.rs:58`); distribution statistics:
+  `trace.rs:51-60`); MODEL_INPUT_UNAVAILABLE (exercise style unidentified, `trace.rs:58`; and, D-585 (1), a contract of an
+  expiry without its own carry, surface row state 10, `Ineligible::CarryNotIdentified`, `american.rs:212-217` (rel2)); distribution statistics:
   INSUFFICIENT_ELIGIBLE / EMPTY_DELIVERED_POPULATION (`distribution.rs:130-137`); slot: set C / C-surface.
 - **Not applicable:** none emitted (`h3-m0-contract/src/american.rs:85-87` always false).
 - **Retired here:** none since the first build (pins renewed for the surface's changes: D-576, D-579, D-580, D-578
@@ -626,13 +646,15 @@ VERIFIED ON A REAL DAY.
   MODEL_INPUT_UNAVAILABLE (`groups.rs:28-40`): a group that can never publish. (2) A crossed option quote has no reading
   (`american.rs:205-207`; FIXES U12, not built). (3) LOW_VEGA's 1e-4·S floor (`h1-numerics/src/american.rs:740`) and the
   2e-4 certification (D-155) withhold a σ the solver found (stated, D-582).
-- **State:** BUILT on eng-int2, NOT VERIFIED ON A REAL DAY; definition unchanged by the rebuild (D-569..D-582) since the
-  first build (label `M0-ANALYTICS@1.2.0`); its input moves with H5-SURFACE@28.
-- **Disagreements:** (1) `inversion_state` maps surface row states 8 (no forward), 10 (no carry) and 12 (no curve rate,
-  D-577) to "NO_MID" (`american.rs:58-74`), and `central` reads them as OUTSIDE_SOLVER_DOMAIN at the nearest expiry's carry
-  (`american.rs:189-193, 214-232`): a missing curve tenor (provider absence, D-577) is stated as an undefined reason.
-  (2) `american.rs:71-72` still describes state 11 as D-560's withholding (retired, D-576 4.4.6). (3) Old map cited
-  `h4_run.rs:4066`; now `:4069`.
+- **State:** BUILT on eng-rel2, NOT VERIFIED ON A REAL DAY; label `M0-ANALYTICS@1.2.0` kept since the first build; D-585
+  (1) changed what it reads (a row is priced at its own expiry's carry only, `Surface::carry_for` (rel2); state 10 is
+  NOT_INVERTED) and renewed its pins; its input moves with H5-SURFACE@29.
+- **Disagreements:** (1) `inversion_state` still maps surface row states 8 (no forward) and 12 (no curve rate, D-577) to
+  "NO_MID" (`american.rs:58-74`): a missing curve tenor (provider absence, D-577) is stated as an undefined reason. On
+  eng-rel2 state 10 maps to NOT_INVERTED and `central` reads it MODEL_INPUT_UNAVAILABLE; how a state 8 or 12 row of an
+  expiry without its own carry is read on eng-rel2 was not traced (`central` returns an error for a row of a carry-less
+  expiry unless its state is 10). (2) Closed on eng-rel2: the state 10/11 comment names D-585 (1) and D-560. (3) Old map
+  cited `h4_run.rs:4066`; now `:4069` (eng-int2).
 
 ### M0-IV-PROFILE: All-native-expiry IV profiles
 - **Method:** `M0-IV-PROFILE@1.3.0` (`m0_analytics_calculation.rs:16`; `h4_run.rs:4071`). Layer: base (M0). Reader: Other (`sensors:260`).
@@ -723,8 +745,9 @@ VERIFIED ON A REAL DAY.
   (`lib.rs:261-271`; `projection.rs:196-197`): the minimum D-575 retired for SAI-G01's identical construction; (2) a fixed
   scenario is withheld CHANGED_RECONSTRUCTION_SUPPORT when the members it loses carry more than 1% of central weight
   (`SCENARIO_EXCLUSION_LIMIT`, `lib.rs:349-355, 423-426`).
-- **State:** BUILT on eng-int2, NOT VERIFIED ON A REAL DAY; definition unchanged by the rebuild (D-569..D-582) since the
-  first build (label `M0-GAMMA@1.3.0`); its input moves with H5-SURFACE@28.
+- **State:** BUILT on eng-rel2, NOT VERIFIED ON A REAL DAY; definition unchanged since the first build (label
+  `M0-GAMMA@1.3.0`); its input moves with H5-SURFACE@29 (D-585 (1): a contract of an expiry without its own carry has no
+  Greeks), pins renewed, label kept.
 - **Disagreements:** the 20-cell gate vs D-575's ruling for the same geometry (SAI-G01, `h3-g01/src/lib.rs:287`).
 
 ### M0-GAMMA-CHANGE: Reconstructed gamma-field deformation
@@ -747,11 +770,12 @@ VERIFIED ON A REAL DAY.
   translated T−5 cells that cannot be summed (`h4_m0_gamma_change.rs:80-82, 196-205`); (2) a share sum more than 1e-9 from 1
   withholds NUMERICAL_DOMAIN (`change.rs:126-128`), a fixed tolerance; (3) a different code identity between endpoints
   (`method_sha256`) or OI masks that differ on the common cells withhold INCOMPATIBLE_COMMON_SUPPORT (`change.rs:115-121, 137-140`).
-- **State:** BUILT on eng-int2, NOT VERIFIED ON A REAL DAY; changed by D-581 (first build `M0-GAMMA-CHANGE@1.2.0`).
+- **State:** BUILT on eng-rel2, NOT VERIFIED ON A REAL DAY; changed by D-581 (first build `M0-GAMMA-CHANGE@1.2.0`); its
+  input moves with H5-SURFACE@29, pins renewed for D-585 (1), label kept.
 - **Disagreements:** old map: label @1.2.0 and "Rule: D-003, D-042"; the census row 43 (WITHHELD_BY_CHALLENGE) predates D-581.
 
 ### M0-PRINT-SIZE: Returned selected-contract print sizes
-- **Method:** `M0-PRINT-SIZE@1.3.0` (`h3-asset/src/h4_m0_print_size.rs:69`), schema `M0-PRINT-SIZE-RESULT@1`. Layer: base
+- **Method:** `M0-PRINT-SIZE@1.4.0` (`h3-asset/src/h4_m0_print_size.rs:71` (rel2)), schema `M0-PRINT-SIZE-RESULT@1`. Layer: base
   (M0). Reader: Other (`sensors:264`).
 - **Measures:** over the SAI-EXQ01 cohort's retained prints of T: delivered, positive, zero, unreported, invalid counts;
   positive fraction; type-7 p10, p25, median, p75, p90, IQR, MAD (unscaled) of positive sizes in reported contracts per
@@ -759,7 +783,9 @@ VERIFIED ON A REAL DAY.
 - **Standard:** type-7 quantiles, IQR, MAD (from memory); the cohort is Vyreon's (SAI-ACT01/EXQ01, D-103).
 - **Inputs:** SAI-EXQ01 (`graph:146`) and its retained print capture; a cohort carried across a known adjustment records
   `split_translation` (`m0_print_present_result.rs:58-62`).
-- **Qualifiers and observations:** none (D-574 4.5.1's print figures as observations: decided, not built).
+- **Qualifiers and observations:** no qualifier. OBSERVATION (D-587, plan 4.5.1): coordinates 15 to 17 of 18, its
+  SAI-EXQ01 parent's `print_check.print_volume`, `print_check.eod_volume` and `print_check.print_over_eod` carried as the
+  parent states them (SAI-EXQ01 below); withheld for its own reason on its NONE bodies.
 - **Undefined on the day:** positive_fraction with 0 delivered prints: EMPTY_DELIVERED_POPULATION (`m0_print_present_result.rs:96`).
   Non-finite: an error; per-role UNDEFINED owed (D-580).
 - **Absent:** NONE bodies (every coordinate withheld): NO_EXECUTION_SCOPE (EXQ01 NONE parent: no cohort, e.g.
@@ -771,7 +797,9 @@ VERIFIED ON A REAL DAY.
 - **Retired here:** the pooled feed check's NO_EXECUTION_SCOPE on feed-short days (D-574 4.2.7/4.5.2).
 - **Remaining withholdings without a ground:** the summaries need two positive prints (`lib.rs:121`); with one, every
   quantile, IQR (0) and MAD (0) is defined, yet withheld INSUFFICIENT_ELIGIBLE (`m0_print_present_result.rs:96`).
-- **State:** BUILT on eng-int2, NOT VERIFIED ON A REAL DAY; changed by D-574 (label @1.2.0 → @1.3.0), D-581 (cohort crossing).
+- **State:** BUILT on eng-rel2, NOT VERIFIED ON A REAL DAY; changed by D-574 (label @1.2.0 → @1.3.0), D-581 (cohort crossing),
+  D-587 (@1.4.0: the print check; its kernel changed, method pin renewed). Witness: the SPY 2026-09-18 slice carries its
+  parent's print check (D-587).
 - **Disagreements:** old map: label @1.2.0, "own value-level reasons not read".
 
 ### M0-FIELD-ANALYTICS: Homogeneous own-IV field
@@ -819,59 +847,59 @@ executor turns into the slot's ENGINE_FAULT (R7.1, `h3-asset/src/h4_run.rs:1336`
 crate's own exact-zero test, not the domain policy's resolution-aware zero.
 
 ### SAI-ACT01: Certified option-activity summary
-- **Method:** `SAI-ACT01-CERTIFIED-COHORT-30M-SAME-COHORT-TV@5-D-581` (`h3-asset/src/h4_act01.rs:20`). Layer: base. Reader: Other (projected by role visibility, registry `:219`); EXPORT roles `cohort_id`, `qualified_count_lower_bound`, `reported_contracts_per_qualified_count`, `opening_count_share`, `closing_count_share`, `five_session_cell_tv`; every other role and the six arrays PERSIST_SUPPORT (`h3-act01/src/result.rs:161-189`). No private roles.
+- **Method:** `SAI-ACT01-CERTIFIED-COHORT-30M-SAME-COHORT-TV@6-D-587` (`h3-asset/src/h4_act01.rs` (rel2)). Layer: base. Reader: Other (projected by role visibility, registry `:219`); EXPORT roles `cohort_id`, `qualified_count_lower_bound`, `reported_contracts_per_qualified_count`, `opening_count_share`, `closing_count_share`, `five_session_cell_tv`; every other role and the six arrays PERSIST_SUPPORT (`h3-act01/src/result.rs:161-189`). No private roles.
 - **Measures:** Option trading activity of a fixed 20-contract cohort on T, in 30-minute bins of the XNYS session (13 on a full day). The cohort is chosen at L = T−5 from T−5's EOD chain: the first two expiries on or after T that list at least five calls and five puts, and in each expiry and right the five strikes nearest the T−5 close by |ln(K/S)| (`h3-act01/src/certificate.rs:105-143`; `h3-asset/src/act01_automatic.rs:309-357`). On T it publishes the cohort's total trade count (`qualified_count_lower_bound`, reported trades), contracts traded per trade, the trade-count shares of the first hour, last hour, calls, per contract, per right, per expiry, the contract HHI and its effective count 1/HHI, count-weighted median and IQR of ln(K/S_T) per right, row-support counts and fractions, and the total-variation distance ½Σ|p−q| between T's and T−5's per-contract and per-expiry count-share vectors (`h3-act01/src/lib.rs:154-416`, `:421-469`; `h3-asset/src/h4_act01_source.rs:413-475`). A (contract, bin) with no row is zero trades where the provider delivers counts (D-037, `lib.rs:215-226`).
 - **Standard:** Vyreon's own convention (D-036 selection rule `ACT01.NEAREST_RAW_LOG_MONEYNESS.2E.2R.5K.V1`, `result.rs:39`). HHI and its numbers-equivalent 1/HHI (Herfindahl–Hirschman; from memory); total variation distance ½Σ|p−q| (standard definition; from memory). The cohort crosses a whole split or a strike reduction through its image: OCC By-Laws Art. VI §11A(d)(i) and Rule 2803 (from memory, as D-581 cites).
-- **Inputs:** T−5's published EOD option chain (strict population) and T−5's daily bar raw close (selection); Intrinio per-contract option intervals `/options/interval/{code}?interval_size=30m` for the 20 contracts at T and T−5 (`h3-act01/src/source.rs:169`; category `act01`); VS-P01's raw close at T and T−5 (`h4_act01_source.rs:328-338`, `certificate.rs:250`); INT-TEMP-IP01 (graph `:101`). For a translated cohort, T's chain (D-581, `vyreon-cli/src/views.rs:2043-2046`).
-- **Qualifiers and observations:** none. The ACT01 `Role` has no `qualifiers` field (`result.rs:96-106`, `deny_unknown_fields`), so no code of the vocabulary can be attached; no OBSERVATION role. D-574's feed ratios as observations (4.5.1) are DECIDED, NOT BUILT (27 roles, `result.rs:628`).
-- **Undefined on the day:** ZERO_DENOMINATOR, own exact integer test, on the shares, HHI, effective count and log-moneyness quantiles when the qualifying count is 0 (`lib.rs:105-108`, `:295-298`, `:311-316`, `:326-331`) and on `reported_contracts_per_qualified_count` when the jointly counted trades are 0 (`lib.rs:257-258`): conditional roles 6.0 (h), condition role `qualified_count_lower_bound` > 0. The two TV roles ZERO_DENOMINATOR when either endpoint's count is 0 (`h4_act01_source.rs:464-469`). NO_QUALIFYING_COHORT on every role when T−5's chain has fewer than two eligible expiries (`certificate.rs:118-120`, `result.rs:48`, `views.rs:1673-1678`; D-574 T7). Non-finite: `Number::supported` refuses it (`lib.rs:24-27`), the slot faults (ENGINE FAULT); per-role UNDEFINED owed (D-580).
+- **Inputs:** T−5's published EOD option chain (strict population) and T−5's daily bar raw close (selection); Intrinio per-contract option intervals `/options/interval/{code}?interval_size=30m` for the 20 contracts at T and T−5 (`h3-act01/src/source.rs:169`; category `act01`); VS-P01's raw close at T and T−5 (`h4_act01_source.rs:328-338`, `certificate.rs:250`); INT-TEMP-IP01 (graph `:101`). For a translated cohort, T's chain (D-581, `vyreon-cli/src/views.rs:2043-2046`). Since D-587, the day's pooled option-feed check: the worker's `option_feed::check` over every cohort asset of the day, written once a day as `h3_act01::feed::FeedView` (`VYREON-OPTION-FEED-CHECK@1`: per cadence 30, 15, 5 the four sums in whole contracts, the assets left out, each pooled asset's EOD chain count of its cohort's contracts) and bound as the `option_feed` source of every Cohort-route asset (`views::Day::option_feed_source`; the same bytes for every asset of the day), retained beside the body as `option-feed.json`.
+- **Qualifiers and observations:** no qualifier: the ACT01 `Role` has no `qualifiers` field (`result.rs:96-106`, `deny_unknown_fields`), so no code of the vocabulary can be attached. OBSERVATION (D-587, plan 4.5.1, settlement T6: calibration readings, no boundary, no qualifier): `feed_check.c30.interval_over_eod` and `feed_check.c30.interval_over_snapshot`, the pooled check's two ratios at 30 minutes (`h3-act01/src/result.rs:41` (rel2); one quotient, `h3_act01::feed::ratio`, for the body and the day log), after the arrays (29 roles); SUPPORTED, or WITHHELD REFERENCE_ABSENT when that reference's pooled volume is 0 or covers no contract; NONE and faulted bodies state their own reason on them. No frozen day holds the pooled check's inputs: the ratios on a real day are untested until the canary (D-587).
+- **Undefined on the day:** ZERO_DENOMINATOR, own exact integer test, on the shares, HHI, effective count and log-moneyness quantiles when the qualifying count is 0 (`lib.rs:105-108`, `:295-298`, `:311-316`, `:326-331`) and on `reported_contracts_per_qualified_count` when the jointly counted trades are 0 (`lib.rs:257-258`): conditional roles 6.0 (h), condition role `qualified_count_lower_bound` > 0. The two TV roles ZERO_DENOMINATOR when either endpoint's count is 0 (`h4_act01_source.rs:464-469`): shares of a zero total, arithmetically undefined, but core's sensor-level row (SAI-ACT01, ZERO_DENOMINATOR) counts them conditional too (section 0). NO_QUALIFYING_COHORT on every role when T−5's chain has fewer than two eligible expiries (`certificate.rs:118-120`, `result.rs:48`, `views.rs:1673-1678`; D-574 T7). Non-finite: `Number::supported` refuses it (`lib.rs:24-27`), the slot faults (ENGINE FAULT); per-role UNDEFINED owed (D-580).
 - **Absent:** MISSING_REQUIRED_INPUT when no trade count was delivered (D-237: Intrinio's intervals carry `trade_count: null` before 2024-11-26, `lib.rs:116-131`, `:383-414`) and on the TV when an endpoint lacks counts; MISSING (array cells) for a contract whose rows all carry a null count (`lib.rs:109-110`, `result.rs:220`); INVALID_REQUIRED_INPUT on the contracts-per-trade ratio when a row states zero trades with positive volume (`lib.rs:203-205`, `:255-256`); EMPTY_DELIVERED_POPULATION when T−5's chain was delivered empty (D-117, `result.rs:294-296`); PROVIDER_COVERAGE_START while T−5 is before the provider's first per-contract interval (D-236, `vyreon-cli/src/plan.rs:73-87`); PROVIDER_INPUT_MISSING for a lacking cohort input (`views.rs:2084-2092`); ENGINE_FAULT for a capture that failed here or a damaged view (`views.rs:2096-2109`).
 - **Not applicable:** none. (Census 6.0 Table A lists the cohort-dependent roles under NOT APPLICABLE "only asset-days independently shown to lack a second eligible listed expiry"; the engine states NO_QUALIFYING_COHORT from T−5's own chain, which 6.0 (d) and D-574 T7 class UNDEFINED ON THE DAY.)
 - **Retired here:** the pooled option-feed check's NONE route (NO_GOVERNED_COHORT_CERTIFICATE on whole days, D-574 4.2.7 (a), `views.rs:2004-2007`); the challenge of a cohort across a split or strike reduction with an image in (T−5, T] (D-581: `views.rs:1992-1998`, `result.rs:132-144`). Kept: NO_GOVERNED_COHORT_CERTIFICATE only for an adjustment in [T−5, T] without an image, or two (`views.rs:1996`, `split::Crossing::Unknown`).
 - **Remaining withholdings without a ground:** none reachable in production. Dormant: a governed option-feed outage mask withholds the session total and every share for the whole session (`lib.rs:383-414`); production passes no outage (`h4_act01_source.rs:400`, "D-079 amended: no listed outages").
-- **State:** BUILT on eng-int2, NOT VERIFIED ON A REAL DAY (the canary); changed by D-574 (4.2.7 (a), 4.5.2: @4), D-575 4.1.3 (the window reads a certain adjustment only), D-577 4.0.7 (b) (a refused window session with no adjustment is a missing sample), D-581 (@5-D-581).
+- **State:** BUILT on eng-rel2, NOT VERIFIED ON A REAL DAY (the canary); changed by D-574 (4.2.7 (a), 4.5.2: @4), D-575 4.1.3 (the window reads a certain adjustment only), D-577 4.0.7 (b) (a refused window session with no adjustment is a missing sample), D-581 (@5-D-581), D-587 (@6-D-587: the feed-check observations).
 - **Disagreements:** old map 2.8 (`docs/SENSORS.md:542-549`) states method @3 and NO_GOVERNED_COHORT_CERTIFICATE "STRUCTURAL / PROVIDER, not established which"; code @5-D-581, the certificate reason now only an adjustment without an image (`views.rs:1996`), and NO_QUALIFYING_COHORT added (`result.rs:48`). Census 6.0 Table A row 30 vs D-574 T7 on NO_QUALIFYING_COHORT's class (above). The IP01 registry's successor text for ACT01-INTRADAY still attests "the session-total quantities are withheld" for an outage (`h3-temporal/src/ip01.rs:92`), a path production no longer takes.
 
 ### SAI-ACT01-INTRADAY: Certified activity over time
-- **Method:** `ACT_CERTIFIED_COHORT_FIELD-30M-TEMPORAL-VIEW@4` (`h3-asset/src/h4_activity_view.rs:78`). Layer: base. Reader: Other (registry `:227`): the 20 copied scalars keep the parent's visibility; `qualified_count_lower_bound_by_time`, `qualified_count_time_share` and the four lattice panels EXPORT, the other three arrays PERSIST_SUPPORT (`h3-act01/src/intraday.rs:465-470`, `:500-501`). Unusualness scores none of the copied scalars (`h5-derived/src/unusual.rs:85`).
+- **Method:** `ACT_CERTIFIED_COHORT_FIELD-30M-TEMPORAL-VIEW@5` (`h3-asset/src/h4_activity_view.rs:80` (rel2)). Layer: base. Reader: Other (registry `:227`): the 20 copied scalars keep the parent's visibility; `qualified_count_lower_bound_by_time`, `qualified_count_time_share` and the four lattice panels EXPORT, the other three arrays PERSIST_SUPPORT (`h3-act01/src/intraday.rs:465-470`, `:500-501`). Unusualness scores none of the copied scalars (`h5-derived/src/unusual.rs:85`).
 - **Measures:** SAI-ACT01's cohort on T over time: the parent's first 20 scalar roles copied value for value (`intraday.rs:373-393`; the expiry TV is not copied), the trade count per 30-minute bin and its share of the session's count, the per-contract, per-right and per-expiry count shares, and four 5-strike × bins lattices (expiry 1/2 × call/put) of each cell's share of the session's count (`intraday.rs:41-160`, `:421-518`). The parent body is reproduced from this lattice before the view is built (`intraday.rs:324-355`).
 - **Standard:** Vyreon's own convention (D-036, D-037). ARRAY_REF coordinates carry state and reason, their support the array's (D-582 row 3, D-110 12: the suite converged on the engine's reading; `intraday.rs:508-517`).
 - **Inputs:** the SAI-ACT01 parent and its retained cohort view, VS-P01 at T, INT-TEMP-IP01 (graph `:109`; `h4_activity_view.rs:94-135`); the same 30-minute interval rows as SAI-ACT01 at T (`h4_act01_source.rs:476-499`).
-- **Qualifiers and observations:** none (the intraday `Role` has no `qualifiers` field, `intraday.rs:202-213`); no OBSERVATION role.
+- **Qualifiers and observations:** no qualifier (the intraday `Role` has no `qualifiers` field, `intraday.rs:202-213`). OBSERVATION (D-587): its parent's two `feed_check.c30.*` roles, reproduced value for value as the parent states them (31 roles; the lattice holds no feed).
 - **Undefined on the day:** ZERO_DENOMINATOR on every lattice cell and panel when the session's qualifying count is 0 (`intraday.rs:104-111`, `:493-498`); the copied scalars' and summary arrays' ZERO_DENOMINATOR as SAI-ACT01's (conditional 6.0 (h), condition `qualified_count_lower_bound` > 0); NO_QUALIFYING_COHORT on every role from a NONE parent stating it (`h4_activity_view.rs:110-116`). Non-finite: refused in `Number::supported`; ENGINE FAULT; per-role UNDEFINED owed (D-580).
 - **Absent:** MISSING_REQUIRED_INPUT for every count when no row carries a trade count (D-237, `intraday.rs:84-85`) and on a lattice cell whose row's count is null (`intraday.rs:127-133`); MISSING for a bin whose every row's count is null (`intraday.rs:88-89`); INVALID_REQUIRED_INPUT for an invalid count (`intraday.rs:120-126`); the parent's NONE reasons (EMPTY_DELIVERED_POPULATION, NO_GOVERNED_COHORT_CERTIFICATE) and containment as SAI-ACT01.
 - **Not applicable:** none.
 - **Retired here:** the feed-check NONE route (D-574 4.2.7 (a), view @4).
 - **Remaining withholdings without a ground:** none reachable; the same dormant outage path as SAI-ACT01 (`intraday.rs:84-90` via `lib.rs:383-414`; production passes none, `h4_act01_source.rs:400`).
-- **State:** BUILT on eng-int2, NOT VERIFIED ON A REAL DAY; changed by D-574 (view @4). D-581 changed the parent's cohort translation (strike reductions, the ex-date on T) without a label change here.
+- **State:** BUILT on eng-rel2, NOT VERIFIED ON A REAL DAY; changed by D-574 (view @4; its label comment names D-581's change to the parent's cohort translation, D-584 (8)) and D-587 (@5: the feed-check observations).
 - **Disagreements:** old map 2.8 item 2 cites `intraday.rs:85-138` etc. on fd319730 with no method label; none on content. IP01 successor text (`ip01.rs:92`) as under SAI-ACT01.
 
 ### INT-ACT-TV15: Internal certified-cadence sensitivity
-- **Method:** `INT-ACT-TV15-COMMON-SUPPORT-TWO-CADENCE@5` (`h3-asset/src/h4_activity_view.rs:158`). Layer: base. Reader: Dispositions, default PERSIST (registry `:228`); the body is an `EXECUTED_PRIVATE_CONTROL` with no coordinate (`h3-act01/src/tv15.rs:208-210`). Nothing reaches readers.
+- **Method:** `INT-ACT-TV15-COMMON-SUPPORT-TWO-CADENCE@6` (`h3-asset/src/h4_activity_view.rs` (rel2)). Layer: base. Reader: Dispositions, default PERSIST, no prefix (registry `:228`); the body is an `EXECUTED_PRIVATE_CONTROL` with no coordinate (`h3-act01/src/tv15.rs:208-210`). The control's own readings stay private. D-587 adds four OBSERVATION roles after the private roles and calls them exported (`tv15.rs:71-79` (rel2)); with the registry's PERSIST default unchanged, whether the projection serves them to readers was not traced.
 - **Measures:** For the ACT01 cohort on T, at 15-minute and at 5-minute cadence: for each pair of adjacent bins, the total-variation distance between the two bins' trade-count share vectors over the contracts whose counts are known in both (common support), and per cadence the sum and maximum of the supported pair TVs and their TV-weighted time centroid (fraction of the session) (`tv15.rs:781-895`). Dimensionless.
 - **Standard:** Vyreon's own convention (D-237, D-037); TV distance ½Σ|p−q| bounded at 1 against rounding (`tv15.rs:922-925`).
-- **Inputs:** Intrinio per-contract option intervals at 15m and 5m for the 20 cohort contracts (`h3-act01/src/cadence_source.rs:136`, view `tv15_certified`, `views.rs:2118`); SAI-ACT01-INTRADAY and INT-TEMP-IP01 parents (graph `:110`).
-- **Qualifiers and observations:** none (private rows, `tv15.rs:64-69`).
+- **Inputs:** Intrinio per-contract option intervals at 15m and 5m for the 20 cohort contracts (`h3-act01/src/cadence_source.rs:136`, view `tv15_certified`, `views.rs:2118`); SAI-ACT01-INTRADAY and INT-TEMP-IP01 parents (graph `:110`); since D-587 the day's feed-check view its SAI-ACT01 grandparent bound and retained (no binding of its own).
+- **Qualifiers and observations:** no qualifier (private rows, `tv15.rs:64-69`). OBSERVATION (D-587): `feed_check.c15.interval_over_eod`, `.c15.interval_over_snapshot`, `.c5.interval_over_eod`, `.c5.interval_over_snapshot`, the pooled feed check at 15 and 5 minutes, SUPPORTED or WITHHELD REFERENCE_ABSENT as on SAI-ACT01.
 - **Undefined on the day:** the time centroid ZERO_DENOMINATOR when the supported TVs sum to 0 (`tv15.rs:887-890`, own exact test). A pair one of whose bins has a zero count over the common contracts has no shares (arithmetically undefined) but states INSUFFICIENT_ELIGIBLE (`tv15.rs:797`, `:831`). NO_QUALIFYING_COHORT from a NONE parent (`tv15.rs:148-157`). Non-finite: ENGINE FAULT; per-role UNDEFINED owed (D-580).
 - **Absent:** MISSING_REQUIRED_INPUT on every pair and aggregate when no row carries a trade count (D-237, `tv15.rs:776-780`, `:827-829`); the NONE parent's EMPTY_DELIVERED_POPULATION / NO_GOVERNED_COHORT_CERTIFICATE in the `cohort_state` row (`tv15.rs:128-131`, `:141-157`).
 - **Not applicable:** none.
 - **Retired here:** the feed-check NONE route (D-574, @5).
 - **Remaining withholdings without a ground:** a pair is withheld INSUFFICIENT_ELIGIBLE unless at least 16 of the 20 contracts have known counts in both bins (`tv15.rs:797`, `common.len() >= 16`; the validator's 0.8 at `tv15.rs:432`): a fixed minimum count. On real days after 2024-11-26 the zero fill makes the common support 20 unless rows carry null counts (HYPOTHESIS on frequency). The sum over the supported pairs is a sum over a subset with no bound stated.
-- **State:** BUILT on eng-int2, NOT VERIFIED ON A REAL DAY; changed by D-574 (@5).
+- **State:** BUILT on eng-rel2, NOT VERIFIED ON A REAL DAY; changed by D-574 (@5; its label comment names D-581's cohort translation, D-584 (8)) and D-587 (@6: the feed-check observations).
 - **Disagreements:** old map 2.8 item 3 (`docs/SENSORS.md:558-561`) says method @4 and "Conditions not read"; code @5 with the conditions above (16 of 20 common contracts, both bins' totals positive).
 
 ### SAI-EXQ01: Execution relative to same-row returned quotes
-- **Method:** `SAI-EXQ01-CROSS-SECTIONAL-ARITHMETIC@4` (`h3-asset/src/exq01_present_result.rs:60`). Layer: base. Reader: Other (registry `:220`); every descriptor, count and summary EXPORT, the eligible-event operand `eligible_event_e_ell` PERSIST (`exq01_present_result.rs:134-151`, `:189-217`).
+- **Method:** `SAI-EXQ01-CROSS-SECTIONAL-ARITHMETIC@5` (`h3-asset/src/exq01_present_result.rs` (rel2)). Layer: base. Reader: Other (registry `:220`); every descriptor, count and summary EXPORT, the eligible-event operand `eligible_event_e_ell` PERSIST (`exq01_present_result.rs:134-151`, `:189-217`).
 - **Measures:** Over T's regular-session prints of the ACT01 cohort's 20 contracts, each with the bid and ask the provider returns on the same row: per eligible print e = 2|p − m|/m (relative effective spread) and ℓ = (p − m)/(a − b) (position in the quoted spread, −0.5 at the bid, +0.5 at the ask); published: 17 counts (delivered, eligible, each exclusion class, the size classes), the eligible fraction, median and IQR of e and of ℓ (type 7), the size-weighted median of e, and the shares of prints within 0.05 of the bid (|ℓ+0.5| ≤ 0.05), of the ask, and outside the quote by more than 0.05 (`h3-exq01/src/lib.rs:102-294`).
 - **Standard:** relative effective spread 2|p−m|/m (SEC Rule 605's effective spread, from memory); trade location in the quote (the Lee–Ready quote rule's basis, from memory); Hyndman & Fan (1996) type 7 quantile (from memory). The 0.05 band (with 0.025 and 0.10 kept privately) is Vyreon's own convention.
-- **Inputs:** Intrinio per-contract option trades with same-row bid and ask for T's session (`get_option_trades_by_contract`, `h3-asset/src/exq01_cohort_source.rs:32`; category `exq01`, perishable: the provider keeps about five sessions, `vyreon-graph/src/lib.rs:372-375`); the ACT01 certificate as scope (no measurement parent, graph `:102`).
-- **Qualifiers and observations:** none (role `qualifiers` always empty, `exq01_present_result.rs:111`, `:251`); no OBSERVATION role. 4.5.1's print-volume-against-EOD observation: DECIDED, NOT BUILT.
+- **Inputs:** Intrinio per-contract option trades with same-row bid and ask for T's session (`get_option_trades_by_contract`, `h3-asset/src/exq01_cohort_source.rs:32`; category `exq01`, perishable: the provider keeps about five sessions, `vyreon-graph/src/lib.rs:372-375`); the ACT01 certificate as scope (no measurement parent, graph `:102`); on the retained-capture route, since D-587, the day's feed-check view (as SAI-ACT01) for the EOD counts of the print check.
+- **Qualifiers and observations:** no qualifier (role `qualifiers` always empty, `exq01_present_result.rs:111`, `:251`). OBSERVATION (D-587, plan 4.5.1, roles 33 to 35 of 36): `print_check.print_volume` (the session's positive print sizes of the M0 identity/time selection, summed by the M0 kernel), `print_check.eod_volume` (the EOD chain's count of the cohort's 20 contracts as the feed-check view records it; REFERENCE_ABSENT unless the chain counts every one) and `print_check.print_over_eod` (ZERO_DENOMINATOR over 0, REFERENCE_ABSENT without an EOD volume); units contracts and dimensionless. Unretained and NONE bodies state EVENT_SOURCE_NOT_RETAINED or their NONE reason on them. The EOD counts come from the feed-check view, not a bound EOD chain, so a missing reference is an absent observation, never a withheld value (D-587's recorded deviation from D-585 (3)'s map). Witness: the ETHA1 2026-11-20 call at 15 (print volume 202, EOD 202, ratio 1.0); the zero-reference branches have no real case.
 - **Undefined on the day:** the nine summaries INSUFFICIENT_ELIGIBLE when no print is eligible (an empty sample), the size-weighted median ZERO_DENOMINATOR when eligible prints carry no positive size (`exq01_present_result.rs:195-206`); EMPTY_DELIVERED_POPULATION on the summaries when no print was delivered (the counts publish 0; `:198-199`, `:218-224`); NO_QUALIFYING_COHORT on every role (`exq01_none_candidate.rs:47-60`). ℓ is undefined at a locked quote (a − b = 0): such prints are excluded and counted (`lib.rs:151-152`). Non-finite: `finite()` refuses it (`lib.rs:78-80`); ENGINE FAULT; per-role UNDEFINED owed (D-580).
 - **Absent:** EVENT_SOURCE_NOT_RETAINED on every count, summary and the operand when the cohort exists but no capture of T's prints does (`exq01_present_result.rs:236-266`; `h3-asset/src/h4_exq01.rs:357`); NO_GOVERNED_EXECUTION_SCOPE_CERTIFICATE / EMPTY_DELIVERED_POPULATION on a NONE route (`exq01_none_candidate.rs:7`, `:47-60`); ENGINE_FAULT when the print capture failed here (D-263, `views.rs:2066-2076`).
 - **Not applicable:** none in the engine. Core's census classes EVENT_SOURCE_NOT_RETAINED before its declared print-capture start (2026-10-23) as BEFORE DATA BEGINS; the engine decides it from "no capture exists" (`views.rs:2047`, `:2066-2071`), not from a dated table.
 - **Retired here:** the feed-check NONE route (D-574 4.2.7 (a), @4).
 - **Remaining withholdings without a ground:** none withholds a role. Two eligibility exclusions narrow the population on a measured quote condition: a crossed returned quote (a < b; e and ℓ both defined) and a locked one (e defined) are excluded, counted in `crossed_returned_quote_count` / `locked_returned_quote_count` (`lib.rs:151-155`). By D-574 4.2.8's reading of a crossed book (published as measured) these are candidates for review.
-- **State:** BUILT on eng-int2, NOT VERIFIED ON A REAL DAY; changed by D-574 (@4).
+- **State:** BUILT on eng-rel2, NOT VERIFIED ON A REAL DAY; changed by D-574 (@4) and D-587 (@5: the print check).
 - **Disagreements:** old map 2.9 item 1 (`docs/SENSORS.md:570-578`) says @3 and ZERO_DENOMINATOR "coordinate 3 with eligible events" (matches); code adds NO_QUALIFYING_COHORT. Census 4.12.7 row 2 (EVENT_SOURCE_NOT_RETAINED as NOT APPLICABLE/BEFORE DATA BEGINS) vs the engine's WITHHELD absence (above).
 
 ### SAI-EXQ01-TEMPORAL: Private event-order preservation
@@ -954,8 +982,8 @@ crate's own exact-zero test, not the domain policy's resolution-aware zero.
 - **Absent:** each current cell keeps its parent's state and reason (MISSING / UNSUPPORTED with the tape reason) (`evc01.rs:248-282`); a problem tape session of the history is skipped as a missing sample (D-577 4.0.6, `h4_evc_history.rs:210-217`); a current tape bound absent gives PROVIDER_INPUT_MISSING as UPATH.
 - **Not applicable:** none.
 - **Retired here:** D-082's 20-prior minimum and D-404's 189 floor as withholdings (D-572: one prior, BELOW_75_COMPLETE), gate 2/3 and the day-volume check on its inputs, T's and the priors' (D-567, D-569, D-574).
-- **Remaining withholdings without a ground:** none found. **Engine fault on real data (PROVEN by code; HYPOTHESIS end-to-end):** a SUPPORTED width below zero, T's (`evc01.rs:401`) or any prior's (`:377`), is `InvalidInput`, so the whole slot faults; UQTR now publishes a crossed NBBO close's negative width (D-574 amendment; real witnesses QQQ and TSM 2026-09-18 16:00, `h3-replay/tests/nbbo_real.rs:57-82`). On a session read by the NBBO reader with a crossed close, EVC01 faults that day and on every later day whose 252-session window holds it.
-- **State:** BUILT on eng-int2, NOT VERIFIED ON A REAL DAY; changed by D-567 (@18), D-569 (@19), D-572 (@20), D-574 and D-577 4.0.6 (@21, one bump).
+- **Remaining withholdings without a ground:** none found. A crossed NBBO close's negative width (UQTR publishes it, D-574) is read as measured: the width measure is signed (`evc01::signed`, `evc01.rs:21` (rel2)), so T's and the priors' negative widths and a negative q90 are values, and the body validator accepts them; the path's squared increment and the share volume stay non-negative by definition (D-584 (1); on eng-int2 a negative width was `InvalidInput` and faulted the slot for 252 sessions). Witness: QQQ and TSM 2026-09-18 16:00 on the current cells only; the prior path and a negative q90 are untested on a real prior.
+- **State:** BUILT on eng-rel2, NOT VERIFIED ON A REAL DAY; changed by D-567 (@18), D-569 (@19), D-572 (@20), D-574 and D-577 4.0.6 (@21, one bump), D-584 (1) (a crossed width read as measured; @21 is unpublished, the change rides it).
 - **Disagreements:** old map 2.7 item 6 (`docs/SENSORS.md:527-534`) says @17, INSUFFICIENT_ELIGIBLE under 189 eligible priors: code @21, one prior, 189 the BELOW_75_COMPLETE boundary (`evc01.rs:87-96`). Core's census 6.0 Table B row 76 says the code "requires at least 20 and the current 189 floor": not so on eng-int2. Old map section 5 row 8 (EVC01 baseline 189): retired as a withholding.
 
 ### INT-TEMP-IP01: Temporal preservation registry control
@@ -1130,7 +1158,7 @@ CAPVAL01's price_to_book or provider roles, or FND02's `.as_reported` (`h5-deriv
 
 ### CDD-REF01-02: Effective company binding
 - **Method:** `H5-COMPANY@1` (`vyreon-cli/src/exports.rs:78`, the default of `company_method`, `:111-113`). Layer: base. Reader: Other (`vyreon-sensors/src/lib.rs:230`), projected by `project_company`; no private roles.
-- **Measures:** Whether the company resolves to exactly one provider security for its ticker on T: `binding_state` (TEXT `EXACT_SINGLE_EFFECTIVE_BINDING`), `entity_id`, `template_id` (BANKING for JPM, else NONFINANCIAL), `effective_from` (DATE: T itself under the retrospective registry, H5-CDD-SUCC-8@1) and `effective_to` (an open interval: SUPPORTED null, qualification OPEN_INTERVAL_TYPED_NULL) (`ref01.rs:132-215`). It gates the other four company owners.
+- **Measures:** Whether the company resolves to exactly one provider security for its ticker on T: `binding_state` (TEXT `EXACT_SINGLE_EFFECTIVE_BINDING`), `entity_id`, `template_id` (BANKING or NONFINANCIAL: since D-585 (2) from the company record's own `template` field, Intrinio's "fin" banking and any other stated template nonfinancial, `Template::of_company_record`, `h5-company/src/lib.rs:37` (rel2); of the 17 only JPM states "fin"; a record stating none fails the binding's control; on eng-int2 chosen by ticker), `effective_from` (DATE: T itself under the retrospective registry, H5-CDD-SUCC-8@1) and `effective_to` (an open interval: SUPPORTED null, qualification OPEN_INTERVAL_TYPED_NULL) (`ref01.rs:132-215`). It gates the other four company owners.
 - **Standard:** none established; Vyreon's own convention (H5-CDD-SUCC-7@1: with several exact-ticker rows, keep the one active, not delisted, primary-listing security last traded on or after T, `ref01.rs:58-130`; H5-CDD-SUCC-8@1 retrospective registry).
 - **Inputs:** company capture of T: the Intrinio company record and its securities list (`source.rs:616-690`).
 - **Qualifiers and observations:** none (qualification OPEN_INTERVAL_TYPED_NULL on `effective_to`; the projection serves it NOT_APPLICABLE OPEN_INTERVAL_TYPED_NULL, `vyreon-coordinates/src/lib.rs:318-324`).
@@ -1139,7 +1167,7 @@ CAPVAL01's price_to_book or provider roles, or FND02's `.as_reported` (`h5-deriv
 - **Not applicable:** none stated by the engine; `effective_to` is NOT_APPLICABLE OPEN_INTERVAL_TYPED_NULL in the projection (structural: the interval is open), not in core's `NOT_APPLICABLE_FACTS`.
 - **Retired here:** none.
 - **Remaining withholdings without a ground:** none found. (Classification: CONTROL_FAILED here includes provider inputs that are absent or describe another instrument; see Notes.)
-- **State:** definition unchanged by the rebuild (D-569..D-582) since the first build (label `H5-COMPANY@1`).
+- **State:** BUILT on eng-rel2, NOT VERIFIED ON A REAL DAY; label `H5-COMPANY@1` since the first build. D-585 (2) changes where the template comes from (the record, not the ticker); no value of the 17 moves, so no label moved. Witness: JPM's and COIN's real company records (COIN states "indu" under SIC 6199, which a SIC rule would have mislaid).
 - **Disagreements:** old map 2.10 gives every company owner `H5-COMPANY@5` (`exports.rs:91` on fd319730); on eng-int2 REF01-02 is `@1` and the others have their own labels (`exports.rs:94-111`). The old map's NO_RETAINED_RECORD is a SUCC-7 candidate decision in private evidence (`ref01.rs:85-87`), not a reason.
 
 ### CDD-FND01: As-reported fiscal state
@@ -1149,12 +1177,12 @@ CAPVAL01's price_to_book or provider roles, or FND02's `.as_reported` (`h5-deriv
 - **Stated (D-582):** Where a foreign filer's unit label changes between filings, the engine joins a period's values only through its tag bridge: a restated comparative known by the close, leading with the concept's current tag, whose winning rows carry the cell's normalized unit, the same fiscal year, period type, period end and fiscal start, and a value equal to the cell's within a relative 1e-9 (`fnd.rs:1006-1076`, `bridge_renamed_tags` `:950-1000`; unit labels themselves are joined by the unit-code table, `fnd.rs:235-250`, and the per-entity currency binding, `fnd.rs:1081-1123`). The reference suite's alternative bridges different labels through a restated comparative at the same value. No retained case yet separates the two readings (October 2026: BABA's history from FY2022 against the suite's FY2023 could be either this bridge or the unit-code table, D-110 18, which converges): the engine's stricter bridge stands, stated, until one is found (evidence owed, read-only: a period where the label bridge and the unit table disagree, with the original fact, the comparative, both units and the acceptance times). Reference: ruling "STATED: D-110 6".
 - **Inputs:** company capture of T: Intrinio fundamentals index and as-reported and standardized fact details (`source::facts`), filings accepted by T's close; no same-day parents (`vyreon-graph/src/lib.rs` `n("CDD-FND01","COMPANY",&[])`).
 - **Qualifiers and observations:** PROVIDER_BASIS on a translated scale level and its changes, and on ROA and its changes, and on their percentiles (`fnd.rs:2080-2089, 2170-2172, 2333-2335`); BREAK_IN_SERIES on a change whose two endpoints differ only in the filer's tagged concept, the percentile then reading priors on the current basis only (`fnd.rs:2131-2168, 2220-2224`); BELOW_75_COMPLETE on a percentile with fewer than 75% (rounded up) of its considered prior changes eligible (`fnd.rs:2326-2329`). Legacy qualifications (not D-570 codes): CURRENCY_TRANSLATED_BY_PROVIDER_AT_PERIOD_RATE, SUPERSEDED_BY_LATER_FILED_PERIOD, ANNUAL_FILER_FISCAL_YEAR_ENDPOINT, AVAILABILITY_CLOCK_PROVIDER_FILING_DATE. No OBSERVATION roles.
-- **Undefined on the day:** ZERO_DENOMINATOR by own exact-zero tests in `Ctx::point` (`fnd.rs:1263-1292`), not through `domain::div`: a ratio's or abs-ratio's denominator 0, ROA's mean assets 0, and a scale amount of 0 (ln|0|: arithmetically LOG_OF_NON_POSITIVE, stated ZERO_DENOMINATOR; same census class); a non-zero sub-resolution denominator publishes. NUMERICAL_DOMAIN through `Coordinate::number` (`mod.rs:179-184`). The percentile with no eligible prior: INSUFFICIENT_ELIGIBLE (`fnd.rs:2278-2297`), arithmetically undefined but a reason core's census classes ABSENT (not in `UNDEFINED_ON_THE_DAY_REASONS`).
+- **Undefined on the day:** ZERO_DENOMINATOR by own exact-zero tests in `Ctx::point` (`fnd.rs:1263-1292`), not through `domain::div`: a ratio's or abs-ratio's denominator 0 and ROA's mean assets 0; a scale amount of 0 is LOG_OF_NON_POSITIVE (ln|0|; D-584 (4), `Reason::LOG_OF_NON_POSITIVE`, `fnd.rs:1272` (rel2)); a non-zero sub-resolution denominator publishes. NUMERICAL_DOMAIN through `Coordinate::number` (`mod.rs:179-184`). The percentile with no eligible prior: INSUFFICIENT_ELIGIBLE (`fnd.rs:2278-2297`), arithmetically undefined but a reason core's census classes ABSENT (not in `UNDEFINED_ON_THE_DAY_REASONS`).
 - **Absent:** MISSING_REQUIRED_INPUT (no position, a quarter not constructible, a later-filed statement, ROA's prior assets not a direct period-end, `fnd.rs:805-886, 1236-1246, 1408-1426`); INVALID_REQUIRED_INPUT (the period's winning fact unreadable or duplicates disagreeing beyond relative 1e-9, `fnd.rs:640-658, 787-794, 1228-1230`); NOT_REPORTED_BY_FILER, WITHHELD (a line the filer reports in no admitted filing while reporting the base's other input), on every coordinate of the base, its empty history array WITHHELD with `reason` (`fnd.rs:1959-1965, 2016-2044`; `mod.rs:94-97`); IDENTITY_CONFLICT (two period ends at one fiscal position, gating the base rather than falling back, `fnd.rs:1188-1260, 1408-1414`); REPRESENTATION_INCOMPATIBLE (a change or a quarter derivation across a unit, duration or statement difference, `fnd.rs:902-921, 2161`); NO_PRIOR_HISTORY (no prior position). A changed prior position states its own reason and period end (D-286, `fnd.rs:2164`).
-- **Not applicable:** the banking-template bases for non-banks and `current_ratio` for JPM (`Template::for_ticker`, `h5-company/src/lib.rs:30-37`; `fnd.rs:1996-2009`): an outside fact by core (`NOT_APPLICABLE_FACTS`), though the template is chosen by ticker. `sequential_difference` for an annual filer (`fnd.rs:2188-2201`): the engine reads "annual filer" from the day's own flows (`fnd.rs:738-745`, D-031), so 6.0 (d) applies; core decides it by `FILING_REGIMES` (BABA, TSM from 2024-07-09).
+- **Not applicable:** the banking-template bases for non-banks and `current_ratio` for a banking filer, JPM (`fnd.rs:1996-2009`): an outside fact by core (`NOT_APPLICABLE_FACTS`); since D-585 (2) the template is the company record's own `template` field (`Template::of_company_record`, `h5-company/src/lib.rs:37` (rel2)), no longer chosen by ticker. `sequential_difference` for an annual filer (`fnd.rs:2188-2201`): the engine reads "annual filer" from the day's own flows (`fnd.rs:738-745`, D-031), so 6.0 (d) applies; core decides it by `FILING_REGIMES` (BABA, TSM from 2024-07-09).
 - **Retired here:** D-361's withholdings of ROA across two translated period ends, a translated scale's change and percentile (D-573 4.6.3, PROVIDER_BASIS instead); a tag-only concept change as REPRESENTATION_INCOMPATIBLE (D-573 amendment 1, BREAK_IN_SERIES); TSLA's zero contract revenue (D-573 4.6.5, the `Revenues` total first); the percentile's 12-prior minimum (D-572; `MIN_CONTEXT` 12 -> 1); the NOT_APPLICABLE state of a line the filer never reports (D-582 row 14 as amended: ABSENT); the reason-less WITHHELD history array (D-578 U13).
 - **Remaining withholdings without a ground:** (1) an annual filer's FY flow whose span is not 350-380 days is MISSING_REQUIRED_INPUT (`fnd.rs:833`), a fixed window; (2) D-361's derived quarter over translated flows stays REPRESENTATION_INCOMPATIBLE (`fnd.rs:917-921`), kept by D-573 ("no filer of the 64 reaches it"), though D-573's own reasoning would publish it with PROVIDER_BASIS. UNKNOWN_CLOCK on the changes and percentile (`fnd.rs:2162, 2233-2250`, the FIXES "owner call") fires only under `AcceptanceClock::Missing`; the published evaluation is `Options::governed()` with `ProviderFilingInstant` (`mod.rs:326-334`, `bin/science.rs:122, 175`), so it is not reached on a published body.
-- **State:** BUILT on eng-int2, NOT VERIFIED ON A REAL DAY (the canary); changed by D-572, D-573 (4.6.3, 4.6.5 and amendment 1), D-578 (U13), D-580 (the gate), D-582 (equity scope, row 14).
+- **State:** BUILT on eng-rel2, NOT VERIFIED ON A REAL DAY (the canary); changed by D-572, D-573 (4.6.3, 4.6.5 and amendment 1), D-578 (U13), D-580 (the gate), D-582 (equity scope, row 14), D-584 (4) (ln|0| named LOG_OF_NON_POSITIVE) and D-585 (2) (the template from the record); label `H5-COMPANY@7` rides both.
 - **Disagreements:** (a) `fnd.rs:39-46` documents `AcceptanceClock::Missing` as the governed binding and `ProviderFilingInstant` as "counterfactual only (never published)"; `Options::governed()` uses `ProviderFilingInstant` (`mod.rs:326-334`). (b) `mod.rs:33-37`'s doc on NOT_REPORTED_BY_FILER still says "not applicable to this company as reported"; the code states it WITHHELD/MISSING (`mod.rs:94-97`), as D-582 rules. (c) Old map 2.10: label `@5` (now `@7`); REPRESENTATIONS_DISAGREE listed among FND01's reasons: it is an FND02 qualification (`fnd.rs:2753`). (d) The 4.12.5 STATED text said the comparative carries "the same normalized unit, period and value": the code allows a relative 1e-9 on the value and also requires the same fiscal start and dimensionless RESTATED rows (`fnd.rs:1023-1066`); corrected above.
 
 ### CDD-FND02: Provider-standardized fiscal companion
@@ -1671,8 +1699,9 @@ Read only through git objects. Every `file.rs:line` is on eng-int2. Common to al
   reprice fails, it is the chord of the two straddles (CHORD). With no quoted strike on one side, it is the nearest
   quoted strike at any distance (NEAREST_STRIKE). Only standard contracts with both rights two-sided count
   (`chain.rs:295-331`, `lib.rs:1431-1468`, `lib.rs:1567-1585`, `lib.rs:946-988`). The reprice uses the surface's
-  implied spot, the expiry's identified residual yield and the projected dividends (Drop model). A dividend paid inside
-  the window is part of the move.
+  implied spot, the expiry's own identified residual yield and the projected dividends (Drop model). Since D-585 (1) no
+  other expiry's carry is borrowed: an expiry whose quotes bound no forward is not repriced (the reprice fails, so the
+  chord applies). A dividend paid inside the window is part of the move.
 - **Standard:** the ATM straddle as the priced move is a market convention (from memory). The band and bound
   qualifiers rest on no-arbitrage bounds (Merton 1973; Hull ch. 11, from memory, as cited in the code at
   `lib.rs:1560-1566`). The income-adjusted forward follows Hull ch. 5 (D-582, D-110 16 converged).
@@ -1687,7 +1716,7 @@ Read only through git objects. Every `file.rs:line` is on eng-int2. Common to al
 - **Qualifiers and observations:** the cost and move carry UPPER_BOUND for a chord, or for a reprice above the quote
   band published at the band's top. They carry LOWER_BOUND for a reprice below the band published at its bottom
   (`lib.rs:1570-1578`). OBSERVATION: `surface_straddle_cost` (the surface's straddle at the close, D-122;
-  SURFACE_STRADDLE_NOT_PRICED with its condition) and `nearest_strike_distance` (`lib.rs:1544-1556`). SUPPORT roles:
+  SURFACE_STRADDLE_NOT_PRICED with its condition; CARRY_NOT_IDENTIFIED for an expiry without its own carry, D-585 (1)) and `nearest_strike_distance` (`lib.rs:1544-1556`). SUPPORT roles:
   `relative_half_spread`, `quote_band_lower`, `quote_band_upper`, `source` (QUOTED or NONE), `interpolated`.
 - **Undefined on the day:** `relative_half_spread` with a published cost of 0 is ZERO_STRADDLE_COST, by an exact
   `cost > 0` test (`lib.rs:1539`, `lib.rs:1581`), not through `domain`. Other non-finite values go through the
@@ -1701,14 +1730,13 @@ Read only through git objects. Every `file.rs:line` is on eng-int2. Common to al
 - **Retired here:** D-578 U2 retired WIDE_STRADDLE_QUOTE (D-111's 0.25 half-spread cut), D-122's surface substitute,
   QUOTED_STRADDLE_OUTSIDE_QUOTE_BAND (D-448), D-077's refusal of a failed reprice, and D-501's 2% nearest-strike cut.
 - **Remaining withholdings without a ground:** none found.
-- **State:** BUILT on eng-int2, NOT VERIFIED ON A REAL DAY. Changed by D-578 (U2); D-582 has it STATED (row 12) and
-  converged in the suite (D-110 16). The old map has `@2.5.0`. Untested: the chord and band-edge paths (D-578).
-- **Disagreements:** (1) D-582's STATED row 12, the 4.12.5 drafted entry and the suite ruling all say "the nearest
-  quoted strike within 2% of the close" (`tools/reference/refcheck/rulings.py:35-38` on eng-int2). The code reads the
-  nearest strike at any distance (`chain.rs:327-331`, D-578 U2). The ruling text and D-582's row 12 are stale after
-  integration. (2) The doc comment of the test-only `straddle` still says "within 2% of spot" (`chain.rs:258-269`).
-  This is a comment only. (3) The old map (2.13 item 7) lists WIDE_STRADDLE_QUOTE and
-  QUOTED_STRADDLE_OUTSIDE_QUOTE_BAND. Both are retired.
+- **State:** BUILT on eng-rel2, NOT VERIFIED ON A REAL DAY. Changed by D-578 (U2); D-582 has it STATED (row 12) and
+  converged in the suite (D-110 16); D-585 (1) (the expiry's own carry only; label rides). The old map has `@2.5.0`.
+  Untested: the chord and band-edge paths (D-578). Witness of D-585 (1): UUP 2026-01-13's leg (an @5 surface file priced
+  at the borrowed carry) now states CARRY_NOT_IDENTIFIED.
+- **Disagreements:** (1) Closed on eng-rel2 (D-584 (3)): D-582's row 12 and the suite's ruling said "within 2% of the
+  close"; both now say any distance. (2) Closed on eng-rel2: the test-only `straddle` doc says "at any distance (D-578
+  U2)". (3) The old map (2.13 item 7) lists WIDE_STRADDLE_QUOTE and QUOTED_STRADDLE_OUTSIDE_QUOTE_BAND. Both are retired.
 
 ### DLM-GREEK-EXPOSURE: open-interest-weighted American Greeks and the gamma flip
 - **Method:** `DLM-GREEK-EXPOSURE@2.3.0` (`h5-derived/src/lib.rs:1877`). Layer: day-local. Reader: Other, no private
@@ -1735,8 +1763,12 @@ Read only through git objects. Every `file.rs:line` is on eng-int2. Common to al
   unknown point counting as 1. OBSERVATION: `gamma_flip_level.unresolved_open_interest_share` (`lib.rs:1796-1800`).
 - **Undefined on the day:**
   - NO_POSITIVE_OPEN_INTEREST on the share roles: 0/0, by an exact test (`lib.rs:1810-1814`, `lib.rs:1840-1848`).
-  - NO_SIGN_CHANGE_WITHIN_20_PERCENT is conditional (6.0 (h)) on the profile having no crossing (`lib.rs:1791`). The
-    condition is not published as its own role.
+  - NO_SIGN_CHANGE_WITHIN_20_PERCENT on `gamma_flip_level` and `gamma_flip_distance` (and the cover observation) when
+    the profile does not change sign inside the ±20% grid (`lib.rs:1859` (rel2)): a conditional role (6.0 (h); engine
+    D-585 (7)), not a bound: a book's gamma need not change sign anywhere (a book of calls alone is positive at every
+    spot), so "the flip lies beyond ±20%" presumes a flip not established. Core counts the two roles CONDITIONAL, outside
+    the count (C-124, keyed by role; witness META 2026-09-25 of the first build). The profile's sign is published as
+    `gamma.net_conventional` (the profile's value at today's spot, one sign over the grid).
   - GAMMA_REPRICING_FAILED applies only to a profile with no sign change on its known points that still holds an
     unknown point, where no contract resolves (`stage.rs:621-623`). That has never been seen.
   - None of these go through `domain`; the `number` gate applies.
@@ -1752,8 +1784,9 @@ Read only through git objects. Every `file.rs:line` is on eng-int2. Common to al
     D-228 does for the other Greeks).
   - NO_SUPPORTED_OPEN_INTEREST_ROWS also fires when the book holds no positive-OI row at all (`lib.rs:1772`). An empty
     sum is a true 0 (D-045), not undefined. Whether that case occurs is not established.
-- **State:** BUILT on eng-int2, NOT VERIFIED ON A REAL DAY. Changed by D-579 (U1); the flip is now read from
-  H5-SURFACE@28. The old map has `@2.2.0`.
+- **State:** BUILT on eng-rel2, NOT VERIFIED ON A REAL DAY. Changed by D-579 (U1); the flip is read from
+  H5-SURFACE@29 (D-585 (1): a contract of an expiry without its own carry has no Greeks and counts as unsolved). The
+  old map has `@2.2.0`. Its conditional class: D-585 (7), core C-124.
 - **Disagreements:** the old map (2.13 item 8) describes GAMMA_REPRICING_FAILED as "a point of the gamma profile is
   unknown". Since D-579, a point is unknown only where no contract resolves (`stage.rs:613-623`).
 
@@ -2234,8 +2267,9 @@ Shared facts (stated once here, each cited in the entries):
 - **Disagreements:**
   - The old map (`docs/SENSORS.md` §2.14 item 1) gives `+DLM-LEVEL-HISTORY@3.0.0` and `ordered.rs:243`. The code has @4.0.0
     at `ordered.rs:256`.
-  - VS-O02's `reported_oi_total` may carry LOWER_BOUND (`h3-o02/src/result.rs:164`, D-575), but `ParentRole` reads no
-    qualifiers (`h5-derived/src/lib.rs:58-64`). The ratio does not use the total, so nothing is lost here. See the notes.
+  - Closed on eng-rel2: `ParentRole` reads the parent's qualifiers (D-584 (2); `h5-derived/src/lib.rs:61-95` (rel2)).
+    The put/call shares are copies with no parent qualifier today, and the ratio does not use VS-O02's total, so no
+    value here changes.
 
 ### DLM-PCR-VOLUME: put/call ratio of reported session volume, with its own-history percentiles
 - **Method:** `DLM-PCR-VOLUME@1.2.0+DLM-LEVEL-HISTORY@4.0.0` (`ordered.rs:258`). Layer: history. Reader: Reader::Other, no
@@ -2257,6 +2291,8 @@ Shared facts (stated once here, each cited in the entries):
   - The `coverage_qualifiers` text may say LOW_VOLUME_UNDER_100_CONTRACTS, VOLUME_COVERAGE_CLASSIFICATION_UNRESOLVED
     (unreported_count > 0) or PARTIAL_REPORTED_SUBSET (invalid_count > 0) (`:418-424`).
   - A thin day stays in the history as an eligible position (`:202-204`).
+  - `volume_total` carries VS-O06's LOWER_BOUND (a copy keeps its parent's qualifiers, D-584 (2)); no real LOWER_BOUND
+    total is frozen: untested.
   - No OBSERVATION role.
 - **Undefined on the day:** as DLM-PCR-OI (`ZERO_CALL_DENOMINATOR`, `NUMERICAL_DOMAIN`, `INSUFFICIENT_LEVEL_HISTORY`).
 - **Absent:** `DEPENDENCY_WITHHELD`, `PARENT_COUNT_WITHHELD`, `ENGINE_FAULT`, as DLM-PCR-OI.
@@ -2273,13 +2309,12 @@ Shared facts (stated once here, each cited in the entries):
   - that session is absent from later unusualness histories.
 
   This is a fixed threshold the U5 fix did not reach (FIXES U5's site list omits it). See DLM-UNUSUALNESS.
-- **State:** BUILT on eng-int2, NOT VERIFIED ON A REAL DAY. Changed by D-572 (LEVEL-HISTORY@4.0.0) and D-578 U5 (@1.2.0).
+- **State:** BUILT on eng-rel2, NOT VERIFIED ON A REAL DAY. Changed by D-572 (LEVEL-HISTORY@4.0.0), D-578 U5 (@1.2.0) and D-584 (2) (`volume_total`'s qualifier; label rides).
 - **Disagreements:**
   - The old map (§2.14 item 2) says the percentiles are withheld under 100 contracts and gives the label `@1.1.0`; the code
     publishes them with THIN_INPUT at `@1.2.0`.
   - The U5 retirement (D-578) is incomplete for the scoring and index path (`lib.rs:1982`), as above.
-  - VS-O06's volume total can carry LOWER_BOUND (`h3-o06/src/production_result.rs:183`, D-575 4.3.4). `volume_total`
-    here does not carry it, because `ParentRole` reads no qualifiers (`h5-derived/src/lib.rs:58-64`, `:420`).
+  - Closed on eng-rel2: `volume_total` carries VS-O06's LOWER_BOUND (D-584 (2)).
 
 ### DLM-PCR-HISTORY: one-session change and 5/10/30-session means of the two put/call ratios
 - **Method:** `DLM-PCR-HISTORY@1.5.0` (`ordered.rs:261`). Layer: history. Reader: Reader::Other, no private roles.
@@ -2347,8 +2382,9 @@ Shared facts (stated once here, each cited in the entries):
 - **Qualifiers and observations:**
   - OBSERVATION `contract_basis_evidence.t` and `contract_basis_evidence.t_minus_1`, each NONE, EX_DATE or UNKNOWN
     (`lib.rs:596-597`, `basis.rs:37-43`).
-  - No qualifier is attached. VS-O02's LOWER_BOUND on `reported_oi_total` (`h3-o02/src/result.rs:164`) is not carried to
-    `raw_change_1` (`h5-derived/src/lib.rs:58-64`).
+  - `raw_change_1` (T's VS-O02 total less T−1's) takes its bound from the totals' LOWER_BOUND by interval arithmetic: T's
+    alone LOWER_BOUND, T−1's alone UPPER_BOUND, both PARTIAL_SAMPLE (`raw_bound`, `h5-derived/src/lib.rs:642` (rel2);
+    D-584 (2)). No real LOWER_BOUND total is frozen: untested. No other qualifier.
 - **Undefined on the day:**
   - `ZERO_PRIOR_OI_DENOMINATOR` on `persistent_relative_change_1`, from an exact-zero test (`science.rs:423-424`).
   - `NUMERICAL_DOMAIN` from its own test (`:427`) and from `number`.
@@ -2376,7 +2412,7 @@ Shared facts (stated once here, each cited in the entries):
     "decided, not built" (D-581 amended).
   - (2) HYPOTHESIS, no real case established: `DEPENDENCY_WITHHELD`/`NO_ELIGIBLE_REPORTED_OI` when a total is SUPPORTED but
     `eligible_count` is 0 (`lib.rs:544-546`). An empty book's total of 0 would make the change defined.
-- **State:** BUILT on eng-int2, NOT VERIFIED ON A REAL DAY. Changed by D-575 (4.1.2, @2.3.0) and D-581 amended (@2.4.0).
+- **State:** BUILT on eng-rel2, NOT VERIFIED ON A REAL DAY. Changed by D-575 (4.1.2, @2.3.0), D-581 amended (@2.4.0) and D-584 (2) (`raw_change_1`'s bound; label rides).
 - **Disagreements:**
   - The old map (§2.14 item 4) states `@2.2.0` and both CORPORATE_ACTION reasons on T−1 or T. The code has @2.4.0, no
     UNKNOWN, and EX_DATE on T−1 only.
@@ -2402,7 +2438,9 @@ Shared facts (stated once here, each cited in the entries):
 - **Inputs:** T's VS-O06. History: VS-O06 volumes and the contract-basis evidence. Graph parents: O02, O04, O06, OIJ01, with
   252 sessions (`vyreon-graph/src/lib.rs:163`).
 - **Qualifiers and observations:** BELOW_75_COMPLETE on `prior_21_mean`, on the ratio (the operand's label, `lib.rs:652-656`)
-  and on the percentiles (`:670`). No OBSERVATION role.
+  and on the percentiles (`:670`). `volume_total` carries VS-O06's LOWER_BOUND (a copy, D-584 (2); untested: no real
+  LOWER_BOUND total frozen). `relative_to_prior_21_mean` and `turnover` carry no operand qualifier: D-584 (2) leaves
+  computed readings of a qualified operand to the coordinator. No OBSERVATION role.
 - **Undefined on the day:**
   - `ZERO_REFERENCE_MEAN` (exact-zero denominator, `lib.rs:654`, `science.rs:331-332`).
   - `ZERO_OPEN_INTEREST` on turnover (`lib.rs:684`).
@@ -2420,12 +2458,12 @@ Shared facts (stated once here, each cited in the entries):
   - The restart at a whole split, which the counts now cross by the factor (D-575 4.10.3, second pass).
 - **Remaining withholdings without a ground:** none found. A contract-basis restart at an ex-date that is not a crossed
   whole split stays BEFORE_SERIES (D-572 "left as it is"; census reads it as ABSENT).
-- **State:** BUILT on eng-int2, NOT VERIFIED ON A REAL DAY. Changed by D-572 (LEVEL-HISTORY@4.0.0) and D-575 (@1.5.0).
+- **State:** BUILT on eng-rel2, NOT VERIFIED ON A REAL DAY. Changed by D-572 (LEVEL-HISTORY@4.0.0), D-575 (@1.5.0) and D-584 (2) (`volume_total`'s qualifier; label rides).
 - **Disagreements:**
   - The old map (§2.14 item 5) states `@1.4.0+...@3.0.0` and "prior mean needs 16 of 21". Both are retired.
   - D-575's "Not built (decided)" line ("DLM-OPTIONS-VOLUME ... still restart at a whole split") is superseded by its own
     second-pass amendment. The code crosses (`lib.rs:644-649`).
-  - `volume_total` drops VS-O06's LOWER_BOUND (`h5-derived/src/lib.rs:58-64`, `:640-641`).
+  - Closed on eng-rel2 for `volume_total` (D-584 (2)); the relative and the turnover carry no operand qualifier (open, D-584 (2)).
 
 ### DLM-HV-CONTEXT: 21-session realized volatility and its own-history percentiles
 - **Method:** `DLM-HV-CONTEXT@1.0.0+DLM-LEVEL-HISTORY@4.0.0` (`ordered.rs:267`). Layer: history. Reader: Reader::Other, no
@@ -2453,7 +2491,7 @@ Shared facts (stated once here, each cited in the entries):
 - **Disagreements:** the old map (§2.14 item 6) gives `+DLM-LEVEL-HISTORY@3.0.0`; the code has @4.0.0.
 
 ### DLM-IV30: 30-day at-the-money implied volatility from Vyreon's American surface
-- **Method:** `DLM-IV30@2.1.0` (`h5-derived/src/lib.rs:1016`, emitted at `ordered.rs:319-321`). Layer: history, computed in
+- **Method:** `DLM-IV30@2.2.0` (`h5-derived/src/lib.rs:1068` (rel2), emitted at `ordered.rs:319-321`). Layer: history, computed in
   the ordered pass. It reads no history of its own; its history is read by IV-CONTEXT and IV-CRUSH. Reader: Reader::Other,
   no private roles.
 - **Measures:** `iv30` is VS-IVS01's `iv30`, copied: the at-the-money volatility read at 30 calendar days in total
@@ -2465,9 +2503,9 @@ Shared facts (stated once here, each cited in the entries):
 - **Inputs:** T's VS-IVS01 (Intrinio option quotes in the closing snapshot, H.15 Treasury curve, dividends; base map, not
   re-traced). The graph lists VS-P01 as a parent (`vyreon-graph/src/lib.rs:173`) and the body names P01 among its parents
   (`ordered.rs:320`). The value does not read P01.
-- **Qualifiers and observations:** none attached. VS-IVS01's `iv30` carries THIN_INPUT where the 30-day read rests on a
-  thin local fit (`h3-iv-surface/src/body.rs:76-79`, D-576), and DLM-IV30 drops it (`h5-derived/src/lib.rs:58-64`,
-  `:1032-1043`).
+- **Qualifiers and observations:** `iv30` and its band copy VS-IVS01's qualifiers: THIN_INPUT where the 30-day read rests
+  on a thin local fit (`h3-iv-surface/src/body.rs:76-79`, D-576; D-584 (2), `iv30_roles`, `surface_reading` (rel2)).
+  Witness: UUP 2026-09-24, VS-IVS01 iv30 THIN_INPUT carried (`h5-derived/tests/d584_copied_qualifiers.rs`).
 - **Undefined on the day:** `NUMERICAL_DOMAIN` via `number` only. The h3 parent writes directly: a non-finite value there
   fails the parent body under RFC 8785 (ENGINE FAULT), and a per-role UNDEFINED is owed (D-580).
 - **Absent:** `DEPENDENCY_WITHHELD`, with VS-IVS01's reason (`lib.rs:1032-1040`), or with "VS-IVS01 role absent" when the
@@ -2476,9 +2514,9 @@ Shared facts (stated once here, each cited in the entries):
 - **Retired here:** none in the derived code. Upstream, D-576 4.4.4 publishes iv30 without a finite band (it was
   `NO_STANDARD_ERROR`), so DLM-IV30 publishes more days.
 - **Remaining withholdings without a ground:** none found.
-- **State:** BUILT on eng-int2, NOT VERIFIED ON A REAL DAY. The definition is unchanged by the rebuild (D-569..D-582) since
-  the first build (label `DLM-IV30@2.1.0`). Its parent VS-IVS01 changed by D-576.
-- **Disagreements:** the dropped THIN_INPUT, as above (D-572 "a derived value carries its operand's").
+- **State:** BUILT on eng-rel2, NOT VERIFIED ON A REAL DAY. Changed by D-584 (2) (label `DLM-IV30@2.2.0`; the first build's
+  `@2.1.0`): the parent's THIN_INPUT is carried; the value is unchanged. Its parent VS-IVS01 changed by D-576 and D-585 (1).
+- **Disagreements:** none on eng-rel2 (eng-int2 dropped the parent's THIN_INPUT; D-584 (2) closed it).
 
 ### DLM-IV-CONTEXT: IV30's percentile and range rank in its own history
 - **Method:** `DLM-IV-CONTEXT@2.0.0+DLM-LEVEL-HISTORY@4.0.0` (`h5-derived/src/lib.rs:1084`). Layer: history. Reader:
@@ -2509,7 +2547,7 @@ Shared facts (stated once here, each cited in the entries):
 - **Disagreements:** the old map (§2.14 item 8) gives `@3.0.0`; the code has @4.0.0.
 
 ### DLM-IV-RV: implied minus realized volatility, and their ratio
-- **Method:** `DLM-IV-RV@2.0.0` (`h5-derived/src/lib.rs:1099`). Layer: history (computed in the ordered pass with the IV
+- **Method:** `DLM-IV-RV@2.1.0` (`h5-derived/src/lib.rs:1146` (rel2)). Layer: history (computed in the ordered pass with the IV
   group; it reads no history). Reader: Reader::Other, no private roles.
 - **Measures:**
   - `spread` = IV30 − VS-P03 `CC.W21`, in volatility points;
@@ -2520,7 +2558,9 @@ Shared facts (stated once here, each cited in the entries):
 - **Standard:** implied minus realized volatility is a market convention (a volatility-premium proxy; from memory). Vyreon's
   own convention (D-053).
 - **Inputs:** T's VS-IVS01 `iv30` and T's VS-P03 `CC.W21`. Graph parents: IVS01, P01, P03 (`vyreon-graph/src/lib.rs:175`).
-- **Qualifiers and observations:** none. VS-IVS01's THIN_INPUT on `iv30` is not carried.
+- **Qualifiers and observations:** the SUPPORT `iv30` and `rv21` roles copy their parents' qualifiers (VS-IVS01's
+  THIN_INPUT; D-584 (2)). `spread` and `ratio` carry none: D-584 (2) leaves computed readings of a qualified operand to
+  the coordinator.
 - **Undefined on the day:**
   - `ZERO_RV_DENOMINATOR` on the ratio (exact-zero test, `lib.rs:1101`, `science.rs:331-332`).
   - `NUMERICAL_DOMAIN` (`science.rs:335`, `number`).
@@ -2529,9 +2569,11 @@ Shared facts (stated once here, each cited in the entries):
 - **Not applicable:** none.
 - **Retired here:** none.
 - **Remaining withholdings without a ground:** none found.
-- **State:** BUILT on eng-int2, NOT VERIFIED ON A REAL DAY. The definition is unchanged by the rebuild since the first build
-  (label `DLM-IV-RV@2.0.0`). The IV30 input changed upstream (D-576).
-- **Disagreements:** the dropped THIN_INPUT (as DLM-IV30).
+- **State:** BUILT on eng-rel2, NOT VERIFIED ON A REAL DAY. Changed by D-584 (2) (label `DLM-IV-RV@2.1.0`; the first build's
+  `@2.0.0`): the SUPPORT copies keep their parents' qualifiers; no value changes. The IV30 input changed upstream (D-576,
+  D-585 (1)).
+- **Disagreements:** `spread` and `ratio` do not carry the operand's THIN_INPUT (D-572 "a derived value carries its
+  operand's"; D-584 (2) leaves it open).
 
 ### DLM-IV-TERM: at-the-money IV at 30, 60 and 90 days, the 90/30 ratio, and 5-session changes
 - **Method:** `DLM-IV-TERM@2.1.0` (`h5-derived/src/lib.rs:1021`). Layer: history (it reads its own published tenors 5
@@ -2547,8 +2589,9 @@ Shared facts (stated once here, each cited in the entries):
   (from memory). Vyreon's own convention (D-066, D-086, D-576).
 - **Inputs:** T's VS-IVS01. History: DLM-IV-TERM tenors for 5 sessions (`vyreon-graph/src/lib.rs:179`), version-filtered
   (`ordered.rs:272`; `vyreon-cli/src/derive/mod.rs:789-794`).
-- **Qualifiers and observations:** none. VS-IVS01's THIN_INPUT on `iv30`, `iv60`, `iv90` and `term_90_30`
-  (`h3-iv-surface/src/body.rs:79-88`) is not carried.
+- **Qualifiers and observations:** the three tenors and `term_90_30` copy VS-IVS01's qualifiers (THIN_INPUT,
+  `h3-iv-surface/src/body.rs:79-88`; D-584 (2)); the `change_5.*` roles carry none (D-584 (2) leaves computed readings
+  open).
 - **Undefined on the day:** `NUMERICAL_DOMAIN` (via `number`). The upstream h3 writer has the same RFC 8785 note as
   DLM-IV30.
 - **Absent:**
@@ -2564,8 +2607,8 @@ Shared facts (stated once here, each cited in the entries):
   - Upstream, the 60 and 90-day readings no longer depend on the 30-day state (D-576 4.4.3).
 - **Remaining withholdings without a ground:** none found. `validated` is constant `true` (`lib.rs:1115`, `:1132`), so the
   PERSIST branch is dead code.
-- **State:** BUILT on eng-int2, NOT VERIFIED ON A REAL DAY. Changed by D-576 and D-578 U13 (one bump to @2.1.0, per the
-  D-578 integration note).
+- **State:** BUILT on eng-rel2, NOT VERIFIED ON A REAL DAY. Changed by D-576 and D-578 U13 (one bump to @2.1.0, per the
+  D-578 integration note) and D-584 (2) (copies keep their parent's qualifiers; label rides).
 - **Disagreements:** the old map (§2.14 item 10) states `@2.0.0` and the always-withheld 7/14/180 tenors. Both are gone in
   code.
 
@@ -2691,10 +2734,9 @@ Shared facts (stated once here, each cited in the entries):
 - **State:** BUILT on eng-int2, NOT VERIFIED ON A REAL DAY. Changed by D-572 (@1.9.0), D-575 and D-578 U9 (@1.10.0 each,
   merged) and D-580 (@1.11.0), per `vyreon-cli/src/derive/mod.rs:2015-2023`.
 - **Disagreements:**
-  - (1) **The stated definition is stale.** `unusual::DEFINITION` (`unusual.rs:288`), published in every body as
-    `definition`, still says "no line until 500 pooled scores exist, D-069". The code publishes the line from one pooled
-    value with THIN_INPUT under 500 (`:359-363`, D-578 U9). The doc comment of `line_of_version` (`:544-546`) is stale in
-    the same way.
+  - (1) Closed on eng-rel2 (D-584 (8)): `unusual::DEFINITION` (`unusual.rs:288`, published in every body as
+    `definition`) and the `line_of_version` doc state the line from one pooled score, THIN_INPUT under 500; label @1.11.0
+    rides.
   - (2) **The engine counts flags the API does not.** `calibrated_count` and `flagged_count` count flags against a
     THIN_INPUT line (`ordered.rs:396-400`). D-578 U9 says "vyreon-api's weekly review flags nothing against a THIN_INPUT
     line". The vyreon-api side was not read.
@@ -2712,7 +2754,8 @@ Shared facts (stated once here, each cited in the entries):
 
 What each family's reading could not resolve, every code-vs-document disagreement it found, and the withholdings it found
 without a ground (absent, stamped for another day or instrument, arithmetically undefined, conditional). Findings are
-PROVEN by reading eng-int2's code unless marked HYPOTHESIS; none is traced on a real day. The guard census (plan
+PROVEN by reading eng-int2's code unless marked HYPOTHESIS; none is traced on a real day. Items eng-rel2 closed (D-584,
+D-585, D-587) say so in place. The guard census (plan
 4.12.7) on the merged release line and the coordinator decide each; this list is replaced as they are.
 
 ### Option-population quality, prices and paths, open interest and quote width
@@ -2733,8 +2776,8 @@ PATH-L03-L07, VS-O04, VS-OIJ01) and are folded into Standard or Disagreements.
 
 **Withholdings without a ground found (sites).**
 1. VS-P07: the prior-63 median needs all 63 priors present and valid (`h3-p07/src/production.rs:90-103,153-161`) and any
-   prior volume of 0 withholds ZERO_DENOMINATOR though the median is the denominator (`:105`). Label unchanged
-   (`@2`); D-572 did not reach it.
+   prior volume of 0 withholds ZERO_DENOMINATOR though the median is the denominator (`:105`). Both stand on eng-rel2,
+   whose label `@3-D-584` changed only T's zero volume (LOG_OF_NON_POSITIVE, D-584 (4)); D-572 did not reach them.
 2. VS-P01 and PATH-L01: the FB 2022-06-08 / META 2022-06-09 registered challenge (`h3-p01/src/lib.rs:12-16,517-519`;
    `h3-path/src/lib.rs:139-141`): named asset and date, inside the build's span (Rules in force 5).
 3. VS-SAI-PD01: no resolution test on the MAD scale, no scale published beside z (`h3-pd01/src/production.rs:140-160`;
@@ -2779,17 +2822,20 @@ PATH-L03-L07, VS-O04, VS-OIJ01) and are folded into Standard or Disagreements.
 9. Undefined cases stated with codes core's UNDEFINED list lacks (core would count them ABSENT): INSUFFICIENT_ELIGIBLE
    (CAP126 percentiles with no member, D-572 calls this undefined; O01 one-strike gaps; O03/O06 zero-weight marginals;
    O04 empty book), DEGENERATE_INPUT (PD01 zero MAD; P01/PATH non-finite logs), NO_PERSISTENT_EXPIRY (O04, OIJ01), NO_ELIGIBLE_REFERENCE (OIJ01), NUMERICAL_DOMAIN for a negative variance
-   (P03; D-580's SqrtOfNegative). Logs of zero are stated ZERO_DENOMINATOR (PATH-L02, P03, P07, O02, L01), not
-   LOG_OF_NON_POSITIVE.
+   (P03; D-580's SqrtOfNegative). Closed on eng-rel2: the logs of zero are LOG_OF_NON_POSITIVE (D-584 (4): PATH-L02,
+   P03, P07, O02, O03, L01).
 10. None with core's 6.0 (h) list: it keys every continuation ratio of the group and VS-O04's path efficiency by role
-    (C-121).
+    (C-121). Core's sensor-level row for PATH-L03-L07 (kept for counts made before the grain) also counts its flat-path
+    ZERO_DENOMINATOR (net-to-gross, the QV ratios) as conditional (section 0).
 11. Old map (fd319730): stale labels for P01, PATH-L01/L02/L03-L07, P03, PD01, Q05, O02, O03, O04, OIJ01, O06, L01;
     P03 lists four estimators (five, Parkinson included); OIJ01 credited with path efficiency; O02 and OIJ01 method
     labels taken from `h4_history_endpoint.rs` (the history-endpoint bodies, still `@1` / `@2-D-517`); SOURCE_CLOCK_AFTER_CUTOFF
     listed for O02 (tests only on eng-int2); O03's challenge described as a registered challenge (D-581: an adjustment
     without an image); "fewer than 95" floors throughout (now one, D-572).
-12. Pinned kernel contracts carry stale strings: `p01-...json` (`@1`, minimum 63), `o02-...json`, `o04-...json`,
-    `l01-...json` (`...MIN95...` beside minimum 1). They are pinned bytes (`catalogue.rs:1131-1165`), not read as rules.
+12. Pinned kernel contracts: on eng-rel2 the daily owners' (VS-P01, VS-P03, VS-P07, SAI-PD01, PATH-L01, PATH-L02,
+    PATH-L03-L07) state the methods their owners run (D-585 (6), with a check that each does); `o02-...json`,
+    `o04-...json` and `l01-...json` still carry stale strings (`...MIN95...` beside minimum 1). They are pinned bytes
+    (`catalogue.rs:1131-1165`), not read as rules.
 13. Registry: VS-O03's `spot_log_moneyness` PERSIST prefix names no role (`vyreon-sensors/src/lib.rs:207`).
 14. D-581 "Finding" (ex-date open interest is the previous close's on the old codes) stands for VS-O03's change with T
     on the ex-date; not changed here.
@@ -2810,20 +2856,20 @@ Code vs document disagreements:
    D-581's narrower challenge in code (`vyreon-cli/src/views.rs:903-909`).
 4. VS-V03-CURRENT states NO_SURFACE_FIT where VS-IVS01 states INSUFFICIENT_SURFACE_QUOTES (`h3-v03/src/result.rs:159-162`).
 5. D-576 4.4.4 vs `h3-iv-surface/src/lib.rs:875` (non-finite covariance withholds the whole fit, levels included).
-6. D-576 4.4.6 "no residual yield is assumed" vs `h1-numerics/src/american_day.rs:807-831` (an expiry without its own forward
-   is inverted at the nearest identified expiry's carry).
+6. Closed on eng-rel2 (D-585 (1)): on eng-int2 an expiry without its own forward was inverted at the nearest identified
+   expiry's carry, against D-576 4.4.6's "no residual yield is assumed".
 7. `h1-contract/src/lib.rs:58-61` CARRY_NOT_IDENTIFIED definition stale vs D-576 (`h5_surface.rs:359`).
 8. 4.12.5 D-155 text: "within 0.02 vol points" at twice the steps; code also requires four times (`h1-numerics/src/american.rs:821`).
-9. M0-ANALYTICS: row states 8/10/12 labelled NO_MID and read as OUTSIDE_SOLVER_DOMAIN (`h3-m0-analytics/src/american.rs:58-74, 222-231`);
-   state 11 comment stale (`:71-72`).
+9. M0-ANALYTICS: row states 8 and 12 labelled NO_MID (`h3-m0-analytics/src/american.rs:58-74`); on eng-rel2 state 10 is
+   NOT_INVERTED / MODEL_INPUT_UNAVAILABLE and the state 10/11 comment is current (D-585 (1)).
 10. M0-IV-PROFILE: census row 80 "being retired by 4.4" vs `iv_profile.rs:577-586` (scenario gates still at 3/1 and 7/2).
 11. M0-IV-CHANGE: reason mapping (`bin/probe_iv_change_full.rs:178, 181`): non-positive log endpoint → INSUFFICIENT_ELIGIBLE;
     method/unit difference → PROVIDER_ANALYTIC_UNRESOLVED.
 12. M0-GAMMA's 20-cell gate vs D-575's one-cell ruling for SAI-G01 (`h3-m0-gamma/src/lib.rs:261-262`; `store/projection.rs:196`).
 13. Old map (traced on fd319730): labels and titles superseded for every sensor here except M0-ANALYTICS and M0-GAMMA
     (V02 @1 → @2-D-582; V03 @3 → POOLED-SURFACE@4; IVSC @2-D-086 → FIVE-SESSION-CHANGE@4-D-581; MATCHED @3-D-400 →
-    @5-D-581; G01 @1 → @3-D-582; H5-SURFACE@26 → @28; M0-IV-PROFILE/IV-CHANGE 1.1.0 → 1.3.0; M0-GAMMA-CHANGE 1.2.0 → 1.3.0;
-    M0-PRINT-SIZE 1.2.0 → 1.3.0).
+    @5-D-581; G01 @1 → @3-D-582; H5-SURFACE@26 → @28 → @29 (D-585 (1)); M0-IV-PROFILE/IV-CHANGE 1.1.0 → 1.3.0;
+    M0-GAMMA-CHANGE 1.2.0 → 1.3.0; M0-PRINT-SIZE 1.2.0 → 1.3.0 → 1.4.0 (D-587)).
 
 Withholdings without a ground found (site, constant):
 - VS-V02 / SAI-G01 / native profile: D-023 solver bounds 1e-4, 4.9999 (`h2-option-source/src/lib.rs:42-47`).
@@ -2853,7 +2899,8 @@ entries name no STATED definition for this group; its two suite convergences (D-
 SAI-ACT01-INTRADAY; row 9, D-110 14, the temporal missingness literal) are folded into the Standard lines.
 
 **Found (PROVEN by code reading; real-day effect HYPOTHESIS until the canary).**
-1. INT-TEMP-EVC01 faults on a negative width. `h3-temporal/src/evc01.rs:377` (prior) and `:401` (T) refuse a SUPPORTED
+1. Closed on eng-rel2 (D-584 (1): the width measure is signed, a negative width read as measured). On eng-int2
+   INT-TEMP-EVC01 faulted on a negative width: `h3-temporal/src/evc01.rs:377` (prior) and `:401` (T) refuse a SUPPORTED
    value below zero (`InvalidInput`); since D-574's NBBO amendment UQTR publishes a crossed close's negative width
    (witnesses QQQ, TSM 2026-09-18 16:00 in `h3-replay/tests/nbbo_real.rs:57-82`). A crossed close read by the @16
    reader faults EVC01 that day and for the next 252 sessions of that asset. Not a withholding by a rule: an engine
@@ -2866,8 +2913,8 @@ SAI-ACT01-INTRADAY; row 9, D-110 14, the temporal missingness literal) are folde
 4. ACT01-family bodies (SAI-ACT01, SAI-ACT01-INTRADAY, INT-ACT-TV15) have no `qualifiers` field, so neither D-570's
    vocabulary nor D-581's not-built ADJUSTMENT_IN_WINDOW can be attached without a schema change; the name
    `qualified_count_lower_bound` is the only statement that a mixed-null session's total is a lower bound.
-5. D-581 changed the cohort translation SAI-ACT01-INTRADAY and INT-ACT-TV15 measure on (strike reductions, the ex-date on
-   T) without bumping their labels (@4, @5); only SAI-ACT01's moved (@5-D-581). For D-273's method-version comparison.
+5. Closed on eng-rel2: the @4 and @5 labels' comments name D-581's change to the cohort translation (D-584 (8)); D-587
+   then moved all three (SAI-ACT01 @6-D-587, SAI-ACT01-INTRADAY @5, INT-ACT-TV15 @6).
 6. A D111 DEGENERATE bin (U15) counts as present for UPATH's labels (`upath.rs:146-147` reads tape presence, the level
    reads D111's cell), so a summary missing that bin's increment carries no PARTIAL_SAMPLE.
 7. Stale text, no value effect: `uact.rs:128` (summary needs a complete session); label comments "METHOD @15" in
@@ -2889,7 +2936,8 @@ SAI-ACT01-INTRADAY; row 9, D-110 14, the temporal missingness literal) are folde
 
 **Code vs document disagreements (one list).**
 1. Old map 2.7-2.9 labels: D111 @12/READ@10/METHOD@14 → @15/READ@13/METHOD@16; UPATH @15 → @17; UACT @8 → @10; UQTR @9 →
-   @11; EVC01 @17 → @21; ACT01 @3 → @5-D-581; TV15 @4 → @5; EXQ01 @3 → @4; EXQ01-TEMPORAL @3 → @4.
+   @11; EVC01 @17 → @21; ACT01 @3 → @5-D-581 → @6-D-587; ACT01-INTRADAY → @5 (D-587); TV15 @4 → @5 → @6 (D-587);
+   EXQ01 @3 → @4 → @5 (D-587); EXQ01-TEMPORAL @3 → @4.
 2. Old map 2.7 items 3-6 and section 5 rows 1-5, 7, 8 (EVC01 189): gate 1, 2, 3, the 0.1% corruption gate, the dropout
    minute, the full-session summaries and EVC01's 189-prior minimum are retired as withholdings (D-569, D-574, D-567,
    D-572); row 6 (a silent minute) survives as the bin's TAPE_GAP absence (`official.rs:364-366`); rows 19-20 (print
@@ -2941,9 +2989,9 @@ Code-vs-document disagreements:
    - FND01's annual filer (`fnd.rs:743-745`) and CAPVAL01's foreign filer (`capval.rs:682-687`), both from the annual-only flows.
    - EVENTS01's filing regime (`events.rs:771-797`). Core's `FILING_REGIMES` covers BABA and TSM only; the 8-K regime of the other 15 is a comment there, not a row.
    - JPM's deposit-taker status, from the statement's deposit lines (`fnd.rs:1498`).
-   - FND01's banking template, chosen by ticker (`h5-company/src/lib.rs:30-37`): a named-asset rule against Rules in force 5. Core accepts it as a Table A fact.
+   - Closed on eng-rel2 (D-585 (2)): FND01's banking template was chosen by ticker (a named-asset rule against Rules in force 5); it is now the company record's own `template` field. Core accepts it as a Table A fact.
 9. Core's `CONDITIONAL_ROLES` describes EVENTS01's NOT_APPLICABLE as an empty event window. The engine also states NOT_APPLICABLE for the other regime's release anchor, which is a regime fact.
-10. FND01's percentile with no eligible prior is arithmetically undefined but stated INSUFFICIENT_ELIGIBLE, which core counts as ABSENT. FND01 also states ln(0) as ZERO_DENOMINATOR; it is LOG_OF_NON_POSITIVE, the same census class.
+10. FND01's percentile with no eligible prior is arithmetically undefined but stated INSUFFICIENT_ELIGIBLE, which core counts as ABSENT. FND01's ln(0) is LOG_OF_NON_POSITIVE on eng-rel2 (D-584 (4); it was ZERO_DENOMINATOR, the same census class).
 11. Company numbers outside the D-580 gate: the history-array cells (`fnd.rs:2348`) and the `json!` observations (`capval.rs:903, 1023, 1066, 1228`).
 
 Withholdings without a ground (company and macro):
@@ -2999,8 +3047,7 @@ Withholdings without a ground: none found in the FIELD owners on eng-int2. The t
    - Documents: D-582 STATED row 12, the 4.12.5 drafted entry and `tools/reference/refcheck/rulings.py:35-38` say
      "within 2% of the close".
    - Code: any distance (`h5-derived/src/chain.rs:327-331`, D-578 U2).
-   - D-582's row and the suite ruling are stale after the eng-int2 integration. The Stated line above is corrected to
-     the code.
+   - Closed on eng-rel2 (D-584 (3)): D-582's row 12 and the suite ruling now say any distance.
 2. DLM-CANDLESTICK's label: the 4.12.5 drafted entry says `@1.3.0`; the code says `@1.4.0` (`technical.rs:324`). The
    rules agree.
 3. D-580's claim that h5-derived's `number` states a NaN or ∞ as NUMERICAL_DOMAIN does not hold for the six technical
@@ -3014,8 +3061,8 @@ Withholdings without a ground: none found in the FIELD owners on eng-int2. The t
    GREEK-EXPOSURE flip on any unknown point, VWAP's gates 1 and 2, and EVENT-WINDOW's NO_UPCOMING_EARNINGS_DATE.
    Its labels are all older (see each State line). It also lists BENCHMARK_UNAVAILABLE for DLM-RELATIVE-PERFORMANCE,
    which the code never writes there.
-6. Comments only: `h5-derived/src/lib.rs:1918` (`premium_roles` says `@1.1.0`, the label is `@1.4.0`) and
-   `chain.rs:258-269` (the test-only `straddle` says "within 2% of spot").
+6. Comments only: `h5-derived/src/lib.rs:1918` (`premium_roles` says `@1.1.0`, the label is `@1.4.0`); the test-only
+   `straddle` doc (`chain.rs:258-269`, "within 2% of spot") is corrected on eng-rel2 (D-584 (3)).
 
 **Withholdings without a ground found on eng-int2:**
 1. DLM-GREEK-EXPOSURE: CHARM_NOT_RESOLVED. One solved row without charm withholds all charm totals
@@ -3091,14 +3138,17 @@ Older strings in `technical.rs` (1.1.0, 1.13.0, 2.0.0, 2.1.0, 3.2.8, 3.3.0) exis
 - No real day was traced for any finding below. Each is PROVEN from code only, except where marked HYPOTHESIS.
 
 **Every code-vs-document disagreement:**
-1. `unusual::DEFINITION` (`h5-derived/src/unusual.rs:288`) still states "no line until 500 pooled scores"; the code and
-   D-578 U9 publish from one value with THIN_INPUT. The `line_of_version` doc comment (`:544-546`) is stale too.
+1. Closed on eng-rel2 (D-584 (8)): `unusual::DEFINITION` and the `line_of_version` doc state the line from one pooled
+   value with THIN_INPUT under 500, as the code and D-578 U9 do.
 2. DLM-UNUSUALNESS's `flagged_count` and `calibrated_count` include flags against THIN_INPUT lines (`ordered.rs:396-400`),
    while D-578 U9 says the weekly review flags none.
 3. DLM-PCR-VOLUME's scoring and index exclusion under 100 contracts (`h5-derived/src/lib.rs:1980-1983`) survives D-578 U5,
    whose FIXES site list does not name it.
-4. **Parent qualifiers are not carried into derived copies.** `ParentRole` (`h5-derived/src/lib.rs:58-64`) reads no
-   qualifiers, which goes against D-572's "a derived value carries its operand's". The affected copies:
+4. **Parent qualifiers and derived copies: closed on eng-rel2 for copies (D-584 (2)).** `ParentRole` reads the parent's
+   qualifiers and every copy carries them; DLM-OI-CHANGE's `raw_change_1` takes an interval-arithmetic bound. Computed
+   readings of a qualified operand (IV-RV's spread and ratio, IV-TERM's changes, IV-CONTEXT's percentiles,
+   OPTIONS-VOLUME's relative and turnover) carry none: D-584 (2) leaves them to the coordinator. On eng-int2 the copies
+   carried nothing:
    - DLM-IV30, DLM-IV-TERM and DLM-IV-RV drop VS-IVS01's THIN_INPUT (`h3-iv-surface/src/body.rs:79-88`);
    - DLM-PCR-VOLUME's and DLM-OPTIONS-VOLUME's `volume_total` drop VS-O06's LOWER_BOUND
      (`h3-o06/src/production_result.rs:183`);
