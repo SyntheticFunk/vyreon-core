@@ -524,18 +524,33 @@ async fn current(c: &impl GenericClient, s: &Settings, now: &str, open: &[Open],
         .part(c, &REFCHECK, async {
             // C-073: the days due get their re-run first, so a day whose re-run was just queued is
             // not counted as not run
-            // C-087: none while the backfill is stopped (`vyreon-core backfill stop`), as with the setting `off`
+            // C-087: none while the backfill is stopped (`vyreon-core backfill stop`), as with the setting `off`;
+            // C-123 (release audit 2026-11-30, core 2): but the nightly days' (C-119 turned their in-block check off)
             let mut rerun = s.refcheck_rerun_hours.filter(|_| s.refcheck_from.is_some());
-            if rerun.is_some() && crate::backfill::stopped(c).await? {
+            let nightly = rerun;
+            let stopped = rerun.is_some() && crate::backfill::stopped(c).await?;
+            if stopped {
                 rerun = None;
             }
             // C-122: a running build's every stride-th built day is sampled as it lands, before the re-runs are queued
             refcheck::record_stride(c, &s.profile).await?;
-            if let (Some(hours), Some(from)) = (rerun, &s.refcheck_from) {
-                refcheck::queue_reruns(c, &s.profile, from, hours, now).await?;
+            if let (Some(hours), Some(from)) = (nightly, &s.refcheck_from) {
+                refcheck::queue_reruns(c, &s.profile, from, hours, now, stopped).await?;
             }
-            let checks = refcheck::state_with(c, &s.profile, s.refcheck_from.as_deref(), rerun, now).await?;
+            let checks = refcheck::state_with(c, &s.profile, s.refcheck_from.as_deref(), rerun, now, false).await?;
             let mut found = Vec::new();
+            if stopped {
+                let nightly_checks = refcheck::state_with(c, &s.profile, s.refcheck_from.as_deref(), nightly, now, true).await?;
+                if let Some(summary) = nightly_checks.not_run_summary() {
+                    found.push(Found {
+                        kind: "REFCHECK_NOT_RUN",
+                        key: NIGHTLY_REFCHECK_KEY.into(),
+                        summary: format!("Nightly days (the backfill stopped): {summary}"),
+                        command: "vyreon-core refcheck list".into(),
+                        detail: None,
+                    });
+                }
+            }
             if let Some(summary) = checks.disagree_summary() {
                 found.push(Found { kind: "REFCHECK_DISAGREES", key: "refcheck".into(), summary, command: "vyreon-core refcheck list".into(), detail: None });
             }
@@ -1623,6 +1638,14 @@ pub const QUIET_MINUTES: f64 = 30.0;
 /// C-091: the problems a deliberate stop of the backfill causes itself (`vyreon-core backfill stop`: its cancelled
 /// passes leave days not derived, its days are left unchecked); neither opened nor resolved while it is stopped.
 pub const STOP_SUPPRESSED: [&str; 2] = ["NOT_DERIVED", "REFCHECK_NOT_RUN"];
+/// C-123 (release audit 2026-11-30, core 2): the key of REFCHECK_NOT_RUN for the nightly days read while the backfill is
+/// stopped; the stop does not cause it (the nightly runs on), so it is never suppressed.
+pub const NIGHTLY_REFCHECK_KEY: &str = "refcheck nightly";
+
+/// Whether the backfill's deliberate stop suppresses a problem of `kind` and `key` (C-091; C-123).
+fn stop_suppressed(kind: &str, key: &str) -> bool {
+    STOP_SUPPRESSED.contains(&kind) && key != NIGHTLY_REFCHECK_KEY
+}
 
 /// Whether the backfill is stopped (C-087), read in a savepoint: a database before 0064 (or a part of it renamed
 /// away, a test's) reads as not stopped.
@@ -1645,7 +1668,7 @@ async fn backfill_stopped(c: &impl GenericClient) -> Result<bool, String> {
 async fn open_one(c: &impl GenericClient, f: &Found, now: Option<&str>) -> Result<bool, String> {
     // a publish opens NOT_DERIVED in its own transaction: it waits for a digest being composed
     c.execute(PROBLEM_LOCK, &[]).await.map_err(db)?;
-    if STOP_SUPPRESSED.contains(&f.kind) && backfill_stopped(c).await? {
+    if stop_suppressed(f.kind, &f.key) && backfill_stopped(c).await? {
         return Ok(false);
     }
     let quiet = QUIET_KINDS.contains(&f.kind);
@@ -1757,7 +1780,7 @@ async fn check_queued(client: &mut Client, s: &Settings, now: &str, queueing: Op
     let checked = current(&tx, s, now, &open, queueing).await?;
     // C-091: while the backfill is stopped by the owner, what the stop itself causes is neither opened nor resolved
     let stopped = backfill_stopped(&tx).await?;
-    let found: Vec<Found> = checked.found.into_iter().filter(|f| !(stopped && STOP_SUPPRESSED.contains(&f.kind))).collect();
+    let found: Vec<Found> = checked.found.into_iter().filter(|f| !(stopped && stop_suppressed(f.kind, &f.key))).collect();
     let mut change = Change { failing: checked.failed.iter().map(|(p, e)| format!("{}: {e}", p.key)).collect(), ..Change::default() };
     // C-091: the quiet problems (a stall that may heal itself): said once they have held QUIET_MINUTES, resolved
     // without a word before
@@ -1808,7 +1831,7 @@ async fn check_queued(client: &mut Client, s: &Settings, now: &str, queueing: Op
         if o.kind == WATCH_FAILING && TICK_PARTS.iter().any(|p| p.key == o.key) {
             continue;
         }
-        if stopped && STOP_SUPPRESSED.contains(&o.kind.as_str()) {
+        if stopped && stop_suppressed(&o.kind, &o.key) {
             continue;
         }
         if !found.iter().any(|f| f.kind == o.kind && f.key == o.key) {

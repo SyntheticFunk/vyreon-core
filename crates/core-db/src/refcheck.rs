@@ -419,7 +419,8 @@ const CHECKING_D: &str = "EXISTS (SELECT FROM core.lease_revision lr JOIN core.l
 /// whether a worker that published either is still checking it. C-074 (release-2 audit, Codex 11, Gemini 7):
 /// the day's publication is the later of its base's and its day-local revision's, so a day-local-only
 /// republish is due `hours` after it, not after the base it kept.
-fn current_days() -> String {
+/// `nightly_only`: a SQL boolean (a parameter) that keeps only the nightly days (`core.refcheck_nightly`, C-123).
+fn current_days(nightly_only: &str) -> String {
     format!(
         "SELECT d.revision_id AS base, d.represented_date AS day, d.engine_build, GREATEST(d.published_at, lp.published_at) AS published_at,
                 lp.revision_id AS local, ({CHECKING_D} OR {CHECKING_L}) AS checking
@@ -427,7 +428,8 @@ fn current_days() -> String {
          LEFT JOIN LATERAL (SELECT l.revision_id, l.published_at FROM vyreon.day_revision l
                             WHERE l.base_revision = d.revision_id AND l.day_local AND l.state = 'PUBLISHED' ORDER BY l.revision_id DESC LIMIT 1) lp ON true
          WHERE d.profile_id = $1 AND d.state = 'PUBLISHED' AND d.base_revision IS NULL AND d.represented_date >= $2::text::date
-           AND core.refcheck_expected($1, d.represented_date, d.revision_id)"
+           AND core.refcheck_expected($1, d.represented_date, d.revision_id)
+           AND (NOT {nightly_only} OR core.refcheck_nightly($1, d.represented_date))"
     )
 }
 
@@ -509,7 +511,11 @@ const STRIDE_DAY: &str = "EXISTS (SELECT FROM core.refcheck_sample s WHERE s.pro
 /// none (it stays not run: REFCHECK_NOT_RUN). Once per (base, day-local) pair: a unique index refuses
 /// a second (migration 0055), so two watches never queue one twice. Returns (session, job), oldest
 /// first, with one log line when any was queued.
-pub async fn queue_reruns(c: &impl GenericClient, profile: &str, from: &str, hours: f64, now: &str) -> Result<Vec<(String, i64)>, String> {
+///
+/// C-123 (release audit 2026-11-30, core 2): while the backfill is stopped only the nightly days are queued
+/// (`nightly_only`), and a nightly day's re-run is queued at priority 1 always: the scaler counts the nightly's work
+/// whatever the stop (`core.scaler_count`), so the nightly is still checked (C-119 turned its in-block check off).
+pub async fn queue_reruns(c: &impl GenericClient, profile: &str, from: &str, hours: f64, now: &str, nightly_only: bool) -> Result<Vec<(String, i64)>, String> {
     // release audit (Gemini 2): nothing is queued while the queue is paused (a release's hand-over
     // runs paused: a re-run queued between its preview and its hand-over changed what it moves), nor
     // while a schedule or hand-over holds the scheduler's lock (Codex 14: a re-run queued under a build
@@ -559,21 +565,21 @@ pub async fn queue_reruns(c: &impl GenericClient, profile: &str, from: &str, hou
                           FROM due
                           WHERE NOT EXISTS (SELECT FROM core.refcheck_report r WHERE {completed} AND r.stored_at <= $3::text::timestamptz)
                             AND NOT EXISTS (SELECT FROM core.job j WHERE {pair} AND j.state <> 'CANCELLED'))
-                 INSERT INTO core.job (kind, profile_id, engine_build, first_session, last_session, next_session, scope, max_attempts)
+                 INSERT INTO core.job (kind, profile_id, engine_build, first_session, last_session, next_session, scope, max_attempts, priority)
                  SELECT 'REFCHECK', $1, runner, day, day, day,
                         jsonb_build_object('base_revision', base, 'day_local_revision', local)
                         || COALESCE((SELECT jsonb_build_object('measurements', x.m) FROM (SELECT {scoped} AS m) x WHERE x.m IS NOT NULL), '{{}}'::jsonb),
-                        {RERUN_ATTEMPTS}
+                        {RERUN_ATTEMPTS}, CASE WHEN core.refcheck_nightly($1, day) THEN 1 ELSE 0 END
                  FROM todo WHERE runner IS NOT NULL ORDER BY day
                  ON CONFLICT DO NOTHING
                  RETURNING first_session::text, job_id",
-                current = current_days(),
+                current = current_days("$5::boolean"),
                 replaced = replacing("d.day", "$1"),
                 scoped = SCOPED_MEASUREMENTS,
                 completed = completed_for_pair("due.base", "due.local"),
                 pair = job_of_pair("due.base", "due.local"),
             ),
-            &[&profile, &from, &now, &hours],
+            &[&profile, &from, &now, &hours, &nightly_only],
         )
         .await
         .map_err(db)?;
@@ -913,7 +919,7 @@ pub struct State {
 /// The reference checks' state at `now` (`from`: the first session every published day of which
 /// is expected to have a report; None: only the reports sent count).
 pub async fn state(c: &impl GenericClient, profile: &str, from: Option<&str>, now: &str) -> Result<State, String> {
-    state_with(c, profile, from, None, now).await
+    state_with(c, profile, from, None, now, false).await
 }
 
 /// `state`, with re-runs on (C-073, `rerun_hours`: `queue_reruns`' hours): a day whose check is still
@@ -921,7 +927,11 @@ pub async fn state(c: &impl GenericClient, profile: &str, from: Option<&str>, no
 /// yet while the day is not due: published under `rerun_hours` ago, or its publishing worker still
 /// holding its lease). REFCHECK_NOT_RUN then holds only a day whose re-run also failed to complete, or
 /// that no running build could be given.
-pub async fn state_with(c: &impl GenericClient, profile: &str, from: Option<&str>, rerun_hours: Option<f64>, now: &str) -> Result<State, String> {
+///
+/// C-123 (release audit 2026-11-30, core 2; core.agy 5.2): `nightly_only` judges the nightly days alone (the watch's read
+/// while the backfill is stopped); a report of a day no longer expected to be checked (under the sample plan, outside the
+/// sample and the nightly) is not read as one not run: it kept REFCHECK_NOT_RUN open with no re-run ever queued for it.
+pub async fn state_with(c: &impl GenericClient, profile: &str, from: Option<&str>, rerun_hours: Option<f64>, now: &str, nightly_only: bool) -> Result<State, String> {
     let r = c
         .query_one(
             &format!("WITH RECURSIVE cur AS (SELECT * FROM ({current}) d WHERE $5::float8 IS NOT NULL AND $2::text IS NOT NULL),
@@ -939,6 +949,9 @@ pub async fn state_with(c: &impl GenericClient, profile: &str, from: Option<&str
                    AND (r.day_local_revision IS NULL
                         OR EXISTS (SELECT FROM vyreon.day_revision x WHERE x.revision_id = r.day_local_revision AND x.state = 'PUBLISHED'))
                  ORDER BY r.session, r.stored_at DESC, r.refcheck_report_id DESC),
+             -- C-123: what did not run is judged on the days still expected to be checked (a disagreement found stays said)
+             owed AS (SELECT * FROM latest WHERE core.refcheck_expected($1, session, base_revision)
+                                              AND (NOT $6::boolean OR core.refcheck_nightly($1, session))),
              -- C-074 (release-2 audit, Codex 3, Gemini 1): a republished day with no completed check of its own
              -- carries what the latest check of the pair it replaced found (its unchanged readings are still published)
              inherited AS (
@@ -952,6 +965,7 @@ pub async fn state_with(c: &impl GenericClient, profile: &str, from: Option<&str
                  SELECT d.represented_date AS session FROM vyreon.day_revision d
                  WHERE $2::text IS NOT NULL AND d.represented_date >= $2::text::date AND d.profile_id = $1 AND d.state = 'PUBLISHED'
                    AND d.base_revision IS NULL AND core.refcheck_expected($1, d.represented_date, d.revision_id)
+                   AND (NOT $6::boolean OR core.refcheck_nightly($1, d.represented_date))
                    AND GREATEST(d.published_at, (SELECT max(l.published_at) FROM vyreon.day_revision l
                                                  WHERE l.base_revision = d.revision_id AND l.day_local AND l.state = 'PUBLISHED'))
                        <= $3::text::timestamptz - make_interval(secs => $4::float8 * 3600)
@@ -965,20 +979,20 @@ pub async fn state_with(c: &impl GenericClient, profile: &str, from: Option<&str
              unjudged AS (SELECT session FROM untriaged UNION SELECT session FROM referr)
              SELECT (SELECT count(*) FROM disagree), (SELECT COALESCE(sum(failed_unexplained), 0)::bigint FROM disagree),
                     (SELECT min(session)::text FROM disagree),
-                    (SELECT count(*) FROM latest WHERE outcome = 'TIMEOUT' AND session NOT IN (SELECT session FROM pending)),
-                    (SELECT count(*) FROM latest WHERE outcome = 'CRASHED' AND session NOT IN (SELECT session FROM pending)),
-                    (SELECT count(*) FROM latest WHERE outcome = 'NOT_RUN' AND session NOT IN (SELECT session FROM pending)),
+                    (SELECT count(*) FROM owed WHERE outcome = 'TIMEOUT' AND session NOT IN (SELECT session FROM pending)),
+                    (SELECT count(*) FROM owed WHERE outcome = 'CRASHED' AND session NOT IN (SELECT session FROM pending)),
+                    (SELECT count(*) FROM owed WHERE outcome = 'NOT_RUN' AND session NOT IN (SELECT session FROM pending)),
                     (SELECT count(*) FROM unreported),
-                    (SELECT min(s)::text FROM (SELECT session AS s FROM latest WHERE outcome <> 'COMPLETED' AND session NOT IN (SELECT session FROM pending)
+                    (SELECT min(s)::text FROM (SELECT session AS s FROM owed WHERE outcome <> 'COMPLETED' AND session NOT IN (SELECT session FROM pending)
                                                UNION ALL SELECT session FROM unreported) x),
                     (SELECT count(*) FROM untriaged), (SELECT COALESCE(sum(failed), 0)::bigint FROM untriaged),
                     (SELECT count(*) FROM referr), (SELECT COALESCE(sum(reference_errors), 0)::bigint FROM referr),
                     (SELECT count(*) FROM unjudged), (SELECT min(session)::text FROM unjudged)",
-                current = current_days().replace("$2::text::date", "COALESCE($2::text, '-infinity')::date"),
+                current = current_days("$6::boolean").replace("$2::text::date", "COALESCE($2::text, '-infinity')::date"),
                 pair = job_of_pair("cur.base", "cur.local"),
                 replaced = replacing("cur.day", "$1"),
             ),
-            &[&profile, &from, &now, &GRACE_HOURS, &rerun_hours],
+            &[&profile, &from, &now, &GRACE_HOURS, &rerun_hours, &nightly_only],
         )
         .await
         .map_err(db)?;
