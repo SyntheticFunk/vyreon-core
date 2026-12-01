@@ -841,7 +841,7 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   coordinator: push, clean tree, hashes. Settled (the coordinator's earlier ruling: a label names the method):
   M0-ANALYTICS bumped to @1.3.0 because D-589 changes how M0 itself prices its endpoints (not only an input), pin test
   passing; the crates it touches re-run.
-- 2026-12-01 02:00 MT: THE STOP POINT EVALUATION (owner). (1) Gamma-flip cover wording: "agreed" with the coordinator's
+- 2026-12-01 about 02:45 MT: THE STOP POINT EVALUATION (owner). (1) Gamma-flip cover wording: "agreed" with the coordinator's
   recommendation: the flip's cover is a share of the open interest of the contracts WITH Greeks (the code since D-579);
   the no-Greeks share stays stated once, by D-228's `solved_open_interest_share`. Built as engine D-590 on `eng-rel3`
   (7587ce8d: definition text and comments; rides DLM-GREEK-EXPOSURE@2.3.0, already this release's; no value moves).
@@ -855,9 +855,15 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   better than the new build's (760a8760 is the build being replaced); (c) the old build 760a8760 is handed over, not
   withdrawn: its published days stay readable as the comparison; withdrawn before the sample plan (C-122); (d) the
   in-block reference check stays ON for the canary (draft item 4), the refcheck plan `all`.
-- 2026-12-01 02:16 MT: CANARY QUEUED (plan 6.3). Core 2857954 released (14 migrations, 0071..0084; release.sh stopped once at
+- 2026-12-01 03:16 MT: CANARY QUEUED (plan 6.3). Core 2857954 released (14 migrations, 0071..0084; release.sh stopped once at
   step 3 on the replaced pod left Failed by the rollout, the new pod verified running the pushed digest, resumed `--from 4`;
   the lookup fixed, 18b9e55). Worker 7587ce8d+1470d281bb71 released (evidence `6.3/passed-7587ce8d.json`; push resumed
   `--from 2` after a 10-minute client timeout). Correction to settlement (c) above: the release WITHDREW 760a8760 (it had
   nothing queued: step 5's rule); withdrawal ends only claims, its published days stay readable, and the canary report reads
   them. 40 one-day blocks queued (`6.3/canary-days.txt`, sha256 in `6.3/SHA256SUMS`).
+- 2026-12-01 03:17 MT: the backfill flag RESUMED (`vyreon-core backfill resume`). It had stood STOPPED since 2026-11-28 12:09
+  MT (owner: the first build "is not carried to the end"), and while stopped the scaler starts no backfill block, the
+  canary's included (scaler 0 of 40 claimable). Resuming starts only the canary's 40 blocks: nothing else was queued, the
+  first build is withdrawn, standalone reference re-runs are off (VYREON_CORE_REFCHECK_RERUN_HOURS off). Ramp: one block
+  first ("no real day published clean yet: one block at a time"). (Times in these entries were first written an hour
+  early, from the laptop's UTC−7 clock; corrected to the owner's UTC−6.)
