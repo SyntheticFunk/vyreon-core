@@ -67,6 +67,13 @@ const ROWS: &str = "SELECT m.revision_id, m.measurement_id, m.object_id, m.repre
 /// incomplete, so it states nothing here. A SUPPORTED value role carrying a code of `INCOMPLETE_QUALIFIERS`
 /// (BELOW_75_COMPLETE) is stated at the grain `qualifier`, with the code as its reason: published, and not complete.
 /// No other qualifier changes anything here.
+/// C-123 (release audit 2026-11-30, core R5, core.agy 2.1-2.3): the qualifier is read wherever a schema keeps a value's
+/// qualifiers, a FIELD body's top-level and group coordinates (`state`, `qualifiers`: h5-field `output.rs` `Scalar`, its
+/// SYNC01/MHDEP01 rows qualified in `daily.rs`) and a company body's coordinates (`support.state`, `qualifiers`: h5-company
+/// `science/mod.rs` `Coordinate`, FND01's percentiles in `fnd.rs`) among them, which the first version missed (the
+/// reading counted complete); a qualified piece of a private visibility is stated at the grain `private`, as a withheld
+/// one is (it counted ABSENT); a FIELD group's withheld coordinates and cells of a private visibility likewise. Revisions
+/// counted before keep their counts.
 ///
 /// C-121 (plan 6.0 (h), line 4.12.9): a role or array reference of a conditional role whose condition did not hold
 /// (`coverage::CONDITIONAL_ROLE_SUFFIXES`: the sensor, the role id's suffix and the reason) is stated at the grain
@@ -104,9 +111,11 @@ pub fn stated(m: &str) -> String {
          SELECT x.*, CASE WHEN COALESCE(e->>'visibility', '') = ANY({private}) THEN 'private' ELSE 'coordinate' END, e->>'reason' FROM x, jsonb_array_elements({value_coordinates}) e
          WHERE e->>'reason' IS NOT NULL AND {value_role}
          UNION ALL
-         SELECT x.*, 'qualifier', q.code FROM x, jsonb_array_elements({value_roles} || {top_roles} || {value_coordinates}) e,
+         SELECT x.*, CASE WHEN COALESCE(e->>'visibility', '') = ANY({private}) THEN 'private' ELSE 'qualifier' END, q.code
+         FROM x, jsonb_array_elements({value_roles} || {top_roles} || {value_coordinates}
+                                      || CASE WHEN x.mv IS NULL THEN {top_coordinates} || {all_group_coordinates} ELSE '[]'::jsonb END) e,
                 jsonb_array_elements_text(CASE WHEN jsonb_typeof(e->'qualifiers') = 'array' THEN e->'qualifiers' ELSE '[]'::jsonb END) q(code)
-         WHERE e->>'state' = 'SUPPORTED' AND {value_role} AND q.code = ANY({incomplete_codes})
+         WHERE COALESCE(e->>'state', e->'support'->>'state') = 'SUPPORTED' AND {value_role} AND q.code = ANY({incomplete_codes})
          UNION ALL
          SELECT x.*, CASE WHEN COALESCE(e->>'visibility', '') = ANY({private}) THEN 'private' ELSE 'coordinate' END, COALESCE(e->>'reason', e->'support'->>'reason_code')
          FROM x, jsonb_array_elements({top_coordinates}) e
@@ -117,11 +126,11 @@ pub fn stated(m: &str) -> String {
                 jsonb_array_elements({top_arrays}) a, jsonb_array_elements({cells}) c
          WHERE x.mv IS NULL AND {value_array} AND jsonb_typeof(c) = 'object' AND c->>'reason' IS NOT NULL
          UNION ALL
-         SELECT x.*, 'coordinate', e->>'reason' FROM x,
+         SELECT x.*, CASE WHEN COALESCE(e->>'visibility', '') = ANY({private}) THEN 'private' ELSE 'coordinate' END, e->>'reason' FROM x,
                 jsonb_array_elements({groups}) g, jsonb_array_elements({group_coordinates}) e
          WHERE x.mv IS NULL AND {value_role} AND e->>'reason' IS NOT NULL
          UNION ALL
-         SELECT x.*, 'cell', c->>'reason' FROM x,
+         SELECT x.*, CASE WHEN COALESCE(a->>'visibility', '') = ANY({private}) THEN 'private' ELSE 'cell' END, c->>'reason' FROM x,
                 jsonb_array_elements({groups}) g, jsonb_array_elements({group_arrays}) a, jsonb_array_elements({cells}) c
          WHERE x.mv IS NULL AND {value_array} AND jsonb_typeof(c) = 'object' AND c->>'reason' IS NOT NULL
          UNION ALL
@@ -143,6 +152,11 @@ pub fn stated(m: &str) -> String {
         groups = array("x.b->'groups'"),
         group_coordinates = array("g->'coordinates'"),
         group_arrays = array("g->'arrays'"),
+        all_group_coordinates = format!(
+            "COALESCE((SELECT jsonb_agg(gc) FROM jsonb_array_elements({}) g, jsonb_array_elements({}) gc), '[]'::jsonb)",
+            array("x.b->'groups'"),
+            array("g->'coordinates'")
+        ),
         incomplete_codes = format!("ARRAY[{}]::text[]", INCOMPLETE_QUALIFIERS.iter().map(|q| format!("'{q}'")).collect::<Vec<_>>().join(", ")),
         top_roles = format!("CASE WHEN x.mv IS NULL THEN {} ELSE '[]'::jsonb END", array("x.b->'roles'")),
         array_refs = array("x.mv->'array_ref_coordinates'"),
