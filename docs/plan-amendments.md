@@ -876,3 +876,14 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   7.2's deletion (the owner's word on that preview, "delete data" is never without the owner): the build does not wait
   on it unless the preview shows it must. A canary that is not OK: reported with its reasons, fixed by the plan's rules,
   re-run; the build does not start.
+- 2026-12-01 09:30 MT: CANARY STOPPED ON ITS FIRST DAY (not OK: condition (3)). 2024-07-09 (job 30112, pod
+  day-block-fnhvz-ztbz4) downloaded in 181 min and computed, then intent B's executor exited 2 ("H4 task absent") after a
+  day summary COMPLETE_WITH_FAULTS: VS-Q05 and INT-ACT-TV15 faulted on all 63 assets (VS-V02 and SAI-G01 with Q05). Three
+  release blockers, each traced in the engine's code (engine D-591): Q05's kernel pin left on the pre-D-582 digest;
+  TV15's 15-/5-minute feed-check roles not marked OBSERVATION (D-587); the macro-prepare key (D-588) rebuilt at readback
+  without the context file, so every day with a macro context stops. Pre-authorized actions taken: `vyreon-core backfill
+  stop` 09:30 MT (systematic breakage), which also CANCELLED the 40 queued canary blocks (requeued after the fix with the
+  same `canary --run`); the retry already leased (pod day-block-bkr4t) stopped on its own when core ended the lease. The
+  nightly of 2026-11-30 (job 30153) runs on the same build and will fail the same way; the fix release's hand-over takes
+  it. Evidence: `6.3/canary-30112-pod.log`; core job evidence 125. Fix: engine branch eng-s23 into eng-rel3, released
+  through the gate as a blocker fix, then the canary re-run.
