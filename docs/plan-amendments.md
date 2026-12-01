@@ -749,3 +749,11 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   gate, 90.5% complete; on the canary report's ten days, re-read read-only, 760a8760 23 of 88 judged (3 not judged)
   where it showed 26 of 91. Noted for the owner: SAI-EXQ01-TEMPORAL leaves the count before 2026-10-23 (~5,900
   readings that only said their parent was not retained), by the census's declared-start rule. Checked: push, hashes.
+- 2026-11-30 night: ENGINE AUDIT, tape and overlay scopes TRIAGED (Codex and Gemini; `~/claude-artifacts/audits/2026-11-30-
+  release/engine/triage/`): tape Codex 17 real (2 wrong-number), Gemini 20 real (1); overlay Codex 10 real (2), Gemini 6
+  real (0). Wrong numbers: EVC01 pools quote widths across the reader change; VS-O01 measures strikes from a file the
+  P-11 test cleared; VS-O03 translates an ex-date endpoint wrongly (EWJ); EMB 2024-12-30's $0.25 reduction gets no image;
+  false LOWER/UPPER_BOUND on ex-dates. Settled by the coordinator (the lens): D-112's two-sided rule on ex-dates goes (an
+  ask-only quote publishes; mid-based readings are UNDEFINED); the old caches before 2025-09-04 carry no closing quotes,
+  so the quote family states ABSENT (not captured), not QUOTE_BOOK_ONE_SIDED. Fixes on `eng-s21` from eng-rel1 (droplet,
+  D-586). The other seven scopes' audits are still running.
