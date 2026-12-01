@@ -4892,3 +4892,59 @@ oracle (IBIT's pre-option readings out, 190 -> 188; DLM-IV-RV at the gate); `ref
 while stopped, an adjustment conflict, a LOWER_BOUND acceptance in `edgar.py`, `flags.py`, a dark sensor's layer, the reader's
 omitted `incomplete` (the real slice has no day-local revision), the PROVIDER_INPUT_MISSING and ENGINE_FAULT causes and C-075/
 C-116's refusal paths (their constructed inputs deleted).
+
+## C-124 — DLM-GREEK-EXPOSURE's flip without a sign change is a conditional role; QUOTE_BOOK_NOT_CAPTURED stays ABSENT; SENSORS.md brought to eng-rel2 (census 6.0 (h); engine D-585 (7), D-586, D-584, D-585, D-587)
+**State (decided is not built): BUILT, NOT VERIFIED ON A REAL DAY.** On `core-s19` (from `main` 7428cf6); no migration;
+nothing deployed or applied. Code `2da9a8b`, test `f97255b`, SENSORS.md `0a22d2c`. Evidence
+`~/claude-artifacts/evidence/phase1-rebuild/6.0/followups-2/`. The engine read only, through `/home/diggz/wt/eng-r1`'s git
+objects: `origin/eng-rel2` (ce8bef3a) and, for item 2 only, `origin/eng-s21` (7501e803).
+**1. The gamma flip (6.0 (h); engine D-585 (7), the coordinator's brief).** The profile is measured on spot ±20% only, and
+a book's gamma need not change sign anywhere (a book of calls alone is positive at every spot), so the flip exists only
+when the profile changes sign inside that grid; when it does not, the engine states NO_SIGN_CHANGE_WITHIN_20_PERCENT on
+`gamma_flip_level` and `gamma_flip_distance` and publishes the profile's sign (`gamma.net_conventional`)
+(`h5-derived/src/lib.rs:1859-1865` on eng-rel2). Built by role as C-121 keys the continuation ratios:
+`coverage::CONDITIONAL_ROLE_SUFFIXES` gains the two roles with that reason, so the count states them at the grain
+`conditional`. The cover `gamma_flip_level.unresolved_open_interest_share` is an OBSERVATION and states nothing (C-104);
+the suffix does not match it. The same roles withheld for another reason (GAMMA_REPRICING_FAILED, PROVIDER_OI_INCOMPLETE,
+DEPENDENCY_WITHHELD) count. **Also a sensor-level row** in `CONDITIONAL_ROLES` (DLM-GREEK-EXPOSURE,
+NO_SIGN_CHANGE_WITHIN_20_PERCENT), beyond the brief, for the counts already in the store: they were made at the grain
+`role` (C-121's "a revision counted before keeps its counts"), so without it the first build's flips would stay ABSENT
+until a recount. The row is exact, unlike PATH-L03-L07's: the engine states the reason nowhere else (eng-rel2: only
+`lib.rs:1859`), and every stored piece is one of the two roles (read-only 2026-11-30: 2,176 pieces in
+`core.withheld_tally`, all at `role`; 1,088 bodies stating it on each role, 2022-06-06..2026-11-27). After a recount the
+row can go.
+**What moves on the first build** (the built `scorecard --from` on the three frozen projections of
+`evidence/phase1-rebuild/5.3/first-build/`, before and after; the stepped oracle `followups-2/oracle.py` equal to the
+built lines on all three): DLM-GREEK-EXPOSURE only. The build's 94 days: 4,748 to 5,269 complete of 5,976 (79.4% to
+88.1%), 521 readings to the conditional column, objects under 95% 40 to 27; all sensors 90.5% to 90.7%, 20 of 91 at
+the gate (unchanged). Published store: 81.0% to 89.5% (573 conditional), 90.0% to 90.1%. Witness days: 85.6% to 91.4%.
+**Test:** `coverage.rs` `a_gamma_flip_without_a_sign_change_is_conditional_by_its_role` on two real bodies of the first
+build frozen unaltered with their stored digests (`greek-exposure-flip-META-2026-09.json`, read-only 2026-11-30): META
+2026-09-25 (revision 420) states the reason on both roles (conditional); META 2026-09-28 (revision 451, D-579's witness
+day) states GAMMA_REPRICING_FAILED on both (counted). The brief's witness, META 2026-09-28 stating
+NO_SIGN_CHANGE_WITHIN_20_PERCENT, is D-579's on the new method: the stored body of that day (method 760a8760) states
+GAMMA_REPRICING_FAILED, so the nearest stored META day with the reason stands in. The test fails without the code (the
+pieces at `role`). Untested: the observation's piece on a real body (no stored body has the cover role: the first build
+predates D-579).
+**2. QUOTE_BOOK_NOT_CAPTURED (engine D-586 T7, on eng-s21, not on eng-rel2).** A capture whose quote stream carries
+messages but no two-sided book at any bin's close (every cache before 2025-09-04, P-23) states its present quote bins
+QUOTE_BOOK_NOT_CAPTURED (`h3-temporal/src/lib.rs:141`, `h3-replay/src/official.rs:420` on eng-s21): read by D111-TEMP01
+and PCR-UQTR-I01 (and through them INT-TEMP-EVC01), all `TAPE_SENSORS`. Confirmed with no change: `piece_class` classes
+it ABSENT, the default (it is in none of `watch::ENGINE_REASONS`, `history_census::HISTORY_REASONS`, the conditional
+tables, `UNDEFINED_ON_THE_DAY_REASONS` or `NOT_APPLICABLE_REASONS`). The tape-start rule does not misclass it: BEFORE
+DATA BEGINS for a tape sensor applies only before `core.source_coverage` 'replay_tapes' (2023-05-24, read-only
+2026-11-30), and the caches it names (SPY 2024-09-18, NVDA 2024-06-13, SPY 2025-04-11) are after it, so their readings
+stay in the count, ABSENT. No stored piece states it yet (`core.withheld_tally`, read-only 2026-11-30): no test.
+**3. SENSORS.md (plan 4.12.2) brought to eng-rel2.** The header names eng-rel2 as the code of record, eng-int2's line
+citations kept unless marked `(rel2)`; eng-s21 (D-586) not described. Brought in: D-584 (the logs of zero
+LOG_OF_NON_POSITIVE in PATH-L02, VS-P03, VS-P07 `@3-D-584`, VS-O02, VS-O03, VS-L01 and CDD-FND01; EVC01's signed width;
+copies keep their parents' qualifiers in DLM-IV30 `@2.2.0`, DLM-IV-RV `@2.1.0`, IV-TERM, PCR-VOLUME, OPTIONS-VOLUME, PCR-OI
+and OI-CHANGE's interval bound; the EXPECTED-MOVE documents and the unusualness definition corrected); D-585 (no borrowed
+carry, H5-SURFACE@29, and its effect on M0-ANALYTICS, M0-GAMMA, M0-GAMMA-CHANGE, EXPECTED-MOVE and GREEK-EXPOSURE; the
+company template from the record; the daily owners' kernel contracts; the flip's class, item 1); D-587 (the feed-check
+observations on SAI-ACT01 `@6-D-587`, SAI-ACT01-INTRADAY `@5`, INT-ACT-TV15 `@6`; the print check on SAI-EXQ01 `@5` and
+M0-PRINT-SIZE `@1.4.0`); the 2026-11-30 sweep's 21 lagging places, and its STATED AS FACT rows (section 0 now says core's
+sensor-level rows count every ZERO_DENOMINATOR of SAI-ACT01, SAI-ACT01-INTRADAY and PATH-L03-L07 as conditional). Section 7
+items eng-rel2 closed are marked closed in place. Not traced, said in the entries: whether INT-ACT-TV15's new
+observations reach readers (the registry's PERSIST default is unchanged); how M0-ANALYTICS reads a state 8 or 12 row of an
+expiry without its own carry.
