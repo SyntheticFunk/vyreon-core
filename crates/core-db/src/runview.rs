@@ -347,8 +347,10 @@ pub async fn run(c: &impl GenericClient, profile: &str, now: &str) -> Result<Run
     let mut lost: Vec<(String, String, i64)> = card
         .sensors
         .iter()
-        .filter(|s| s.complete < s.readings && card.sessions > 0)
-        .map(|s| (s.measurement_id.clone(), s.reason.clone().unwrap_or_default(), ((s.readings - s.complete) as f64 / card.sessions as f64).round() as i64))
+        // C-123 (release audit 2026-11-30, core.agy 11): a day of the sensor's own sessions (its layer's), not of every
+        // session any layer published in the 24 hours (two base days beside 200 history days read 128 lost as 1 a day)
+        .filter(|s| s.complete < s.readings && s.sessions > 0)
+        .map(|s| (s.measurement_id.clone(), s.reason.clone().unwrap_or_default(), ((s.readings - s.complete) as f64 / s.sessions as f64).round() as i64))
         .collect();
     lost.sort_by(|a, b| b.2.cmp(&a.2).then_with(|| a.0.cmp(&b.0)).then_with(|| a.1.cmp(&b.1)));
     lost.truncate(3);
