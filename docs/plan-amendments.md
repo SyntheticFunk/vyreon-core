@@ -757,3 +757,18 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   ask-only quote publishes; mid-based readings are UNDEFINED); the old caches before 2025-09-04 carry no closing quotes,
   so the quote family states ABSENT (not captured), not QUOTE_BOOK_ONE_SIDED. Fixes on `eng-s21` from eng-rel1 (droplet,
   D-586). The other seven scopes' audits are still running.
+- 2026-11-30 night: engine follow-ups on `eng-s20` (from eng-rel1, to 05cd22ae, D-585): (1) no borrowed carry: after 4.4.6
+  only an expiry whose own quotes bound no forward borrowed; its sigma is not identified, so it is not inverted
+  (`forward_unbounded` per expiry in the surface file; H5-SURFACE@29; M0 pins renewed, labels kept); witness UUP 2026-01-13
+  (38-day expiry, had taken the 156-day carry; now its own parity forward, 5 contracts SUPPORTED); no real unbounded case in
+  ~260 frozen expiries (the canary counts it). (2) JPM's layout from the company record's `template` ("fin"); COIN and
+  MSTR are SIC 6199 but "indu", so a SIC rule would have mislaid them: template wins, SIC a cross-check. (4) the suite's
+  feed routing by a D574_FEED marker. (5) the worker posts its discoveries to core after a day publishes (EWJ's measured
+  0.16 gives core's contract body exactly; the post itself untested). (6) SEVEN stale kernel contracts brought to their
+  running methods; a consistency test restored with a real origin. (7) DLM-GREEK-EXPOSURE's no-sign-change: a CONDITIONAL
+  role (a book need not change sign anywhere; a bound would state a flip that may not exist); core's 6.0 (h) table owed.
+  (8) status lines for the sweep's eight entries, the owner's answers, D-089 (5.15). NOT BUILT: (3) 4.5.1, the feed
+  ratios as observations (a cross-crate change: a day-level bound source, ACT01's 27-role body, TV15's roles, EXQ01's
+  print-check binding): handed to a fresh agent now. Checked: push, 595 passed / 0 failed, fixture hashes. Owed: core's
+  SENSORS.md still describes the borrowing (VS-IVS01); `the_m0_lockstep_leaves_a_bounded_worker_room` fails under
+  --release on the laptop (debug passes): check on eng-rel1.
