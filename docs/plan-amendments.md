@@ -932,3 +932,8 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   single-case check provable on its frozen slice or on the build: 2024-07-16 (NVDA reference count), 2024-12-30 (EMB thin
   chain), 2025-07-10 (EMB IV60/IV90), 2025-12-05 (2-for-1 split), 2026-09-23 (UUP parity forward), 2026-09-25 (AMD
   five-session change), 2026-09-29 (QQQ V10), 2026-11-27 (U3, U14). List: `evidence/phase1-rebuild/6.1/census-20.txt`.
+
+- 2026-12-01 17:50 MT: CENSUS ON FULL-INPUT DAYS; NOTHING VALIDATED WITH WORK OUTSTANDING (owner). The 17:30 set is replaced:
+  14 gate days in 2026-10-23..2026-11-20 (every input present; 2026-11-12 + 13 drawn, seed 20261201) and 6 era days
+  reported apart (owner chose option 2 over all 20 in the window). Ruling: one fix list; no validation pass while a line is
+  open; "literally all" (owner) includes the trades API and the REPLACE tests. Priority now: clearing the backlog.

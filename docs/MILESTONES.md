@@ -793,12 +793,13 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   amendments), which is how the file shrinks as the canary verifies lines.
 
 ### 6. Canary and gate
-- [x] 6.1 CENSUS SET, 20 DAYS (owner, 2026-12-01: "Lets do 20"; `~/claude-artifacts/evidence/phase1-rebuild/6.1/census-20.txt`):
-  12 representative (the earlier day of each of the 12 date ranges' random pair) + 8 edge (2024-07-15 AVGO split,
-  2024-09-19 slow era, 2025-12-10 DBA thin chain and the B0/B1 proof day, 2025-12-16 EWJ special distribution (in B0's
-  report), 2026-04-24 pattern A, 2026-09-24 six lines, 2026-09-28 U1/U2 and the control, 2026-11-12 NBBO witness). All
-  20 count toward the 95% gate (n=20: one miss per sensor per asset is exactly 95%). Dropped edge days and what each
-  loses: plan amendments 2026-12-01 17:30. The 40-day set below is superseded.
+- [x] 6.1 CENSUS SET, 20 DAYS (owner, 2026-12-01: "Lets do 20"; then "we should be doing censuses on like, days all
+  sensors should publish if possible", option 2 "thats fine"; `~/claude-artifacts/evidence/phase1-rebuild/6.1/census-20.txt`):
+  GATE, 14 days in the full-input window 2026-10-23..2026-11-20 (the prints' first capture is the last input to start):
+  2026-11-12 (NBBO witness) + 13 drawn with seed 20261201; n=14, so the 95% gate means no miss on any sensor for any asset.
+  ERA, 6 days reported apart (each era runs; inputs before their first dates are BEFORE DATA BEGINS): 2024-07-15 (AVGO
+  split), 2024-09-19 (slow era), 2025-12-10 (DBA thin chain; B0/B1 proof day), 2025-12-16 (EWJ special distribution; in
+  B0's report), 2026-04-24 (pattern A), 2026-09-28 (U1/U2, the control).
 - [ ] (superseded) 6.1 Choose two sets from the first build's days, named before the run: REPRESENTATIVE, about 24 days
   drawn at random within its twelve date ranges (the gate is read on these); EDGE, about 12 days chosen on
   purpose: a split week (AVGO 2024-07-15, XLE 2025-12-05), EWJ 2025-12-16, EMB 2024-12-30 (ETHA 2026-10-06 was
@@ -1101,6 +1102,12 @@ Next:
   overwrite them or delete them"; preview first).
 
 ## Standing owner rulings that still govern the work
+- **Nothing is validated with work outstanding (owner, 2026-12-01: "I do mean literally all. Stuff is getting left behind
+  and then we are doing huge validation passes without finishing. that needs to stop"; "for now the priority is getting
+  all this technical baggage we are carrying around dealt with").** One fix list (section "Fix list"). No census,
+  comparison or build starts while a line on it is open; a line leaves only built (commit and test) or by the owner's
+  explicit word; what a pass finds goes on the list, and the next pass waits for it to be empty. Phase 1 ruling
+  (AGENTS.md not changed).
 - **Spend:** ceiling **$1,000** (owner, 2026-11-28 night, line 2.10; was $500 on 2026-11-21, $750 on 2026-11-26), live in
   core (`VYREON_CORE_SPEND_CEILING_USD` 1000, applied by kubectl and on main's manifest); the owner is warned before a step
   passes it; raised in steps, never unbounded. Worker slots scale only through core (AGENTS "Running the build").
