@@ -281,9 +281,22 @@ pub struct Scorecard {
 }
 
 impl Scorecard {
-    /// The sensors (on a layer) with every object at the gate or more.
+    /// The sensors (on a layer) with a reading in the count and every object at the gate or more. C-123 (release audit
+    /// 2026-11-30, core 5): a sensor with no reading in the count (every reading outside it, BEFORE DATA BEGINS or NOT
+    /// APPLICABLE) is not judged: it was counted at the gate (the print sensors on any day before 2026-10-23).
     pub fn at_gate(&self) -> usize {
-        self.sensors.iter().filter(|s| s.under_gate == 0).count()
+        self.sensors.iter().filter(|s| s.objects > 0 && s.under_gate == 0).count()
+    }
+    /// The sensors (on a layer) with a reading in the count: those the gate judges.
+    pub fn judged(&self) -> usize {
+        self.sensors.iter().filter(|s| s.objects > 0).count()
+    }
+    /// " (N not judged: no reading in the count)" when a sensor has none, else nothing.
+    pub fn not_judged(&self) -> String {
+        match self.sensors.len() - self.judged() {
+            0 => String::new(),
+            n => format!(" ({n} not judged: no reading in the count)"),
+        }
     }
     /// Readings in the count and complete readings, over every counted sensor.
     pub fn totals(&self) -> (i64, i64) {
@@ -328,6 +341,15 @@ pub struct Projection {
     pub sources: BTreeMap<String, String>,
     /// The trading calendar, ascending.
     pub calendar: Vec<String>,
+    /// C-123 (release audit 2026-11-30, core.agy 1): the readings on a day before a declared first date, by (layer,
+    /// measurement, object, before the asset's listing, before its option listing, before the provider's option EOD,
+    /// before the first print capture, before the replay tapes, readings); `source_before` decides which dates bind a
+    /// sensor. None in a projection read before this field (its readings with no stated piece cannot be placed in time).
+    #[serde(default)]
+    pub early: Option<Vec<(String, String, String, bool, bool, bool, bool, bool, i64)>>,
+    /// The same by session: (session, layer, measurement, the five dates as `early`, readings).
+    #[serde(default)]
+    pub day_early: Option<Vec<(String, String, String, bool, bool, bool, bool, bool, i64)>>,
 }
 
 /// Which revisions a scorecard reads.
@@ -377,7 +399,16 @@ WITH kept AS MATERIALIZED (
           AND ($4::text IS NULL OR EXISTS (
                 SELECT FROM vyreon.measurement m
                 WHERE m.revision_id = w.revision_id AND m.represented_date = k.represented_date AND m.measurement_id = w.measurement_id AND m.object_id = o
-                  AND COALESCE((SELECT x.engine_build FROM vyreon.day_revision x WHERE x.revision_id = m.carried_from_revision), k.engine_build) = $4)))
+                  AND COALESCE((SELECT x.engine_build FROM vyreon.day_revision x WHERE x.revision_id = m.carried_from_revision), k.engine_build) = $4))),
+     lst AS (SELECT m.asset_key AS object_id, min(lower(t.during)) AS first
+             FROM core.member m JOIN core.ticker_span t USING (security_id) WHERE m.profile_id = $1 GROUP BY 1),
+     e AS MATERIALIZED (
+        SELECT r.represented_date::text AS day, r.layer, r.measurement_id, r.object_id,
+               COALESCE(r.represented_date < l.first, false) AS bl, COALESCE(r.represented_date < o.first_session, false) AS bo,
+               COALESCE(r.represented_date < (SELECT first_date FROM core.source_coverage WHERE source = 'option_eod'), false) AS be,
+               COALESCE(r.represented_date < (SELECT first_date FROM core.source_coverage WHERE source = 'option_prints'), false) AS bp,
+               COALESCE(r.represented_date < (SELECT first_date FROM core.source_coverage WHERE source = 'replay_tapes'), false) AS bt
+        FROM r LEFT JOIN lst l ON l.object_id = r.object_id LEFT JOIN core.option_listing o ON o.asset_key = r.object_id)
 SELECT json_build_object(
     'sessions', (SELECT count(DISTINCT represented_date) FROM kept WHERE counted),
     'uncounted', (SELECT count(*) FROM kept WHERE NOT counted),
@@ -395,7 +426,11 @@ SELECT json_build_object(
                                                                         WHERE m.profile_id = $1 GROUP BY 1) x), '{}'),
     'options', COALESCE((SELECT json_object_agg(asset_key, first_session::text) FROM core.option_listing), '{}'),
     'sources', COALESCE((SELECT json_object_agg(source, first_date::text) FROM core.source_coverage), '{}'),
-    'calendar', COALESCE((SELECT json_agg(session::text ORDER BY session) FROM core.session), '[]'))::text";
+    'calendar', COALESCE((SELECT json_agg(session::text ORDER BY session) FROM core.session), '[]'),
+    'early', COALESCE((SELECT json_agg(json_build_array(layer, measurement_id, object_id, bl, bo, be, bp, bt, n) ORDER BY layer, measurement_id, object_id, bl, bo, be, bp, bt)
+                       FROM (SELECT layer, measurement_id, object_id, bl, bo, be, bp, bt, count(*) AS n FROM e WHERE bl OR bo OR be OR bp OR bt GROUP BY 1, 2, 3, 4, 5, 6, 7, 8) x), '[]'),
+    'day_early', COALESCE((SELECT json_agg(json_build_array(day, layer, measurement_id, bl, bo, be, bp, bt, n) ORDER BY day, layer, measurement_id, bl, bo, be, bp, bt)
+                           FROM (SELECT day, layer, measurement_id, bl, bo, be, bp, bt, count(*) AS n FROM e WHERE bl OR bo OR be OR bp OR bt GROUP BY 1, 2, 3, 4, 5, 6, 7, 8) x), '[]'))::text";
 
 /// Reads the projection of `which` for `profile` (one statement).
 pub async fn project(c: &impl GenericClient, profile: &str, which: Revisions<'_>) -> Result<Projection, String> {
@@ -448,17 +483,7 @@ pub fn piece_class(p: &Projection, day: &str, measurement: &str, object: &str, g
 /// options, its first option session, to before `day`; whatever the window's length, it has a member exactly when
 /// such a session exists).
 pub fn before(p: &Projection, day: &str, measurement: &str, object: &str, reason: &str) -> bool {
-    let earlier = |start: Option<&String>| start.is_some_and(|s| day < s.as_str());
-    if earlier(p.listed.get(object)) {
-        return true;
-    }
-    if OPTION_SENSORS.contains(&measurement) && (earlier(p.options.get(object)) || earlier(p.sources.get("option_eod"))) {
-        return true;
-    }
-    if PRINT_SENSORS.contains(&measurement) && earlier(p.sources.get("option_prints")) {
-        return true;
-    }
-    if TAPE_SENSORS.contains(&measurement) && earlier(p.sources.get("replay_tapes")) {
+    if starts_before(p, day, measurement, object) {
         return true;
     }
     if crate::history_census::HISTORY_REASONS.contains(&reason) {
@@ -479,13 +504,42 @@ pub fn before(p: &Projection, day: &str, measurement: &str, object: &str, reason
     false
 }
 
+/// Whether a reading of `measurement` is before its declared first date, given which of the five dates its day is before
+/// (the asset's listing, its option listing, the provider's option EOD, the first print capture, the replay tapes; the
+/// order of `Projection::early`).
+pub fn source_before(measurement: &str, [listed, options, option_eod, prints, tapes]: [bool; 5]) -> bool {
+    listed
+        || (OPTION_SENSORS.contains(&measurement) && (options || option_eod))
+        || (PRINT_SENSORS.contains(&measurement) && prints)
+        || (TAPE_SENSORS.contains(&measurement) && tapes)
+}
+
+/// 6.0 (b), (g): a reading of `measurement` of `object` on `day` is before the declared first date of the sensor for the
+/// asset (`source_before`, by the projection's dates). C-123 (release audit 2026-11-30, core.agy 1, core 5): such a
+/// reading is BEFORE DATA BEGINS whole, outside the count, whatever grain its pieces state and whether it states any:
+/// the start is judged before the pieces. Until then only a reading withheld at the slot's grain was left out, so
+/// IBIT's pre-option readings withheld role by role (36 option sensors) counted as complete.
+pub fn starts_before(p: &Projection, day: &str, measurement: &str, object: &str) -> bool {
+    let earlier = |start: Option<&String>| start.is_some_and(|s| day < s.as_str());
+    source_before(
+        measurement,
+        [
+            earlier(p.listed.get(object)),
+            earlier(p.options.get(object)),
+            earlier(p.sources.get("option_eod")),
+            earlier(p.sources.get("option_prints")),
+            earlier(p.sources.get("replay_tapes")),
+        ],
+    )
+}
+
 /// The scorecard of a projection: every reading classed by 6.0, counted per sensor and layer for every object.
 pub fn classify(p: &Projection) -> Scorecard {
-    // the pieces of each reading: (layer, measurement, object, revision) -> [(class, reason, slot)]
-    let mut by_reading: BTreeMap<(&str, &str, &str, i64), Vec<(&'static str, &str, bool)>> = BTreeMap::new();
+    // the pieces of each reading: (layer, measurement, object, revision) -> (its day, [(class, reason, slot)])
+    let mut by_reading: BTreeMap<(&str, &str, &str, i64), (&str, Vec<(&'static str, &str, bool)>)> = BTreeMap::new();
     for (rev, day, layer, m, o, grain, reason) in &p.pieces {
         let class = piece_class(p, day, m, o, grain, reason);
-        by_reading.entry((layer.as_str(), m.as_str(), o.as_str(), *rev)).or_default().push((class, reason, grain == "slot"));
+        by_reading.entry((layer.as_str(), m.as_str(), o.as_str(), *rev)).or_insert_with(|| (day.as_str(), Vec::new())).1.push((class, reason, grain == "slot"));
     }
     #[derive(Default)]
     struct Per {
@@ -500,11 +554,20 @@ pub fn classify(p: &Projection) -> Scorecard {
         per.entry((layer.as_str(), m.as_str(), o.as_str())).or_default().readings += n;
         sensors.entry((layer.as_str(), m.as_str())).or_insert_with(|| Sensor { measurement_id: m.clone(), layer: layer.clone(), ..Sensor::default() });
     }
-    for ((layer, m, o, _), pieces) in &by_reading {
+    for ((layer, m, o, _), (day, pieces)) in &by_reading {
         let Some(s) = sensors.get_mut(&(*layer, *m)) else { continue };
         let has = |c: &str| pieces.iter().any(|x| x.0 == c);
         let whole = |c: &str| pieces.iter().any(|x| x.0 == c && x.2);
         let e = per.entry((layer, m, o)).or_default();
+        // C-123: before the sensor's declared start the reading is BEFORE DATA BEGINS whole (`starts_before`); the
+        // projection's `early` counts every such reading, with a stated piece or not (a projection without it: this one)
+        if starts_before(p, day, m, o) {
+            if p.early.is_none() {
+                e.out += 1;
+                s.before += 1;
+            }
+            continue;
+        }
         s.not_applicable += i64::from(has(NOT_APPLICABLE));
         s.before += i64::from(has(BEFORE_DATA_BEGINS));
         s.conditional += i64::from(has(CONDITIONAL));
@@ -524,6 +587,13 @@ pub fn classify(p: &Projection) -> Scorecard {
         s.engine_fault += i64::from(has(ENGINE_FAULT));
         for reason in counting.iter().map(|x| x.1).collect::<BTreeSet<&str>>() {
             *e.reasons.entry(reason.to_owned()).or_default() += 1;
+        }
+    }
+    for (layer, m, o, a, b, c, d, f, n) in p.early.iter().flatten() {
+        if source_before(m, [*a, *b, *c, *d, *f]) {
+            let Some(s) = sensors.get_mut(&(layer.as_str(), m.as_str())) else { continue };
+            s.before += n;
+            per.entry((layer.as_str(), m.as_str(), o.as_str())).or_default().out += n;
         }
     }
     let sessions: BTreeMap<(&str, &str), i64> = p.sensor_sessions.iter().map(|(l, m, n)| ((l.as_str(), m.as_str()), *n)).collect();
@@ -619,8 +689,25 @@ pub fn by_day(p: &Projection) -> Vec<Day> {
         let class = piece_class(p, day, m, o, grain, reason);
         by_reading.entry((layer.as_str(), m.as_str(), o.as_str(), *rev)).or_insert_with(|| (day.as_str(), Vec::new())).1.push((class, grain == "slot"));
     }
-    for (day, pieces) in by_reading.values() {
+    for (day, _, m, a, b, c, e, f, n) in p.day_early.iter().flatten() {
+        if PRIVATE_SENSORS.contains(&m.as_str()) || !source_before(m, [*a, *b, *c, *e, *f]) {
+            continue;
+        }
+        if let Some(d) = days.get_mut(day.as_str()) {
+            d.readings -= n;
+            d.before += n;
+        }
+    }
+    for ((_, m, o, _), (day, pieces)) in &by_reading {
         let Some(d) = days.get_mut(day) else { continue };
+        // C-123: a reading before its sensor's declared start is BEFORE DATA BEGINS whole (`classify`)
+        if starts_before(p, day, m, o) {
+            if p.day_early.is_none() {
+                d.readings -= 1;
+                d.before += 1;
+            }
+            continue;
+        }
         let has = |c: &str| pieces.iter().any(|x| x.0 == c);
         d.not_applicable += i64::from(has(NOT_APPLICABLE));
         d.before += i64::from(has(BEFORE_DATA_BEGINS));
@@ -673,9 +760,10 @@ pub fn header(card: &Scorecard, range: Option<(&str, &str)>, build: Option<&str>
     }
     let (n, c) = card.totals();
     text.push_str(&format!(
-        "; {} of {} sensors (by layer) at {GATE_PCT}% or more complete readings on every object, the gate (plan 6.4); {}% of {} readings complete (census, plan 6.0)",
+        "; {} of {} sensors (by layer) at {GATE_PCT}% or more complete readings on every object, the gate (plan 6.4){}; {}% of {} readings complete (census, plan 6.0)",
         card.at_gate(),
-        card.sensors.len(),
+        card.judged(),
+        card.not_judged(),
         pct(c, n),
         crate::progress::thousands(n)
     ));
@@ -723,7 +811,7 @@ pub fn digest_line(card: &Scorecard) -> Option<String> {
     if card.sensors.is_empty() {
         return None;
     }
-    let mut line = format!("Coverage (census, plan 6.0): {} of {} sensors at the {GATE_PCT}% gate on every asset (plan 6.4)", card.at_gate(), card.sensors.len());
+    let mut line = format!("Coverage (census, plan 6.0): {} of {} sensors at the {GATE_PCT}% gate on every asset (plan 6.4){}", card.at_gate(), card.judged(), card.not_judged());
     let worst: Vec<String> = card
         .sensors
         .iter()

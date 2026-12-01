@@ -775,11 +775,12 @@ pub async fn database_line(c: &mut impl GenericClient, profile: &str, phase: Opt
         let (readings, complete) = card.totals();
         if readings > 0 {
             line.push_str(&format!(
-                " · complete readings {}% (census, plan 6.0), {} of {} sensors at the {}% gate",
+                " · complete readings {}% (census, plan 6.0), {} of {} sensors at the {}% gate{}",
                 crate::coverage::pct(complete, readings),
                 card.at_gate(),
-                card.sensors.len(),
-                crate::coverage::GATE_PCT
+                card.judged(),
+                crate::coverage::GATE_PCT,
+                card.not_judged()
             ));
         }
     }

@@ -136,11 +136,12 @@ pub fn report(profile: &str, build: &Read, good: &Read, days: &[String], node_ho
     let side = |r: &Read, c: &Scorecard| {
         let (n, k) = c.totals();
         format!(
-            "{}: {} of {} sensors (by layer) at the {}% gate on every object; {}% of {} readings complete; {} engine-fault readings; {} days read, {:.1} node-hours, {}",
+            "{}: {} of {} sensors (by layer) at the {}% gate on every object{}; {}% of {} readings complete; {} engine-fault readings; {} days read, {:.1} node-hours, {}",
             r.build,
             c.at_gate(),
-            c.sensors.len(),
+            c.judged(),
             coverage::GATE_PCT,
+            c.not_judged(),
             coverage::pct(k, n),
             crate::progress::thousands(n),
             faults(c),
