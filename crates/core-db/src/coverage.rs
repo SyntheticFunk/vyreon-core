@@ -132,8 +132,14 @@ pub const UNDEFINED_ON_THE_DAY_CLASS: &str = "UNDEFINED ON THE DAY";
 /// 2026-11-29: DLM-UNUSUAL-CONTRACTS' seven volume shares; SAI-ACT01's 14 shares and dispersions and
 /// SAI-ACT01-INTRADAY's shares, on the same days and assets; PATH-L03-L07's two continuation ratios; CDD-EVENTS01's event
 /// anchors).
-pub const CONDITIONAL_ROLES: [(&str, &str, &str); 5] = [
+/// C-124 (engine D-585 (7)): DLM-GREEK-EXPOSURE's gamma flip, NO_SIGN_CHANGE_WITHIN_20_PERCENT. The row is for the
+/// pieces counted before the role row of `CONDITIONAL_ROLE_SUFFIXES` (at the grain `role`): the engine states the reason
+/// on the two flip roles only (`eng-rel2` `h5-derived/src/lib.rs:1859-1865`; its OBSERVATION cover role states nothing
+/// here), and every one the store's counts hold is one of them (2,176 pieces, 1,088 bodies of each role: read-only
+/// 2026-11-30). After a recount (C-121 2) the row can go.
+pub const CONDITIONAL_ROLES: [(&str, &str, &str); 6] = [
     ("DLM-UNUSUAL-CONTRACTS", "NO_FLAGGED_CONTRACTS", "a share of the flagged contracts exists only when one is flagged"),
+    ("DLM-GREEK-EXPOSURE", "NO_SIGN_CHANGE_WITHIN_20_PERCENT", "a gamma flip exists only when the profile changes sign inside spot +/-20%"),
     ("SAI-ACT01", "ZERO_DENOMINATOR", "a share of the qualifying trades exists only when one qualifies"),
     // the coordinator, 2026-11-29, by (h)'s own definition ("a share of a set that can be empty"): the engine states
     // ZERO_DENOMINATOR exactly when the qualifying-trade total is 0 (`h3-act01/src/intraday.rs:104-110`), and the
@@ -153,7 +159,14 @@ pub const CONDITIONAL_ROLES: [(&str, &str, &str); 5] = [
 /// row is (the sensor, the role-id suffix, the reason, the condition). Pieces counted before 0080 carry no grain of their
 /// own; `CONDITIONAL_ROLES` still classes PATH-L03-L07's (on the first build every ZERO_DENOMINATOR it states, 4,636 pieces
 /// in the store, is one of its two continuation ratios: read-only 2026-11-30).
-pub const CONDITIONAL_ROLE_SUFFIXES: [(&str, &str, &str, &str); 8] = [
+/// C-124 (engine D-585 (7), census 6.0 (h)): DLM-GREEK-EXPOSURE's `gamma_flip_level` and `gamma_flip_distance` with
+/// NO_SIGN_CHANGE_WITHIN_20_PERCENT. The profile is measured on spot +/-20% only and a book's gamma need not change sign
+/// anywhere (a book of calls alone is positive at every spot), so a flip exists only when the profile changes sign inside
+/// that grid; when it does not, the engine states this reason on both roles and publishes the profile's sign
+/// (`gamma.net_conventional`). The same roles withheld for another reason (GAMMA_REPRICING_FAILED, PROVIDER_OI_INCOMPLETE,
+/// an input missing) count. The cover `gamma_flip_level.unresolved_open_interest_share` is an OBSERVATION: it states
+/// nothing (C-104), and the suffix does not match it.
+pub const CONDITIONAL_ROLE_SUFFIXES: [(&str, &str, &str, &str); 10] = [
     ("VS-P01", ".continuation_ratio", "ZERO_DENOMINATOR", "a continuation ratio exists only when the prior change is not zero"),
     ("PATH-L01", ".continuation_ratio", "ZERO_DENOMINATOR", "a continuation ratio exists only when the prior change is not zero"),
     ("PATH-L02", ".continuation_ratio", "ZERO_DENOMINATOR", "a continuation ratio exists only when the prior change is not zero"),
@@ -162,6 +175,8 @@ pub const CONDITIONAL_ROLE_SUFFIXES: [(&str, &str, &str, &str); 8] = [
     ("VS-O02", ".continuation_ratio", "ZERO_DENOMINATOR", "a continuation ratio exists only when the prior change is not zero"),
     ("VS-L01", ".continuation_ratio", "ZERO_DENOMINATOR", "a continuation ratio exists only when the prior change is not zero"),
     ("VS-O04", "native_expiry.path_efficiency", "ZERO_DENOMINATOR", "a path efficiency exists only when the curve moved in the ten sessions"),
+    ("DLM-GREEK-EXPOSURE", "gamma_flip_level", "NO_SIGN_CHANGE_WITHIN_20_PERCENT", "a gamma flip exists only when the profile changes sign inside spot +/-20%"),
+    ("DLM-GREEK-EXPOSURE", "gamma_flip_distance", "NO_SIGN_CHANGE_WITHIN_20_PERCENT", "a gamma flip exists only when the profile changes sign inside spot +/-20%"),
 ];
 /// The grain at which the count states a piece of `CONDITIONAL_ROLE_SUFFIXES` (6.0 (h)).
 pub const CONDITIONAL_GRAIN: &str = "conditional";
