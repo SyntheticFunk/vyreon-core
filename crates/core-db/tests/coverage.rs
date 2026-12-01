@@ -255,3 +255,40 @@ async fn a_continuation_ratio_over_a_zero_prior_change_is_conditional_by_its_rol
     drop(client);
     scratch.drop().await;
 }
+
+/// C-124 (engine D-585 (7), census 6.0 (h)): DLM-GREEK-EXPOSURE's gamma flip exists only when the profile changes sign
+/// inside spot +/-20%; when it does not, its two flip roles are conditional, and the same roles withheld for another
+/// reason count. Witness: two real bodies of the first build (760a8760) read once from the cluster's database
+/// (read-only, 2026-11-30) and frozen unaltered with their stored digests (`greek-exposure-flip-META-2026-09.json`):
+/// META 2026-09-25 (revision 420), both roles NO_SIGN_CHANGE_WITHIN_20_PERCENT; META 2026-09-28 (revision 451, D-579's
+/// witness day), both GAMMA_REPRICING_FAILED (that build's method: one unresolved contract withheld the flip). Each is
+/// stored under META on its own published session (the counts read a body's stated withholdings, never its date).
+// Origin (real witness): META 2026-09-25 DLM-GREEK-EXPOSURE (rev 420) states NO_SIGN_CHANGE_WITHIN_20_PERCENT on gamma_flip_level/distance, META 2026-09-28 (rev 451) GAMMA_REPRICING_FAILED; cluster read-only 2026-11-30
+#[tokio::test]
+#[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
+async fn a_gamma_flip_without_a_sign_change_is_conditional_by_its_role() {
+    let (scratch, mut client, _) = ready("coverage_gamma_flip").await;
+    let bodies: Vec<Value> =
+        serde_json::from_str(&std::fs::read_to_string(test_support::fixtures().join("greek-exposure-flip-META-2026-09.json")).unwrap()).unwrap();
+    assert_eq!(bodies.len(), 2);
+    for (b, day) in bodies.iter().zip(["2025-12-10", "2025-12-11"]) {
+        let body = b["body_text"].as_str().unwrap();
+        assert_eq!(core_contract::sha256_hex(format!("{body}\n").as_bytes()), b["body_sha256"].as_str().unwrap(), "the body as published");
+        publish(&mut client, "gamma-flip", day).await;
+        store(&client, day, "DLM-GREEK-EXPOSURE", body, &["META".to_owned()]).await;
+    }
+    count(&mut client).await;
+    let said: Vec<String> = client
+        .query("SELECT grain, reason, n, objects FROM core.withheld_tally WHERE measurement_id = 'DLM-GREEK-EXPOSURE' ORDER BY 1, 2", &[])
+        .await
+        .unwrap()
+        .iter()
+        .map(|r| format!("{} {} {} {}", r.get::<_, String>(0), r.get::<_, String>(1), r.get::<_, i32>(2), r.get::<_, Vec<String>>(3).join(",")))
+        .collect();
+    assert_eq!(said, ["conditional NO_SIGN_CHANGE_WITHIN_20_PERCENT 2 META", "role GAMMA_REPRICING_FAILED 2 META"]);
+    let card = coverage::scorecard(&client, PROFILE, None, None).await.unwrap();
+    let line = lines(&card).into_iter().find(|l| l.starts_with("DLM-GREEK-EXPOSURE\t")).unwrap();
+    assert_eq!(line, "DLM-GREEK-EXPOSURE\tbase\t2\t1\t2\t1\t50.0\t1\t0\t0\t0\t0\t1\t0\t1\tMETA 50.0%\tGAMMA_REPRICING_FAILED");
+    drop(client);
+    scratch.drop().await;
+}
