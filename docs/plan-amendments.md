@@ -951,3 +951,26 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   name and check the hash; a missing fixture is re-fetched from the provider API ("download what we need via api when we
   need it") and checked; replay slices (not servable in pieces) are kept in Spaces once. Git history still holds old
   fixtures: rewriting it is a force-push, the owner's call, separately. On the fix list.
+
+- 2026-12-01 18:40 MT: THE FIX-LIST AUDIT AND THE OWNER'S TEN CALLS. Four read-only reviews checked the 102-row fix list
+  (`~/claude-artifacts/checks/fix-list-2026-12-01.md`) against current code (`checks/fix-audit-{E1-E35,E36-E70,core-both,
+  tests}.md`): 202 items with group members; needed 69 (3 standing release steps), small value 60, done 5, moot 34, unsure
+  24, owner 10; ~80% first recorded 2026-11-28 or later. Coordinator-verified: the Discord head-of-line block
+  (`core-db/src/notice.rs` next_on), the 2% bin reconciliation gate still live (`h3-interval-source/src/consolidated.rs:111,
+  476`, not on any list), NaN inputs in tests (`d588_range_bid.rs:58`, `change_zero_share.rs:102`), the LCG fixture
+  (`h5-field/src/intraday.rs:613`), 242 REPLACE tags, GAMMA_ZERO withheld (`h3-g01/src/lib.rs:324`). Owner's calls
+  ("Rest recommendations make sense"; FB/META: "if we can handle renamed assets then yes retire named date rule"; bars:
+  "Daily bars from api is fine then"):
+  1. FDRMT01 (E39/W1): publishes with a below-minimum flag as RMT01.
+  2. M0-IV-PROFILE refit on fewer scenario members (E45b): the same measurement, member count stated.
+  3. D-155, D-119 (E48b/c): stay with the family review after the build (W16).
+  4. FB/META named-date withholding (E54.1, `h3-p01/src/lib.rs:12-16`, `h3-path/src/lib.rs:139`): retired; a rename is the
+     asset key and its dated ticker spans; done = a test on the real FB->META bars of 2022-06-08/09 publishing the return.
+  5. sigma across an adjustment with no contract image (E54.12): not a break; published with the adjustment noted, unless a
+     contract image shows another instrument.
+  6. point-in-time (E54.20/W2): current handling kept pending W2.
+  7. CHARM_NOT_RESOLVED (E54.26): partial sum published with its count.
+  8. daily bars from bulk files (E59b): struck; bars stay on the API.
+  9. throughput (C14): measured and recorded now; fixed only where it risks the budget or the nightly deadline.
+  10. git history with old Intrinio fixtures: rewritten only at a provider switch, unless a repository is public.
+  Earlier the same evening: the replay slice for tests is kept once in Spaces (no API re-download of whole tapes).
