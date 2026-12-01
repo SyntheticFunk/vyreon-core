@@ -735,3 +735,17 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   verification tools stale against D-572/D-578), 5 not real, 4 by decision (-0: the engine's D-580 owns it; C-099's
   budget mechanism, its "30 in an instant" sentence false), 4 uncertain. All real ones being fixed on `core-s18`
   (C-123). Owner's earlier ruling applied: constructed operational test records deleted.
+- 2026-11-30 evening: CORE AUDIT FIXES merged to main (core-s18 to 11bdc8a, C-123, migrations 0082-0084): every real finding
+  fixed except two the fixer showed the triage wrong on (INT-TEMP-IP01 reads no tape; `census::observed` for FIELD groups
+  uncertain, no real case). The coverage classifier: a reading before its sensor's declared start is outside the count
+  whole; a sensor with no reading in the count is "not judged", never "at the gate"; DLM-IV-RV/IV-TERM are option
+  sensors; FIELD's full-day sensors are tape sensors; BELOW_75_COMPLETE read on FIELD and company coordinates. The canary:
+  uncounted revisions reported, a missing timing stays missing (a day priced only when all its jobs are measured), the
+  reference check bound to the (base, day-local) pair, ordered-pass and standalone refcheck time in node time.
+  Scheduling: departure retries wait for no block spanning the day and keep the departing job's priority; nightly
+  re-runs at priority 1 even while the backfill is stopped; the went-dark check on the sensor's own layer. Tools:
+  flags.py to D-572's percentile; edgar.py judges a LOWER_BOUND by its interval and uses the early close. Full run 77
+  passed / 0 failed. Gate numbers (the stepped oracle equals the built scorecard): first build 20 of 91 sensors at the
+  gate, 90.5% complete; on the canary report's ten days, re-read read-only, 760a8760 23 of 88 judged (3 not judged)
+  where it showed 26 of 91. Noted for the owner: SAI-EXQ01-TEMPORAL leaves the count before 2026-10-23 (~5,900
+  readings that only said their parent was not retained), by the census's declared-start rule. Checked: push, hashes.
