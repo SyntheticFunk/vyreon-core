@@ -93,8 +93,11 @@ async fn failed_day(client: &mut tokio_postgres::Client, day: &str, message: &st
 
 /// C-061: every NOT_PUBLISHED session states its cause, in the session list, in one session and
 /// in an asset's history; a published one has none. The 10th is the slice's real day; the others
-/// are real sessions around it whose day jobs stand as each cause needs (the engine's two holds,
-/// the refused day's real provider stop, an omission, a queued and a running block, none).
+/// are real sessions around it whose day jobs stand as each cause needs (the refused day's real
+/// provider stop, an omission, a queued and a running block, none). C-123 (the owner's ruling,
+/// 2026-11-30: an operational record with no real occurrence is not a test input): the engine's two
+/// holds (PROVIDER_INPUT_MISSING, ENGINE_FAULT) were stop messages with invented counts and are
+/// untested until a real held day's message is kept.
 // Origin (real witness): real slice AAPL 2025-12-10 and the refused day's real provider stop (worker log job 53, 2024-07-16): every NOT_PUBLISHED session states its cause (C-061); job states arranged (operational, not market data)
 #[tokio::test]
 #[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
@@ -104,24 +107,23 @@ async fn each_unpublished_session_states_its_cause() {
     let base = inventories()[0]["engine_build"].as_str().unwrap().to_owned();
     build::admit(&client, &base, &json!({"checklist": "reader test"})).await.unwrap();
     let reason = "Intrinio delivered no option prices for 2025-12-05 on three attempts";
-    failed_day(&mut client, "2025-12-05", &test_support::provider_input_hold("2025-12-05")).await;
-    work::omit(&mut client, "FREE_REPORT_64", "2025-12-05", reason).await.unwrap();
-    failed_day(&mut client, "2025-12-08", &test_support::provider_input_hold("2025-12-08")).await;
-    failed_day(&mut client, "2025-12-09", &test_support::engine_fault_hold("2025-12-09")).await;
-    let _running = claimed_day(&mut client, "2025-12-15").await;
     let stop = test_support::provider_502_stop();
+    failed_day(&mut client, "2025-12-05", &stop).await;
+    work::omit(&mut client, "FREE_REPORT_64", "2025-12-05", reason).await.unwrap();
+    let _running = claimed_day(&mut client, "2025-12-15").await;
     failed_day(&mut client, "2025-12-11", &stop).await;
     work::schedule(&mut client, work::Kind::DayBlock, "FREE_REPORT_64", &base, "2025-12-12", "2025-12-12", 1).await.unwrap();
 
     let cause = |code: &str, detail: &str| json!({"code": code, "detail": detail});
-    let provider = cause("PROVIDER_INPUT_MISSING", "412 of 3904 final slots lack a provider input (more than 0.1)");
+    let none = cause("NOT_SCHEDULED", "no day job is queued, running or set aside for this session");
+    let failed = cause("FAILED", stop.lines().next().unwrap());
     let expected = [
-        ("2025-12-04", cause("NOT_SCHEDULED", "no day job is queued, running or set aside for this session")),
+        ("2025-12-04", none.clone()),
         ("2025-12-05", cause("OMITTED", reason)),
-        ("2025-12-08", provider.clone()),
-        ("2025-12-09", cause("ENGINE_FAULT", "400 of 3904 final slots are withheld for an engine fault (more than 0.1)")),
+        ("2025-12-08", none.clone()),
+        ("2025-12-09", none),
         ("2025-12-10", Value::Null),
-        ("2025-12-11", cause("FAILED", stop.lines().next().unwrap())),
+        ("2025-12-11", failed.clone()),
         ("2025-12-12", cause("NOT_COMPUTED_YET", "its day is queued")),
         ("2025-12-15", cause("NOT_COMPUTED_YET", "its day is being computed")),
     ];
@@ -133,7 +135,7 @@ async fn each_unpublished_session_states_its_cause() {
     assert_eq!(read(&listed["sessions"]), want);
     let states: Vec<&str> = listed["sessions"].as_array().unwrap().iter().map(|x| x["state"].as_str().unwrap()).collect();
     assert_eq!(states, ["NOT_PUBLISHED", "NOT_PUBLISHED", "NOT_PUBLISHED", "NOT_PUBLISHED", "PUBLISHED", "NOT_PUBLISHED", "NOT_PUBLISHED", "NOT_PUBLISHED"]);
-    assert_eq!(s.get("/sessions/2025-12-08").await.1["session"]["cause"], provider);
+    assert_eq!(s.get("/sessions/2025-12-11").await.1["session"]["cause"], failed);
     assert!(s.get("/sessions/2025-12-10").await.1["session"].get("cause").is_none());
     let path = "/assets/AAPL/history?from=2025-12-04&to=2025-12-15&detail=headline";
     let first = s.get_as(&s.reader, path).await;
@@ -141,11 +143,11 @@ async fn each_unpublished_session_states_its_cause() {
     assert_eq!(read(&first.json::<Value>().await.unwrap()["sessions"]), want);
 
     // a cause that changes changes the history's ETag: the failed days queued again
-    assert_eq!(work::retry_failed(&client).await.unwrap(), 3);
+    assert_eq!(work::retry_failed(&client).await.unwrap(), 1);
     let again = s.http.get(format!("{}{path}", s.url)).bearer_auth(&s.reader).header("if-none-match", &etag).send().await.unwrap();
     assert_eq!(again.status(), StatusCode::OK);
     let sessions = again.json::<Value>().await.unwrap()["sessions"].clone();
-    assert_eq!(read(&sessions)[2].1, cause("NOT_COMPUTED_YET", "its day is queued"));
+    assert_eq!(read(&sessions)[5].1, cause("NOT_COMPUTED_YET", "its day is queued"));
     s.scratch.drop().await;
     // merged from every_session_is_listed_and_an_unpublished_one_says_so (4.12.6)
     {
