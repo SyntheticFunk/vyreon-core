@@ -218,7 +218,14 @@ pub const OPTION_SENSORS: [&str; 48] = [
     "DLM-OPTIONS-VOLUME", "DLM-PCR-HISTORY", "DLM-OI-CHANGE", "DLM-IV-CONTEXT", "DLM-IV-RV", "DLM-IV-TERM",
 ];
 pub const PRINT_SENSORS: [&str; 3] = ["SAI-EXQ01", "SAI-EXQ01-TEMPORAL", "M0-PRINT-SIZE"];
-pub const TAPE_SENSORS: [&str; 6] = ["D111-TEMP01", "PCR-UPATH-I01", "PCR-UACT-I01", "PCR-UQTR-I01", "DLM-VWAP", "INT-TEMP-EVC01"];
+/// C-123 (release audit 2026-11-30, Codex 10 and Gemini 3.3; settlement S32, decided 2026-11-29 and built here): full-day
+/// FIELD before the provider's tape start is BEFORE DATA BEGINS whatever reason the body carries: the four FIELD sensors
+/// of member intraday midpoints (Table B row 36). INT-TEMP-IP01 is not one: it reads no provider feed (Table B row 26,
+/// LOCAL_GOVERNANCE; its start is the asset's listing).
+pub const TAPE_SENSORS: [&str; 10] = [
+    "D111-TEMP01", "PCR-UPATH-I01", "PCR-UACT-I01", "PCR-UQTR-I01", "DLM-VWAP", "INT-TEMP-EVC01", "FIELD-MHDEP01", "FIELD-FDSYNC01",
+    "FIELD-FDRMT01", "FIELD-FDDIM01",
+];
 
 /// The objects named on a sensor's line, and the sensors named on the digest's line.
 pub const WORST_OBJECTS: usize = 3;
