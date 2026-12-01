@@ -30,8 +30,10 @@ pub struct Facts {
     pub container_peak_mib: Option<i64>,
     pub child_peak_mib: Option<i64>,
     /// C-123 (release audit 2026-11-30, core's triage, missed by the auditor): the node time of the day's other runs,
-    /// from their leases (granted to ended, every attempt): the build's ordered pass of the day, and the standalone
-    /// reference checks of its base revision (C-119: four to seven node-hours a day). None: no ended lease.
+    /// from their leases (granted to ended, every attempt): the build's ordered pass of the day (None until a pass of it
+    /// is DONE and none is unfinished), and the standalone reference checks of its base revision (C-119: four to seven
+    /// node-hours a day; None while one is queued or running; 0 when none was queued: a check inside the day block is
+    /// in its stages).
     #[serde(default)]
     pub ordered_seconds: Option<f64>,
     #[serde(default)]
@@ -69,9 +71,12 @@ pub fn statement() -> String {
                          'child_peak_mib', (b.report->'memory'->>'largest_child_peak_resident_mib')::bigint,
                          'ordered_seconds', (SELECT sum(EXTRACT(EPOCH FROM le.ended_at - le.granted_at))::float8 FROM core.job j JOIN core.lease le USING (job_id)
                                              WHERE j.kind = 'ORDERED_PASS' AND j.profile_id = $1 AND j.engine_build = b.engine_build
-                                               AND j.first_session = b.represented_date AND le.ended_at IS NOT NULL),
-                         'refcheck_seconds', (SELECT sum(EXTRACT(EPOCH FROM le.ended_at - le.granted_at))::float8 FROM core.job j JOIN core.lease le USING (job_id)
-                                              WHERE j.kind = 'REFCHECK' AND j.scope->>'base_revision' = b.revision_id::text AND le.ended_at IS NOT NULL),
+                                               AND j.first_session = b.represented_date AND le.ended_at IS NOT NULL
+                                             HAVING bool_or(j.state = 'DONE') AND NOT bool_or(j.state IN ('QUEUED', 'LEASED'))),
+                         'refcheck_seconds', CASE WHEN NOT EXISTS (SELECT FROM core.job j WHERE j.kind = 'REFCHECK' AND j.scope->>'base_revision' = b.revision_id::text
+                                                                     AND j.state IN ('QUEUED', 'LEASED'))
+                                                  THEN COALESCE((SELECT sum(EXTRACT(EPOCH FROM le.ended_at - le.granted_at))::float8 FROM core.job j JOIN core.lease le USING (job_id)
+                                                                 WHERE j.kind = 'REFCHECK' AND j.scope->>'base_revision' = b.revision_id::text AND le.ended_at IS NOT NULL), 0) END,
                          'refcheck_outcome', r.outcome, 'refcheck_checked', r.checked, 'refcheck_failed', r.failed, 'refcheck_unexplained', r.failed_unexplained)
                          ORDER BY b.represented_date)
                        FROM vyreon.day_revision b
