@@ -924,3 +924,11 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   2026-12-01. Done: backfill stopped, 43 census blocks cancelled (day 1, 2024-07-09, published clean at 16:32 and stays as
   the canary's proof; 2024-07-10's ordered pass also completed). Order now: fix pass, one audited release, its one-day
   canary, then the census on that release, then section 7 and the build. Terms: canary and census defined apart.
+
+- 2026-12-01 17:30 MT: THE CENSUS IS 20 DAYS (owner: "Can we also shrink the census to like 10-20 days not 40?", "Lets
+  do 20"). Chosen by fixed rules before any run: 12 representative, the earlier day of each date range's random pair; 8 edge
+  days covering the most lines, two overlapping B0/B1 (2025-12-10, 2025-12-16) for comparison with October. All 20 count
+  toward the gate (20 is the smallest n where one miss per sensor per asset still meets 95%). Dropped edge days, each a
+  single-case check provable on its frozen slice or on the build: 2024-07-16 (NVDA reference count), 2024-12-30 (EMB thin
+  chain), 2025-07-10 (EMB IV60/IV90), 2025-12-05 (2-for-1 split), 2026-09-23 (UUP parity forward), 2026-09-25 (AMD
+  five-session change), 2026-09-29 (QQQ V10), 2026-11-27 (U3, U14). List: `evidence/phase1-rebuild/6.1/census-20.txt`.

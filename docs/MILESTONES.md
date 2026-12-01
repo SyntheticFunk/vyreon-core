@@ -793,7 +793,13 @@ gate 2 4.2.2 (28k), open interest and splits 4.3, 4.1, 4.10 (14k). The whole-day
   amendments), which is how the file shrinks as the canary verifies lines.
 
 ### 6. Canary and gate
-- [ ] 6.1 Choose two sets from the first build's days, named before the run: REPRESENTATIVE, about 24 days
+- [x] 6.1 CENSUS SET, 20 DAYS (owner, 2026-12-01: "Lets do 20"; `~/claude-artifacts/evidence/phase1-rebuild/6.1/census-20.txt`):
+  12 representative (the earlier day of each of the 12 date ranges' random pair) + 8 edge (2024-07-15 AVGO split,
+  2024-09-19 slow era, 2025-12-10 DBA thin chain and the B0/B1 proof day, 2025-12-16 EWJ special distribution (in B0's
+  report), 2026-04-24 pattern A, 2026-09-24 six lines, 2026-09-28 U1/U2 and the control, 2026-11-12 NBBO witness). All
+  20 count toward the 95% gate (n=20: one miss per sensor per asset is exactly 95%). Dropped edge days and what each
+  loses: plan amendments 2026-12-01 17:30. The 40-day set below is superseded.
+- [ ] (superseded) 6.1 Choose two sets from the first build's days, named before the run: REPRESENTATIVE, about 24 days
   drawn at random within its twelve date ranges (the gate is read on these); EDGE, about 12 days chosen on
   purpose: a split week (AVGO 2024-07-15, XLE 2025-12-05), EWJ 2025-12-16, EMB 2024-12-30 (ETHA 2026-10-06 was
   never published by the first build, so it is proven on its frozen chain in 4.10, not in this comparison; cold
