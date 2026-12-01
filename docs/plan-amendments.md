@@ -832,3 +832,12 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   raw tapes deleted; ~13 GB to fetch again; rare); the M0 endpoint carry in private traces (needs the surface file to carry
   each range end's carry: after the merge with eng-s20); optsensors 6, daily 4/16, and rare schema items. Next: `eng-rel3`
   = eng-rel2 + eng-s21 + eng-s21-m0 (laptop).
+- 2026-12-01 early: ENGINE RELEASE CANDIDATE `eng-rel3` (dddc67b4) = eng-rel2 (eng-rel1 + D-585 follow-ups + D-587 4.5.1)
+  + eng-s21 (D-586/D-588 audit fixes) + eng-s21-m0 + D-589 (M0's range endpoints priced at the yield their sigma was read
+  at; UUP 2026-09-24: twelve Nov-20 call asks within 5e-8 of the ask instead of 0.13-0.27 off). 16 conflict hunks in 9
+  files resolved keeping both sides (CONFLICTS.md under evidence/phase1-rebuild/6.2/release-3/); the borrowed carry
+  stays removed; overlay rules D-575+D-581+D-582+D-586; etha-first-chain requoted once with the binary's own output.
+  Full workspace 603 passed / 0 failed; the M0 pin and kernel-contract tests pass; suite 177 passed. Checked by the
+  coordinator: push, clean tree, hashes. Settled (the coordinator's earlier ruling: a label names the method):
+  M0-ANALYTICS bumped to @1.3.0 because D-589 changes how M0 itself prices its endpoints (not only an input), pin test
+  passing; the crates it touches re-run.
