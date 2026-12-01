@@ -899,12 +899,19 @@ pub struct Dark {
 /// What a block's first session lacks is never compared with a session not published yet, and a session at the
 /// start of the store has none before it. Read from the counts and the rows' keys only; the pieces are told
 /// apart by their reason (the counts do not name a role or a coordinate).
+///
+/// C-123 (release audit 2026-11-30, core.agy 10.1, 10.2): a sensor still dark is read on the newest session of the run
+/// on which its own layer is counted: a session's base and day-local revisions are counted hours or days before its
+/// ordered pass publishes the history revision, and a history sensor read there found nothing withheld and resolved.
+/// An engine NOT_APPLICABLE is outside the count only for the sensors a declared fact stands behind
+/// (`NOT_APPLICABLE_FACTS`, 6.0 (d), as `piece_class`); anywhere else it is a loss.
 pub async fn dark(c: &impl GenericClient, profile: &str, now: &str) -> Result<Vec<Dark>, String> {
-    let not_applicable: Vec<&str> = NOT_APPLICABLE_REASONS.to_vec();
+    let not_applicable: Vec<&str> = NOT_APPLICABLE_FACTS.iter().map(|(m, _)| *m).collect();
     let conditional: Vec<String> = CONDITIONAL_ROLES.iter().map(|(m, r, _)| format!("{m}|{r}")).collect();
     let rows = c
         .query(
             "WITH rev AS (SELECT d.revision_id, d.represented_date AS day,
+                                 CASE WHEN d.base_revision IS NULL THEN 'base' WHEN d.day_local THEN 'day-local' ELSE 'history' END AS layer,
                                  EXISTS (SELECT FROM core.withheld_counted k WHERE k.revision_id = d.revision_id) AS counted
                           FROM vyreon.day_revision d
                           WHERE d.state = 'PUBLISHED' AND d.profile_id = $1 AND d.published_at <= $2::text::timestamptz),
@@ -920,16 +927,16 @@ pub async fn dark(c: &impl GenericClient, profile: &str, now: &str) -> Result<Ve
                                        FROM cal WHERE has),
                   -- a reason stated on enough objects of a session to matter, less what the session before stated
                   -- the same way on the same objects (the routine withholdings, which lose nothing)
-                  fresh AS (SELECT u.day, u.prev, u.last, w.measurement_id, w.reason, cardinality(w.objects) AS n
+                  fresh AS (SELECT u.day, u.prev, u.last, r.layer, w.measurement_id, w.reason, cardinality(w.objects) AS n
                             FROM run u JOIN rev r ON r.day = u.day JOIN tally w ON w.revision_id = r.revision_id
                                  LEFT JOIN rev rp ON rp.day = u.prev
                                  LEFT JOIN tally wp ON wp.revision_id = rp.revision_id AND wp.measurement_id = w.measurement_id
                                                                  AND wp.grain = w.grain AND wp.reason = w.reason AND wp.objects @> w.objects
-                            WHERE u.prev IS NOT NULL AND w.reason <> ALL($3::text[])
-                            GROUP BY u.day, u.prev, u.last, w.revision_id, w.measurement_id, w.grain, w.reason, w.objects
+                            WHERE u.prev IS NOT NULL AND NOT (w.reason = 'NOT_APPLICABLE' AND w.measurement_id = ANY($3::text[]))
+                            GROUP BY u.day, u.prev, u.last, r.layer, w.revision_id, w.measurement_id, w.grain, w.reason, w.objects
                             HAVING bool_and(wp.revision_id IS NULL)),
-                  cand AS (SELECT day, prev, last, measurement_id, reason FROM fresh
-                           GROUP BY 1, 2, 3, 4, 5 HAVING sum(n) * 100 >= $4::bigint * $5::bigint),
+                  cand AS (SELECT day, prev, last, layer, measurement_id, reason FROM fresh
+                           GROUP BY 1, 2, 3, 4, 5, 6 HAVING sum(n) * 100 >= $4::bigint * $5::bigint),
                   -- the objects complete on the session before
                   base AS (SELECT c.*,
                                   (SELECT array_agg(DISTINCT m.object_id)
@@ -937,7 +944,8 @@ pub async fn dark(c: &impl GenericClient, profile: &str, now: &str) -> Result<Ve
                                    WHERE rp.day = c.prev AND m.measurement_id = c.measurement_id
                                      AND NOT EXISTS (SELECT FROM rev rq JOIN tally wq ON wq.revision_id = rq.revision_id
                                                      WHERE rq.day = c.prev AND wq.measurement_id = c.measurement_id
-                                                       AND (wq.reason <> ALL($3::text[]) OR wq.grain = 'slot') AND m.object_id = ANY(wq.objects))) AS was
+                                                       AND (NOT (wq.reason = 'NOT_APPLICABLE' AND wq.measurement_id = ANY($3::text[])) OR wq.grain = 'slot')
+                                                       AND m.object_id = ANY(wq.objects))) AS was
                            FROM cand c),
                   lost AS (SELECT b.*,
                                   (SELECT count(DISTINCT o) FROM rev r JOIN tally w ON w.revision_id = r.revision_id, unnest(w.objects) o
@@ -946,11 +954,14 @@ pub async fn dark(c: &impl GenericClient, profile: &str, now: &str) -> Result<Ve
                   onset AS (SELECT DISTINCT ON (measurement_id, last) * FROM lost
                             WHERE lost * 100 >= cardinality(was) * $5::bigint
                             ORDER BY measurement_id, last, day DESC, lost DESC, reason),
+                  seen AS (SELECT o.*, (SELECT max(r.day) FROM rev r WHERE r.layer = o.layer AND r.counted AND r.day BETWEEN o.day AND o.last) AS seen
+                           FROM onset o),
                   still AS (SELECT o.*,
                                    (SELECT count(DISTINCT x) FROM rev r JOIN tally w ON w.revision_id = r.revision_id, unnest(w.objects) x
-                                    WHERE r.day = o.last AND w.measurement_id = o.measurement_id AND w.reason <> ALL($3::text[]) AND x = ANY(o.was)) AS dark_now,
+                                    WHERE r.day = o.seen AND r.layer = o.layer AND w.measurement_id = o.measurement_id
+                                      AND NOT (w.reason = 'NOT_APPLICABLE' AND w.measurement_id = ANY($3::text[])) AND x = ANY(o.was)) AS dark_now,
                                    (SELECT count(*) FROM run u WHERE u.day BETWEEN o.day AND o.last) AS sessions
-                            FROM onset o)
+                            FROM seen o)
              SELECT measurement_id, reason, day::text, last::text, sessions, cardinality(was)::bigint, lost
              FROM still WHERE dark_now * 100 >= cardinality(was) * $5::bigint AND last = (SELECT max(day) FROM pub) ORDER BY 1, 3",
             &[&profile, &now, &not_applicable, &DARK_MIN_OBJECTS, &DARK_SHARE_PCT, &conditional],
