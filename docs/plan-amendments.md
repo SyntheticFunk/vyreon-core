@@ -818,3 +818,17 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   default (no change). SENSORS.md describes eng-rel2 (D-584, D-585, D-587; the sweep's 21 lagging places fixed). Open,
   sent to eng-s21's round 2: M0-ANALYTICS returns an error (an engine fault) on a surface row of state 8 or 12 of an
   expiry with no carry of its own on eng-rel2 (only state 10 is read as NOT_INVERTED): check and fix.
+- 2026-11-30 night: engine audit fixes ROUND 2 on `eng-s21` (to 2af25e31, D-588), and `eng-s21-m0` (6da9629f, from eng-rel2):
+  the M0-IV-PROFILE BLOCKER fixed (12 coordinates accepted, readback 11; real staging test on DBA 2026-09-24); ex-date
+  image basis for max pain, the unusual-contract test, the OI centroid and VS-OIJ01 (EWJ 2025-12-16: max pain 83.50 to
+  83.34, the centroid -0.039904 to -0.041982); M0-GAMMA-CHANGE untranslated when T is the ex-date; the bid's lowest
+  sigma over a forward range is 0 where the bid is below the floor (UUP); TSLA equity_to_assets 0.589402 to 0.596076
+  ((64,378M + 729M NCI) / 109,226M: the coordinator re-derived it); thin PCR days scored again (no 100-contract cut); a
+  release during T is T's event; a stated zero official volume kept as 0 (capture.rs: rides the unpublished METHOD @16);
+  M0-ANALYTICS reads a no-carry row of state 8 or 12 as not inverted instead of faulting the slot (eng-s21-m0, untested:
+  no real row). Full workspace 600 passed / 0 failed; checked by the coordinator (push, totals, the TSLA arithmetic).
+  Settled: daily 15, the expected move's chord of two mid straddles is an UPPER bound by arithmetic (option prices are
+  convex in strike, so the chord lies above the curve): kept as built. Left with reasons: MULTI_TAPE (ETHA 2025-09-23's
+  raw tapes deleted; ~13 GB to fetch again; rare); the M0 endpoint carry in private traces (needs the surface file to carry
+  each range end's carry: after the merge with eng-s20); optsensors 6, daily 4/16, and rare schema items. Next: `eng-rel3`
+  = eng-rel2 + eng-s21 + eng-s21-m0 (laptop).
