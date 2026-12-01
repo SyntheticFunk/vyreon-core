@@ -276,9 +276,12 @@ spec:
             env:
               - {name: VYREON_HOME, value: /work}
               - {name: VYREON_REFCHECK_MINUTES, value: "600"}
-              # C-119 (plan line 5.4): the in-block check is off; the reference check is its own queued job (REFCHECK, ScaledJob
-              # `refcheck`) on the build's sample, every nightly day and every canary day. An operations setting.
-              - {name: VYREON_REFCHECK, value: "off"}
+              # C-119 (plan line 5.4): the in-block check is off for the full build; the reference check is then its own queued
+              # job (REFCHECK, ScaledJob `refcheck`) on the build's sample, every nightly day and every canary day. FOR THE
+              # CANARY it is ON (owner's approval 2026-12-01 of the 6.1 draft, item 4: ~1.2 node-hours a day in the block
+              # against 4 to 7 for a standalone re-run); set back to "off" before the full build's sample plan. An
+              # operations setting.
+              - {name: VYREON_REFCHECK, value: "on"}
               # C-102 (2026-11-28): the reference suite's processes. Unset, the worker takes the node's 8 processors;
               # on the 2024-09..2025-02 dates each suite process held ~1.5 GiB and the worker ~1.7 GiB, so 8 is 13.9 GiB
               # against this pod's 12 GiB (four workers OOMKilled in a check, 11-27/28). 6 is 10.9 GiB.
@@ -389,9 +392,12 @@ spec:
               - {name: VYREON_WORKER_DAILY, value: "0"}
               - {name: VYREON_HOME, value: /work}
               - {name: VYREON_REFCHECK_MINUTES, value: "600"}
-              # C-119 (plan line 5.4): the in-block check is off; the reference check is its own queued job (REFCHECK, ScaledJob
-              # `refcheck`) on the build's sample, every nightly day and every canary day. An operations setting.
-              - {name: VYREON_REFCHECK, value: "off"}
+              # C-119 (plan line 5.4): the in-block check is off for the full build; the reference check is then its own queued
+              # job (REFCHECK, ScaledJob `refcheck`) on the build's sample, every nightly day and every canary day. FOR THE
+              # CANARY it is ON (owner's approval 2026-12-01 of the 6.1 draft, item 4: ~1.2 node-hours a day in the block
+              # against 4 to 7 for a standalone re-run); set back to "off" before the full build's sample plan. An
+              # operations setting.
+              - {name: VYREON_REFCHECK, value: "on"}
               # C-102 (2026-11-28): the reference suite's processes. Unset, the worker takes the node's 8 processors;
               # on the 2024-09..2025-02 dates each suite process held ~1.5 GiB and the worker ~1.7 GiB, so 8 is 13.9 GiB
               # against this pod's 12 GiB (four workers OOMKilled in a check, 11-27/28). 6 is 10.9 GiB.
