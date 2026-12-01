@@ -855,3 +855,9 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   better than the new build's (760a8760 is the build being replaced); (c) the old build 760a8760 is handed over, not
   withdrawn: its published days stay readable as the comparison; withdrawn before the sample plan (C-122); (d) the
   in-block reference check stays ON for the canary (draft item 4), the refcheck plan `all`.
+- 2026-12-01 02:16 MT: CANARY QUEUED (plan 6.3). Core 2857954 released (14 migrations, 0071..0084; release.sh stopped once at
+  step 3 on the replaced pod left Failed by the rollout, the new pod verified running the pushed digest, resumed `--from 4`;
+  the lookup fixed, 18b9e55). Worker 7587ce8d+1470d281bb71 released (evidence `6.3/passed-7587ce8d.json`; push resumed
+  `--from 2` after a 10-minute client timeout). Correction to settlement (c) above: the release WITHDREW 760a8760 (it had
+  nothing queued: step 5's rule); withdrawal ends only claims, its published days stay readable, and the canary report reads
+  them. 40 one-day blocks queued (`6.3/canary-days.txt`, sha256 in `6.3/SHA256SUMS`).
