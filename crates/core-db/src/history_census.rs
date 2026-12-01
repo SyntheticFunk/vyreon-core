@@ -24,7 +24,11 @@ pub const HISTORY_REASONS: [&str; 4] =
     ["INSUFFICIENT_LEVEL_HISTORY", "INSUFFICIENT_WINDOW_SUPPORT", "INSUFFICIENT_HISTORY", "HISTORY_OF_ANOTHER_METHOD_VERSION"];
 
 /// The derived owners whose readings are of options: their series begins at the asset's first option session.
-pub const OPTION_OWNERS: [&str; 5] = ["DLM-PCR-OI", "DLM-PCR-VOLUME", "DLM-OPTIONS-VOLUME", "DLM-PCR-HISTORY", "DLM-IV-CONTEXT"];
+/// C-123 (release audit 2026-11-30, Gemini 3.1, 3.2): every history owner of `coverage::OPTION_SENSORS`, DLM-IV30,
+/// DLM-OI-CHANGE, DLM-IV-RV and DLM-IV-TERM among them (on the asset's first option session a history piece of theirs had
+/// the store's start, not the option listing's).
+pub const OPTION_OWNERS: [&str; 9] =
+    ["DLM-PCR-OI", "DLM-PCR-VOLUME", "DLM-OPTIONS-VOLUME", "DLM-PCR-HISTORY", "DLM-IV-CONTEXT", "DLM-IV30", "DLM-OI-CHANGE", "DLM-IV-RV", "DLM-IV-TERM"];
 const LEVEL_OWNERS: [&str; 5] = ["DLM-PCR-OI", "DLM-PCR-VOLUME", "DLM-OPTIONS-VOLUME", "DLM-HV-CONTEXT", "DLM-IV-CONTEXT"];
 
 /// What the classes are judged against: the trading calendar (ascending), the store's first published session, each

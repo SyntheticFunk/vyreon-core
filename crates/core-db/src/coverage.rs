@@ -206,13 +206,16 @@ pub const GATE_PCT: i64 = 95;
 /// of the captured option prints at the declared first capture (`option_prints`, 2026-10-23, 6.0 (g)); the tape's at the
 /// replay files' start (`replay_tapes`). From the census draft's Table B (its source column; the lookbacks it marks
 /// MISSING are not declared here: a history statistic's start is its window's members, `before`).
-pub const OPTION_SENSORS: [&str; 46] = [
+/// C-123 (release audit 2026-11-30, Gemini 3.1): DLM-IV-RV and DLM-IV-TERM read the option surface (VS-IVS01; Table B
+/// row 40: "IV level bounded by Option"); IBIT's pre-option readings of both state DEPENDENCY_WITHHELD (frozen projection,
+/// 2024-07-09/10) and were ABSENT.
+pub const OPTION_SENSORS: [&str; 48] = [
     "VS-Q01", "VS-Q02", "VS-Q03", "VS-Q04", "VS-Q05", "VS-O01", "VS-O02", "VS-O03", "VS-O04", "VS-O06", "VS-OIJ01", "VS-L01", "VS-V02",
     "VS-IVS01", "VS-V03-CURRENT", "VS-V03-MATCHED-NATIVE", "SAI-G01", "M0-ANALYTICS", "M0-IV-PROFILE", "M0-GAMMA", "M0-IV-CHANGE",
     "M0-GAMMA-CHANGE", "INT-IVSC01", "SAI-ACT01", "SAI-ACT01-INTRADAY", "INT-ACT-TV15", "SAI-EXQ01", "SAI-EXQ01-TEMPORAL", "M0-PRINT-SIZE",
     "DLM-MAX-PAIN", "DLM-ZERO-DTE", "DLM-UNUSUAL-CONTRACTS", "DLM-QUOTE-FRICTION", "DLM-OI-CENTROID", "DLM-PREMIUM-YIELD",
     "DLM-EXPECTED-MOVE", "DLM-GREEK-EXPOSURE", "DLM-IMPLIED-PROBABILITY", "DLM-GAMMA-EXPOSURE", "DLM-IV30", "DLM-PCR-OI", "DLM-PCR-VOLUME",
-    "DLM-OPTIONS-VOLUME", "DLM-PCR-HISTORY", "DLM-OI-CHANGE", "DLM-IV-CONTEXT",
+    "DLM-OPTIONS-VOLUME", "DLM-PCR-HISTORY", "DLM-OI-CHANGE", "DLM-IV-CONTEXT", "DLM-IV-RV", "DLM-IV-TERM",
 ];
 pub const PRINT_SENSORS: [&str; 3] = ["SAI-EXQ01", "SAI-EXQ01-TEMPORAL", "M0-PRINT-SIZE"];
 pub const TAPE_SENSORS: [&str; 6] = ["D111-TEMP01", "PCR-UPATH-I01", "PCR-UACT-I01", "PCR-UQTR-I01", "DLM-VWAP", "INT-TEMP-EVC01"];
