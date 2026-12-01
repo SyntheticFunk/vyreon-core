@@ -916,3 +916,11 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   budgets and windows, concurrent downloads and ranged requests, transfer allowances, link expiry, and whether bulk
   downloads count against the API limit. Their answer sets the replay-file budget's numbers (12 files an hour until then)
   and, if links get short, the relist count (8 per file today, `h3-replay/src/fetch.rs`).
+
+- 2026-12-01 16:39 MT: THE CANARY IS ONE DAY; THE CENSUS WAITS FOR EVERY FIX (owner). The owner: "canary was supposed to
+  be 1 small single day block just to make sure everything is working so at some point it became another census"; "can i
+  ask that we make all outstanding and planned fixes, THEN do this census?". The plan of record (6.1, 2026-11-28) had named
+  the 40-day comparison the canary; the coordinator did not flag the difference when the owner approved "the canary" on
+  2026-12-01. Done: backfill stopped, 43 census blocks cancelled (day 1, 2024-07-09, published clean at 16:32 and stays as
+  the canary's proof; 2024-07-10's ordered pass also completed). Order now: fix pass, one audited release, its one-day
+  canary, then the census on that release, then section 7 and the build. Terms: canary and census defined apart.
