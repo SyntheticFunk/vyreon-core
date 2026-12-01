@@ -810,3 +810,11 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   check's inputs; the canary's V3). Settled: a NONE body states its own reason on the feed roles (witness note D1); the
   draft checker follows D1. Checked: push. Next on the laptop: `eng-rel2` = eng-rel1 + eng-s22 (contains eng-s20);
   eng-s21 joins after its round 2.
+- 2026-11-30 night: core `core-s19` merged (C-124): DLM-GREEK-EXPOSURE's gamma_flip_level/distance with
+  NO_SIGN_CHANGE_WITHIN_20_PERCENT are CONDITIONAL by role (and by a sensor-level row for the store's old role-grain
+  counts: exact, the engine states that reason at one site only; accepted, it goes after a recount): the first build's
+  DLM-GREEK-EXPOSURE 79.4% to 88.1% complete (521 readings to the conditional column), the store 90.5% to 90.7%, still 20
+  of 91 at the gate; witness META 2026-09-25 (revision 420), frozen unaltered. QUOTE_BOOK_NOT_CAPTURED is ABSENT by
+  default (no change). SENSORS.md describes eng-rel2 (D-584, D-585, D-587; the sweep's 21 lagging places fixed). Open,
+  sent to eng-s21's round 2: M0-ANALYTICS returns an error (an engine fault) on a surface row of state 8 or 12 of an
+  expiry with no carry of its own on eng-rel2 (only state 10 is read as NOT_INVERTED): check and fix.
