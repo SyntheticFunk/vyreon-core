@@ -788,3 +788,15 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   convention; M0-GAMMA-CHANGE across an image (EWJ 392 keys to 0). All queued as round 2 on `eng-s21` (droplet) after
   its tape/overlay list. OWNER-PENDING: the gamma-flip coverage share's denominator: the code follows D-228 (the
   contracts at the point); D-579's words "the book's open interest" could be read as the whole book.
+- 2026-11-30 night: engine audit fixes ROUND 1 on `eng-s21` (to 7501e803, D-586; overlay half by a fork, merged 279e13e5):
+  tape: EVC01 pools widths only over the same reader as T and the break is marked both ways; EVC01's BELOW_75_COMPLETE
+  against 0.75 of the window's sessions of T's type; a bin with any messages is present (SPY 2026-08-06 bins 24-25, the
+  session return publishes); a capture withheld whole records the official bar (ETHA 2025-09-23); new reason
+  QUOTE_BOOK_NOT_CAPTURED for caches before 2025-09-04 (core: ABSENT by default); UQTR's centroid weighted by |width|;
+  TV15 on any common contract; M0-PRINT-SIZE from one positive print; FIELD's intraday panel through the checked reopen;
+  containment so one materialize failure no longer replaces the EVC history. Overlay: VS-O01 withholds strike roles on a
+  P-11 file; VS-O03 on start-of-day OI (EWJ's change 0); chain_shift reads the previous chain (EMB 2024-12-30 shift
+  0.25); no false ex-date bounds; one-sided ex-date quotes kept; the overlay rules label D-575+D-581+D-582+D-586 (every
+  option source requotes). Settled by the coordinator: the three capture.rs items (MULTI_TAPE, a stated zero volume,
+  agy 14.1) are not an owner cost: D-574's reader identity @16 is unpublished, so the full build recaptures every tape
+  cache anyway; queued in round 2 after the M0-IV-PROFILE blocker.
