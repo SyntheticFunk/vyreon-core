@@ -3795,6 +3795,7 @@ it (cancelled, failed), the old revision's re-run is queued again. Test
 `automation.rs::a_day_about_to_be_published_again_is_not_checked_until_then` (fails on the old watch).
 
 ## C-085 A day block's memory limit is what the node can give (coordinator, 2026-11-26)
+*Status (2026-11-30, `core-s18`): C-123 (release audit 2026-11-30, core.agy 7): the refcheck and republish ScaledJobs now carry the same two overlap settings (`deploy/k8s/50-keda.yaml`); edited, not applied.*
 Pass 1 at eight blocks on 714e47a3: four of eight blocks died on their first compute day, between 12:40 and 12:52 UTC−6.
 Three were evicted by the node, at 12.4–13.0 GiB of pod working set. The node is s-8vcpu-16gb, with 15.6 GiB capacity,
 13.33 GiB allocatable, and about 3 GiB taken by the system and daemons. The fourth was OOM-killed at its 14 GiB limit.
@@ -4104,6 +4105,7 @@ recount's time over the built days.
 
 ## C-099 The grants of any rolling second are bounded (2026-11-27; off unless set)
 *Status (2026-11-29): `main`'s manifest sets VYREON_CORE_INTRINIO_PER_SECOND to 30 (`deploy/k8s/20-core.yaml`), so the bound is on wherever that manifest is applied; the heading's "off unless set" is the code's default (plan line 5.12, from `checks/decision-audit/remaining-2026-11-28.md` 3.3 (c) row 11, PROVEN texts), row 12.*
+*Status (2026-11-30, `core-s18`): C-123 (release audit 2026-11-30, core R7): its "30 in an instant at most" corrected below (the bound is on grants per rolling second, not on sends); no code change.*
 2026-11-27 10:01 and 10:07 MT, eight phase-1 blocks running: Intrinio refused 228 requests (HTTP 429, "You have
 exceeded the limits for how frequently you can make API calls", no headers) on 3 workers, while core had counted
 1,340 to 1,599 requests in the minutes before and 753 in the minute of the first burst; Intrinio's own usage
@@ -4116,7 +4118,10 @@ window shorter than a minute.
 last rolling second sum to no more than it; a draw gets what the second has left, or waits (0.05 to 1 s) without
 recording budget pressure (that is the minute's, and stops the scaler). A worker's gate already takes a smaller
 lease than it asked and waits when told to (at least 100 ms), so nothing changes in the engine. Bounding grants
-bounds the sends a little late, never early; one grant may still be sent at once (30 in an instant at most).
+bounds the sends a little late, never early; one grant may still be sent at once. *Corrected 2026-11-30 (C-123, release audit
+core R7): "30 in an instant at most" was false. A grant may be spent for as long as it lives (30 s, `budget.rs`), so grants of
+different seconds, each within the bound, can be spent by several workers in the same second: the bound is on grants per
+rolling second, not on sends. No send trace after the cap shows an overrun (the 228 refusals predate it).*
 Cost: more draws (a worker comes back about once a second while downloading). Test
 `budget_tape.rs::the_grants_of_a_second_are_bounded`. Not run on the cluster.
 
@@ -4262,6 +4267,7 @@ not been read by this check.
 ## C-104 — An observation is not counted; BELOW_75_COMPLETE is (engine D-570, plan line 4.12.4; owner, 2026-11-28)
 *Status (2026-11-29): §3's DLM-VWAP under the layers waits no longer: the scorecard reads the day-local and history layers (C-110); the observations are tallied apart (C-112). Both on `core-s16`, built, not released.*
 *Status (2026-11-30): on `main` by the release core-rel1 (plan line 5.1; merge 74c05eb of core-s16 into main); not deployed; not verified on a real day.*
+*Status (2026-11-30, `core-s18`): C-123 (release audit 2026-11-30, core R5, core.agy 2.1-2.3): the qualifier is also read on FIELD's top-level and group coordinates and on a company coordinate (`support.state`), and a qualified piece of a private visibility is counted at the grain `private`; BUILT, NOT VERIFIED ON A REAL DAY (no real FIELD or company body with BELOW_75_COMPLETE exists yet).*
 *State: built (code `892f609`, tests `6bcb7f6`, on `core-s11` from `core-s10`; migration 0073). Not released; not verified on a real day.*
 
 Plan line 4.12.4, verbatim: "(a) The figures a check measured are roles marked as observations (as D-569 did: tape
@@ -4447,6 +4453,7 @@ planning would schedule new captures of historical sessions under the new method
 
 ## C-109 — A base left without its day-local revision stays published; the day is marked incomplete and computed again (plan line 5.8; owner decision 2.10c, 2026-11-28)
 *Status (2026-11-30): on `main` by the release core-rel1 (plan line 5.1; merge 74c05eb of core-s16 into main); not deployed; not verified on a real day.*
+*Status (2026-11-30, `core-s18`): C-123 (release audit 2026-11-30, core.agy 6.2, 9.1, 9.2, 14): only the non-compare block that published the base answers for it (`keep_base_incomplete`); `/v1/sessions` omits `incomplete` on a complete day (it served null); the job named is one still to compute the day (`next_session`, migration 0083); a compare-only block no longer covers a nightly session (`daily.rs`). BUILT, NOT VERIFIED ON A REAL DAY.*
 **State (decided is not built): BUILT, NOT VERIFIED ON A REAL DAY.** On `core-s16` from `core-s15` (code `239f2d6`, `21f9dfd`;
 test `e2a1453`; migration 0074). Supersedes C-063 amended / C-064 1 (the take-down) and the `core.dropped_base` path of 0039.
 
@@ -4475,6 +4482,7 @@ test deleted. The CANCELLED and DRAINED paths are untested (no real case). Evide
 
 ## C-110 — The scorecard reads every layer and classes every reading by the census of plan 6.0; the owner-facing numbers are its count (plan lines 5.3, 5.11; census 6.0 (a)-(h); gate 6.4)
 *Status (2026-11-30): on `main` by the release core-rel1 (plan line 5.1; merge 74c05eb of core-s16 into main); not deployed; not verified on a real day. §1 amended by C-121: the conditional roles of 6.0 (h) are also keyed by role (the count's grain `conditional`: every continuation ratio over a zero prior change, VS-O04's path efficiency); UNDEFINED ON THE DAY gains nine reasons; FIELD-SUP01 joins the private column.*
+*Status (2026-11-30, `core-s18`): C-123 (release audit 2026-11-30, core.agy 1, 3.1-3.3, core 5, 10): a reading before its sensor's declared start is BEFORE DATA BEGINS whole whatever its pieces' grain (an engine fault still said), the projection counting the readings before each declared date (`early`, `day_early`); DLM-IV-RV and DLM-IV-TERM are option sensors; the four full-day FIELD sensors start at the tapes (S32); a sensor with no counted reading is not judged at the gate; SENSOR_WENT_DARK reads the sensor's own layer and a NOT_APPLICABLE without a fact is a loss. BUILT, NOT VERIFIED ON A REAL DAY.*
 **State (decided is not built): BUILT, NOT VERIFIED ON A REAL DAY.** On `core-s16` (code `525412f`, `d0099ee` for `scorecard
 --from`; tests `a9094fb`; migration 0075). Supersedes C-103's base-only read and its 80/90% floor, C-100 5's "% of readings
 measured" and the digest's INSUFFICIENT/HISTORY filter (C-097).
@@ -4527,6 +4535,7 @@ measurement partitions' sequential scan for the keys, 0.7 s).
 
 ## C-111 — The canary as one command (plan line 5.7; 5.6's canary cost per day)
 *Status (2026-11-30): on `main` by the release core-rel1 (plan line 5.1; merge 74c05eb of core-s16 into main); not deployed; not verified on a real day.*
+*Status (2026-11-30, `core-s18`): C-123 (release audit 2026-11-30, core 6, 9, R1, the triage's node-hours): uncounted revisions said; a missing timing stays missing and only days measured whole are priced; the reference check bound to the (base, day-local) pair; the ordered pass's and the standalone reference check's leases in the node time. BUILT, NOT VERIFIED ON A REAL DAY (report proven on the first build's ten days, read-only).*
 **State (decided is not built): BUILT, NOT VERIFIED ON A REAL DAY** (its report proven on stored data read-only; `--run` never
 run). On `core-s16` (code `f2c7721`). `vyreon-core canary <profile> <build> <good-build> [--run | --sql | --from <b.json>
 <g.json>] <day>...`: for the named days, each build's latest revision of each layer (PUBLISHED or SUPERSEDED: a canary's days
@@ -4579,6 +4588,7 @@ one reading, ENGINE FAULT, no absence. The store holds no CONTROL_FAILED piece (
 
 ## C-115 — A day whose final-slot shares depart from the record is said and queued again once (plan line 5.9; engine D-577; owner 2.10b)
 *Status (2026-11-30): on `main` by the release core-rel1 (plan line 5.1; merge 74c05eb of core-s16 into main); not deployed; not verified on a real day.*
+*Status (2026-11-30, `core-s18`): C-123 (release audit 2026-11-30, core R4, core.agy 4.1, 4.2, 4.4): judged only once no unfinished block or republish spans the day; no retry over a FAILED block or a republish; the retry read back in any state at the departing job's priority. BUILT, NOT VERIFIED ON A REAL DAY (untested: no stored report carries final_slots).*
 **State (decided is not built): BUILT, NOT VERIFIED ON A REAL DAY; untested** (no stored report carries `final_slots`; the
 canary's days will). On `core-s16` (code `ce63b55`, migration 0077). Each published base revision whose report carries
 `final_slots` (VYREON-FINAL-SLOTS@1) is judged once (`departure::judge_shares`, a part of the watch's tick,
@@ -4592,6 +4602,7 @@ operations setting (how far "its own record" reaches), not science: no share is 
 
 ## C-116 — A held refused day is queued again by itself once (plan line 5.10; C-075)
 *Status (2026-11-30): on `main` by the release core-rel1 (plan line 5.1; merge 74c05eb of core-s16 into main); not deployed; not verified on a real day.*
+*Status (2026-11-30, `core-s18`): C-123 (the owner's ruling 2026-11-30: an operational test with no real occurrence is deleted): `day_refusal.rs` (constructed refusal records) is deleted; C-075's and C-116's paths are untested until a real refusal record is kept.*
 **State (decided is not built): BUILT, NOT VERIFIED ON A REAL DAY.** On `core-s16` (code `ce63b55`, test `ce94519`,
 migration 0077). `departure::retry_refused` (a part of the watch's tick): a day C-075 held whose block stands FAILED is
 queued again (attempts afresh, as `queue retry-failed` does for it) `REFUSAL_RETRY_HOURS` (24, an operations setting: a
@@ -4627,6 +4638,7 @@ depart (ETHA has no record).
 
 ## C-118 — Core keeps the discovered option adjustments and serves them in every claim (plan line 5.5; engine D-575 4.10.6)
 *Status (2026-11-30): on `main` by the release core-rel1 (plan line 5.1; merge 74c05eb of core-s16 into main); not deployed; not verified on a real day.*
+*Status (2026-11-30, `core-s18`): C-123 (release audit 2026-11-30, core R6, core.agy 8.1, 8.2): a report with another figure for a kept (asset, ex-date, kind) leaves the kept row untouched, is kept in `core.adjustment_conflict` and said (ADJUSTMENT_CONFLICT, the owner's to rule; migration 0084); a malformed figure is refused. BUILT, NOT VERIFIED ON A REAL DAY (no conflicting report has occurred).*
 **State (decided is not built): BUILT, NOT VERIFIED ON A REAL DAY.** On `core-s16` (code `37cd91e`, test `b8c1f11`, migration
 0078). `POST /worker/v1/adjustments/discovered` (a lease's token) takes the engine's contract `{SYM: [{ex_date, kind:
 split|shift|root, n | strike_offset | root, first_seen, source: "provider split ratio"|"chain"}]}`, checks its form (each
@@ -4639,6 +4651,7 @@ real discovery from its ex-date chain (2025-12-16, strikes lowered 0.16). **Not 
 
 ## C-119 — The reference check as its own queued job on a sample, every nightly day and every canary day (plan line 5.4)
 *Status (2026-11-30): on `main` by the release core-rel1 (plan line 5.1; merge 74c05eb of core-s16 into main); not deployed; not verified on a real day. The sample gains `build_stride` (C-122, `core-s17`): every 50th built day sampled as it lands during the build; the post-build draw does not draw those again.*
+*Status (2026-11-30, `core-s18`): C-123 (release audit 2026-11-30, core 2, 7, core.agy 4.4, 5.1, 5.2): a nightly day is one the daily scheduler handled (`core.refcheck_nightly`, migration 0082), its re-runs queued at priority 1 and also while the backfill is stopped, its not-run alert (key `refcheck nightly`) never suppressed; a not-run report of a day no longer expected leaves the count; a second sample draw with another seed is refused unless `--replace`. BUILT, NOT VERIFIED ON A REAL DAY.*
 **State (decided is not built): BUILT, NOT VERIFIED ON A REAL DAY.** On `core-s16` (code `4b1b1d2`, deploy `832d816`, tests to `b120e24`; migration 0079).
 **First, what the standalone check does (PROVEN by the code; plan 5.4's question):** core's REFCHECK job (C-073) is worked by
 `vyreon-worker run refcheck` (engine `vyreon-worker.rs:342`, `rerun.rs:1-16`), which recomputes the day without publishing it
@@ -4806,3 +4819,76 @@ amended); withdraw that build first if that day is not wanted. (2) A day before 
 in one order and stamped in the other; a picked day stays picked, so the effect is at most one more day checked.
 **Untested:** `record_stride`'s insert and the watch's call on a real running build (no real build has published under a
 sample plan; proven when the full build's 50th day lands), the re-run's lease bypass, the draw's exclusion of a stride day.
+
+## C-123 — The release audit of core (2026-11-30): every real finding fixed, the census's classifier first
+**State (decided is not built): BUILT, NOT VERIFIED ON A REAL DAY.** On `core-s18` (from `main` 3f514c7; migrations 0082-0084;
+nothing deployed or applied). The audit: Codex `audits/2026-11-30-release/core/core.md` (15 real) and Gemini `core.agy.md`
+(21 real), triaged in `core/triage/`; one fix where both name one defect. Evidence: `audits/2026-11-30-release/core/fixes/`.
+**1. The census's classifier (decides the canary's 95% verdicts).**
+- (agy 1, Codex 5) A reading before its sensor's declared first date for the asset (the listing, the option listing and option
+  EOD, the first print capture, the replay tapes: 6.0 (b), (g)) is BEFORE DATA BEGINS whole, outside the count, whatever grain
+  its pieces state and whether it states any (`coverage::starts_before`, `source_before`); only a reading withheld at the
+  slot's grain was left out, so IBIT's pre-option readings withheld role by role counted complete (36 option sensors). An
+  engine fault is still said (6.0 (a)): a reading with one stays in the count. The projection now counts the readings before
+  each declared date (`early`, `day_early`: per layer, sensor and object, and per session), so a reading stating nothing is
+  placed in time too (real witness: SAI-EXQ01-TEMPORAL's SPY 2024-07-10 body states only a PERSIST `parent_state` role, its
+  parent EVENT_SOURCE_NOT_RETAINED, terminal SUPPORTED, and counted complete). A projection read before (the frozen ones)
+  places only readings with a stated piece.
+- (Codex 5) A sensor with no reading in the count is not judged (`Scorecard::judged`, "N not judged"); it was counted at the
+  gate (the print sensors on any canary day before 2026-10-23). Found on the way: the sensors' sort compared 0 of 0 equal to
+  every share, no total order (the canary's report on the first build's ten days panicked); a sensor not judged sorts last.
+- (agy 3.1, 3.2) DLM-IV-RV and DLM-IV-TERM in `OPTION_SENSORS` (they read VS-IVS01; IBIT's pre-option DEPENDENCY_WITHHELD
+  was ABSENT); `history_census::OPTION_OWNERS` holds every option history owner (DLM-IV30, DLM-OI-CHANGE, DLM-IV-RV, -TERM).
+- (Codex 10, agy 3.3; S32 decided 2026-11-29, built here) FIELD-MHDEP01, -FDSYNC01, -FDRMT01, -FDDIM01 in `TAPE_SENSORS`.
+  Not INT-TEMP-IP01 (the triage's suggestion): it reads no provider feed (Table B row 26), its start is the listing.
+- (Codex R5, agy 2.1-2.3) `census::stated` reads the qualifier on FIELD's top-level and group coordinates and on company
+  coordinates (state in `support.state`), and states a qualified or withheld piece of a private visibility (FIELD groups
+  included) at the grain `private`. Revisions counted before keep their counts. `census::observed` still reads no FIELD group
+  and no company named array (agy 2.3, uncertain, no witness): not changed.
+**Before and after** (the stepped independent oracle `fixes/oracle.py`, equal line for line to the built `scorecard --from` on
+the three frozen first-build projections and their simulated recounts): the witness (3 sessions) 42 -> 43 of 91 at the gate
+(DLM-IV-RV joins it), 80.8% of 13,628 -> 80.7% of 13,552 readings complete; the first build's 94 days 20 -> 20 of 91, 90.6% of
+363,466 -> 90.5% of 362,551; the whole store 18 -> 18 of 91, 90.0% of 414,254 -> 412,759; no sensor crosses the gate there
+(DLM-IV-RV's objects under it 2 -> 1). The frozen projections cannot place a reading with no stated piece; the canary's ten days
+read again read-only with the new statement do: 760a8760 26 of 91 -> 23 of 88 judged (3 not judged: SAI-EXQ01, M0-PRINT-SIZE,
+SAI-EXQ01-TEMPORAL), 81.8% of 41,210 -> 81.4% of 40,205; 914ffed7 28 of 91 -> 25 of 88.
+**2. The canary's report** (Codex 6, 9, R1; the triage's missed node-hours). Revisions published but not counted are said (in
+the header, and "published, not counted yet" for a day or a layer); a missing timing stays missing: a day's node time is priced
+only when every part is measured (the day block's download and compute, the ordered pass's leases once its pass is DONE, the
+standalone reference checks' leases, 0 when none was queued, unmeasured while one runs), and the header gives the hours over the
+days measured whole and how many were not; the reference check is the (base, day-local) pair's. On the ten days read again:
+760a8760 11.0 node-hours over 5 days measured whole (5 lack a DONE ordered pass of that build); 914ffed7 none priced (its reports
+carry no download time: it was priced $2.25 on compute alone).
+**3. Scheduling.** (Codex R4, agy 4.1, 4.2, 4.4) `departure::judge_shares` judges a revision once no QUEUED or LEASED day block
+or republish spans its day (the multi-day block that published it was still LEASED: judged once, no retry); tries no retry over
+a FAILED block or a republish (`schedule` refused: the tick part failed each minute) and says a refusal; reads the retry back
+in any state; gives it the departing job's priority. (Codex 2, agy 5.1, 5.2) A nightly day is one the daily scheduler handled
+(`core.refcheck_nightly`, migration 0082; `refcheck_expected` reads it beside the lease), so a retried or republished nightly
+day stays checked; a nightly day's re-run is queued at priority 1 (the scaler counts it whatever the stop) and also while the
+backfill is stopped, and its not-run alert (key `refcheck nightly`) is never suppressed by the stop; a not-run report of a day no
+longer expected leaves the count (a disagreement found stays said). (agy 14) A compare-only block does not cover a nightly
+session. (agy 7) The refcheck and republish pods run with the day block's overlaps off (manifest, not applied). (agy 10.1, 10.2)
+SENSOR_WENT_DARK is read on the newest session of the run on which the sensor's own layer is counted; an engine NOT_APPLICABLE
+is outside it only for `NOT_APPLICABLE_FACTS`. (agy 11) The digest's most-withheld figure is a day of the sensor's own sessions.
+(agy 9.1) `/v1/sessions` omits `incomplete` on a complete day (it served null); (agy 9.2) the job an incomplete day names is one
+still to compute it (`next_session`, not compare-only; migration 0083). (agy 6.2) `keep_base_incomplete` acts only for the
+non-compare block that published the base.
+**4. Verification beside the product.** (Codex 3, agy 12) `flags.py` ranks the percentile as engine D-572 publishes it
+(`unusual::companions`: one eligible prior; the step rule and the fixed scale floor retired); README amended. (Codex 4)
+`edgar.py` matches a LOWER_BOUND acceptance (D-578 U14) when EDGAR's lies in [the value, `upper_bound_exclusive`); (Codex 8) T's
+close is the XNYS calendar's (13:00 on an early close).
+**5. The rest.** (Codex 7) `refcheck sample` refuses a second draw with another seed unless `--replace` (real witness: seeds
+20261129 and 20261130 on the 94 real sessions overlap on 44; recorded one after the other they unioned to 76). (Codex R2) A
+resend is acknowledged as published only with the same listed members. (Codex R6, agy 8.1, 8.2) A discovered adjustment
+reported again with another figure leaves the kept row untouched, is kept in `core.adjustment_conflict` and said
+(ADJUSTMENT_CONFLICT, the owner's to rule; migration 0084); a malformed figure is refused. (Codex R7) C-099's sentence corrected.
+(The owner's ruling, 2026-11-30) `day_refusal.rs` (constructed refusal records; none is stored, `core.day_refusal` is empty on
+the cluster) and test-support's invented hold messages are deleted.
+**Not real or by decision (no code):** Codex 1 (engine D-580's policy; the engine's), R3, 11 (pruned); agy 4.3, 4.5, 6.1, 6.3,
+9.3, S1.1; uncertain agy 2.2 (built anyway: the private qualifier grain), 3.2 (built: OPTION_OWNERS), S1.2 (no witness).
+**Tests** (`cargo test --workspace -- --include-ignored` on the droplet: all pass): `scorecard.rs` re-derived from the stepped
+oracle (IBIT's pre-option readings out, 190 -> 188; DLM-IV-RV at the gate); `refcheck_sample.rs` (the second draw). **Untested
+(no real case yet):** the census qualifier on FIELD/company bodies, S32's tape starts, the departure retry, the nightly re-run
+while stopped, an adjustment conflict, a LOWER_BOUND acceptance in `edgar.py`, `flags.py`, a dark sensor's layer, the reader's
+omitted `incomplete` (the real slice has no day-local revision), the PROVIDER_INPUT_MISSING and ENGINE_FAULT causes and C-075/
+C-116's refusal paths (their constructed inputs deleted).
