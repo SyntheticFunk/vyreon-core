@@ -937,3 +937,9 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   14 gate days in 2026-10-23..2026-11-20 (every input present; 2026-11-12 + 13 drawn, seed 20261201) and 6 era days
   reported apart (owner chose option 2 over all 20 in the window). Ruling: one fix list; no validation pass while a line is
   open; "literally all" (owner) includes the trades API and the REPLACE tests. Priority now: clearing the backlog.
+
+- 2026-12-01 16:50 MT: A CHECKSTOP BEFORE THE CANARY (owner): "please put in a checkstop before the canary. i.e. somewhere
+  we have a discussion. I realize that might be somewhat not possible with me at a rig (might leave u waiting around a
+  while) but the priority is getting all the not built/fixed/implemented things done". After the fix list is empty and
+  its release is built and audited, the coordinator stops and discusses with the owner before the canary; waiting is
+  accepted. Priority until then: the fix list.
