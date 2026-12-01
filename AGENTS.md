@@ -164,7 +164,8 @@ Context is lost over time; the files are the memory. Sessions run for days on th
     present tense only when the code does it; otherwise it says "decided, not built".
   - The decided-not-built sweep runs at every release, beside the audits (first run:
     `~/claude-artifacts/checks/decided-not-built-2026-11-27*.md`); its list goes to the owner.
-  - To build: core reports a decision that has stayed "decided" too long, as it reports an open problem.
+  - The agents keep the work list (MILESTONES' fix list); core does not track it (owner, 2026-12-01: "i dont think core
+    itself needs its own wip lmao thats what the agents are supposed to be doing").
 - One status document, `docs/MILESTONES.md`, kept short: mutable current state. Git is the
   history, so merge by default. Where a rebase or other clean-up of pushed history is really needed, first
   preserve the record (the old commits' hashes and subjects in a file under `docs/`, and a tag on the
