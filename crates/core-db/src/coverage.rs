@@ -521,7 +521,8 @@ pub fn source_before(measurement: &str, [listed, options, option_eod, prints, ta
 /// 6.0 (b), (g): a reading of `measurement` of `object` on `day` is before the declared first date of the sensor for the
 /// asset (`source_before`, by the projection's dates). C-123 (release audit 2026-11-30, core.agy 1, core 5): such a
 /// reading is BEFORE DATA BEGINS whole, outside the count, whatever grain its pieces state and whether it states any:
-/// the start is judged before the pieces. Until then only a reading withheld at the slot's grain was left out, so
+/// the start is judged before the pieces, but for an engine fault, which is always said (6.0 (a)): a reading with one
+/// stays in the count. Until then only a reading withheld at the slot's grain was left out, so
 /// IBIT's pre-option readings withheld role by role (36 option sensors) counted as complete.
 pub fn starts_before(p: &Projection, day: &str, measurement: &str, object: &str) -> bool {
     let earlier = |start: Option<&String>| start.is_some_and(|s| day < s.as_str());
@@ -564,13 +565,21 @@ pub fn classify(p: &Projection) -> Scorecard {
         let whole = |c: &str| pieces.iter().any(|x| x.0 == c && x.2);
         let e = per.entry((layer, m, o)).or_default();
         // C-123: before the sensor's declared start the reading is BEFORE DATA BEGINS whole (`starts_before`); the
-        // projection's `early` counts every such reading, with a stated piece or not (a projection without it: this one)
+        // projection's `early` counts every such reading, with a stated piece or not (a projection without it: this one).
+        // An engine fault is always said (6.0 (a), `piece_class`'s order): such a reading stays in the count
         if starts_before(p, day, m, o) {
-            if p.early.is_none() {
-                e.out += 1;
-                s.before += 1;
+            if has(ENGINE_FAULT) {
+                if p.early.is_some() {
+                    e.out -= 1;
+                    s.before -= 1;
+                }
+            } else {
+                if p.early.is_none() {
+                    e.out += 1;
+                    s.before += 1;
+                }
+                continue;
             }
-            continue;
         }
         s.not_applicable += i64::from(has(NOT_APPLICABLE));
         s.before += i64::from(has(BEFORE_DATA_BEGINS));
@@ -643,10 +652,13 @@ pub fn classify(p: &Projection) -> Scorecard {
         }
     }
     // the worst first: the largest share of its objects under the gate, then the lowest share of complete readings
-    // (both compared exactly, as cross products), then by name and layer
+    // (both compared exactly, as cross products), then by name and layer. C-123: a sensor not judged (no reading in the
+    // count: 0 of 0) goes after every judged one; compared as a cross product it equalled every share, which is no
+    // total order (the canary's report on the first build's ten days panicked in the sort)
     card.sensors.sort_by(|a, b| {
-        (b.under_gate as i128 * a.objects as i128)
-            .cmp(&(a.under_gate as i128 * b.objects as i128))
+        (a.objects == 0)
+            .cmp(&(b.objects == 0))
+            .then_with(|| (b.under_gate as i128 * a.objects as i128).cmp(&(a.under_gate as i128 * b.objects as i128)))
             .then_with(|| (a.complete as i128 * b.readings as i128).cmp(&(b.complete as i128 * a.readings as i128)))
             .then_with(|| a.measurement_id.cmp(&b.measurement_id))
             .then_with(|| a.layer.cmp(&b.layer))
@@ -704,13 +716,20 @@ pub fn by_day(p: &Projection) -> Vec<Day> {
     }
     for ((_, m, o, _), (day, pieces)) in &by_reading {
         let Some(d) = days.get_mut(day) else { continue };
-        // C-123: a reading before its sensor's declared start is BEFORE DATA BEGINS whole (`classify`)
+        // C-123: a reading before its sensor's declared start is BEFORE DATA BEGINS whole, but an engine fault (`classify`)
         if starts_before(p, day, m, o) {
-            if p.day_early.is_none() {
-                d.readings -= 1;
-                d.before += 1;
+            if pieces.iter().any(|x| x.0 == ENGINE_FAULT) {
+                if p.day_early.is_some() {
+                    d.readings += 1;
+                    d.before -= 1;
+                }
+            } else {
+                if p.day_early.is_none() {
+                    d.readings -= 1;
+                    d.before += 1;
+                }
+                continue;
             }
-            continue;
         }
         let has = |c: &str| pieces.iter().any(|x| x.0 == c);
         d.not_applicable += i64::from(has(NOT_APPLICABLE));
