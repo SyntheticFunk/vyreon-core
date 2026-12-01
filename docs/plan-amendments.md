@@ -776,3 +776,15 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   quota (429, "Individual quota reached", resets ~00:30 MT): m0, optsensors, daily, company, field and orchestration are
   Codex alone (AGENTS.md: "Codex alone when Gemini's quota is out, recorded"). Triage of the remaining seven reports
   started. Gemini's six missing scopes may be run after its reset if the fix pass is still open.
+- 2026-11-30 night: ENGINE AUDIT's other seven scopes TRIAGED (`~/claude-artifacts/audits/2026-11-30-release/engine/triage/`):
+  surface 11 real (5 wrong-number), surface.agy 14 (5), m0 12 (2), optsensors 11 (4), daily 17 (4), company 14 (2),
+  field 13 (1), orchestration 12 (1); the triage re-derived every wrong-number figure. BLOCKER, re-verified by the
+  coordinator on eng-rel1: since D-576 (109dd405) M0-IV-PROFILE's groups carry 12 coordinates but the projection check
+  (`h4_measurement_projection.rs:402`) requires 9 and readback (`h4_product_validation.rs:88`) expects (8, 0): every
+  asset-session with a profile would publish ENGINE_FAULT; no test caught it (the canary would have). Wrong numbers, most
+  likely first: TSLA equity_to_assets (58.94% where the filing supports 59.61%: parent equity used where no consolidated
+  tag exists, against D-582 row 18); the bid-IV bound over a forward range (UUP, DBA, TIP); M0 endpoint Greeks at the
+  midpoint carry; VS-OIJ01, max pain, the OI centroid and unusual contracts on ex-dates under D-581's start-of-day
+  convention; M0-GAMMA-CHANGE across an image (EWJ 392 keys to 0). All queued as round 2 on `eng-s21` (droplet) after
+  its tape/overlay list. OWNER-PENDING: the gamma-flip coverage share's denominator: the code follows D-228 (the
+  contracts at the point); D-579's words "the book's open interest" could be read as the whole book.
