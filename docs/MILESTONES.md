@@ -1116,6 +1116,9 @@ Next:
   never did them"): the coordinator settles each line by the lens and the standards and reports at the checkstop; only
   money, deleting data and the never-without-the-owner items go to the owner. A decision is built when it is made, or
   goes onto the fix list at once and is closed before the next validation; no decided-and-waiting state.
+  Priority (owner, 2026-12-01: "the priority for now is just get the outstanding bits of machinery built. If something
+  introduces a random guard rail back, remove it instead"): the unbuilt machinery first; a withholding without a ground
+  (absent input, another day or instrument, arithmetically undefined) is removed wherever it appears, never debated.
 - **Spend:** ceiling **$1,000** (owner, 2026-11-28 night, line 2.10; was $500 on 2026-11-21, $750 on 2026-11-26), live in
   core (`VYREON_CORE_SPEND_CEILING_USD` 1000, applied by kubectl and on main's manifest); the owner is warned before a step
   passes it; raised in steps, never unbounded. Worker slots scale only through core (AGENTS "Running the build").
