@@ -604,6 +604,10 @@ spec:
               - {name: VYREON_REFCHECK_JOBS, value: "6"}
               - {name: VYREON_OPTION_EOD_SOURCE, value: bulk}
               - {name: VYREON_ACT01_IN_FLIGHT, value: "2"}
+              # C-123 (release audit 2026-11-30, core.agy 7): the day block's speed-only overlaps off (C-085), as on the day
+              # blocks: this pod computes the whole day too (C-119) under the same 12 GiB limit
+              - {name: VYREON_OVERLAP_SURFACES, value: "off"}
+              - {name: VYREON_OVERLAP_FIELD, value: "off"}
               - {name: VYREON_CORE_URL, value: "http://vyreon-core:8080"}
               - {name: VYREON_CORE_WORKER_TOKEN_FILE, value: /secrets/worker-token}
               - {name: VYREON_KEY_FILE, value: /secrets/intrinio-key}
@@ -699,6 +703,10 @@ spec:
               - {name: VYREON_HOME, value: /work}
               - {name: VYREON_OPTION_EOD_SOURCE, value: bulk}
               - {name: VYREON_ACT01_IN_FLIGHT, value: "2"}
+              # C-123 (release audit 2026-11-30, core.agy 7): the day block's speed-only overlaps off (C-085): a wide
+              # republish computes the day under the same 12 GiB limit
+              - {name: VYREON_OVERLAP_SURFACES, value: "off"}
+              - {name: VYREON_OVERLAP_FIELD, value: "off"}
               - {name: VYREON_CORE_URL, value: "http://vyreon-core:8080"}
               - {name: VYREON_CORE_WORKER_TOKEN_FILE, value: /secrets/worker-token}
               - {name: VYREON_KEY_FILE, value: /secrets/intrinio-key}
