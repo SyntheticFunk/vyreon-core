@@ -33,6 +33,10 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
   bands; (c) EDGAR; (d) after the history pass, the history reference check and the flag-agreement test. Each
   REPORTS and never stops the build (priority 1). What stops the build is in "Running the build" (systematic
   breakage, runaway cost) and the coverage gates (plan 6.4, 8.4).
+- **Done, for this stage = prepared for phase 1 (owner, 2026-12-01: "i just want to only do a canary when we are 'done' and
+  done at this stage is 'prepared for phase 1'"; "get engine and core 'done', not start working on web or reporter"):** the
+  engine and core only; every line of the fix list closed (built with commit and test, or removed by the owner's word).
+  Reporter, the website and go-live presentation are not part of it. Only when done: the checkstop, then the canary.
 - **Canary (owner, 2026-12-01: "canary was supposed to be 1 small single day block just to make sure everything is working"):**
   one real day on one node, the release's check that it runs (AGENTS.md "Running the build"). **Census:** the multi-day
   comparison and coverage gate of section 6 (6.1, 6.4-6.7: the representative and edge days), run on the release the
