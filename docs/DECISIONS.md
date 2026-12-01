@@ -4948,3 +4948,18 @@ sensor-level rows count every ZERO_DENOMINATOR of SAI-ACT01, SAI-ACT01-INTRADAY 
 items eng-rel2 closed are marked closed in place. Not traced, said in the entries: whether INT-ACT-TV15's new
 observations reach readers (the registry's PERSIST default is unchanged); how M0-ANALYTICS reads a state 8 or 12 row of an
 expiry without its own carry.
+
+## C-125 — A post Discord refuses for its own content is set aside; its channel goes on (fix list C3; C-069's finding)
+*Status: BUILT (core-s20), NOT VERIFIED (no refusal has happened; untested until one does, AGENTS.md "Tests").*
+Found 2026-11-23 (C-069), confirmed in code 2026-12-01 (the fix-list audit): `notice::next_on` always took the oldest
+unsent post of a channel, and a post Discord refused with a 4xx was marked not sent and kept first, sent again every
+15 s with no limit; every later post of the channel, the 09:00 digest included, waited behind it forever, and the
+failure showed only in the service log. Now (`core-api/src/notices.rs` `post`, `core-db/src/notice.rs` `refused`,
+migration 0085):
+- A 4xx that names the request (400, 413, 422 and the rest, 429 aside) is a refusal of that post: it is set aside
+  (`refused_at`), its text kept in `core.notice`, and a short post saying so is queued on the same channel in one
+  statement; a refused stand-in gets no stand-in of its own, so it never chains. The channel's order moves on.
+- 401, 403 and 404 refuse the webhook itself (revoked, wrong URL): every post would be refused alike, so the order is
+  kept and the post is sent again, as before; the service log says so. 429 waits as Discord says, as before.
+- A set-aside post is no longer listed as unsent (`unsent_on`).
+No test: no real refusal has occurred; the path is stated untested until one does.

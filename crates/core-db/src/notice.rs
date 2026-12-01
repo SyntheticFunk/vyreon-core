@@ -94,7 +94,7 @@ pub async fn unsent(db_client: &impl GenericClient, limit: i64) -> Result<Vec<(i
 pub async fn unsent_on(db_client: &impl GenericClient, limit: i64, channel: Channel) -> Result<Vec<(i64, String)>, String> {
     let rows = db_client
         .query(
-            "SELECT notice_id, message FROM core.notice WHERE post AND sent_at IS NULL AND channel = $2 ORDER BY notice_id LIMIT $1",
+            "SELECT notice_id, message FROM core.notice WHERE post AND sent_at IS NULL AND refused_at IS NULL AND channel = $2 ORDER BY notice_id LIMIT $1",
             &[&limit, &channel.name()],
         )
         .await
@@ -124,7 +124,7 @@ pub async fn next_on(db_client: &impl GenericClient, unconfirmed_seconds: i32, c
     let row = db_client
         .query_opt(
             "UPDATE core.notice SET sending_since = clock_timestamp()
-             WHERE notice_id = (SELECT notice_id FROM core.notice WHERE post AND sent_at IS NULL AND channel = $2 ORDER BY notice_id LIMIT 1)
+             WHERE notice_id = (SELECT notice_id FROM core.notice WHERE post AND sent_at IS NULL AND refused_at IS NULL AND channel = $2 ORDER BY notice_id LIMIT 1)
                AND (sending_since IS NULL OR sending_since < clock_timestamp() - make_interval(secs => $1::int))
              RETURNING notice_id, message",
             &[&unconfirmed_seconds, &channel.name()],
@@ -148,6 +148,28 @@ pub async fn sent(db_client: &impl GenericClient, id: i64) -> Result<(), String>
 pub async fn not_sent(db_client: &impl GenericClient, id: i64, error: &str) -> Result<(), String> {
     db_client
         .execute("UPDATE core.notice SET attempts = attempts + 1, last_error = $2, sending_since = NULL WHERE notice_id = $1", &[&id, &error])
+        .await
+        .map_err(db)?;
+    Ok(())
+}
+
+/// The words that open the post standing in for a refused one (`refused`); a refused post that opens with them gets no
+/// stand-in of its own, so a refusal never chains.
+pub const REFUSED_STAND_IN: &str = "Discord refused a post";
+
+/// C-125 (fix list C3): sets aside a post Discord refused for its own content (a 4xx naming the request), its text kept
+/// here, so its channel's order moves on; queues in its place, on the same channel, a short post saying so (unless the
+/// refused post was itself such a stand-in). One statement.
+pub async fn refused(db_client: &impl GenericClient, id: i64, error: &str) -> Result<(), String> {
+    db_client
+        .execute(
+            "WITH r AS (UPDATE core.notice SET refused_at = now(), attempts = attempts + 1, last_error = $2, sending_since = NULL
+                        WHERE notice_id = $1 RETURNING channel, message)
+             INSERT INTO core.notice (message, post, channel)
+             SELECT $3 || ' (' || $2 || '); its text is kept in core''s notice log as notice ' || $1::bigint || '.', true, r.channel
+             FROM r WHERE NOT starts_with(r.message, $3)",
+            &[&id, &error, &REFUSED_STAND_IN],
+        )
         .await
         .map_err(db)?;
     Ok(())

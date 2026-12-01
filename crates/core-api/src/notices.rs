@@ -35,8 +35,12 @@ const BATCH: usize = 20;
 enum Outcome {
     /// Discord returned the saved message.
     Delivered,
-    /// Discord refused it (a 4xx), or was never reached: send it again.
+    /// Discord was never reached, rate-limited it, or refused the webhook itself (401, 403, 404: every post would be
+    /// refused alike): send it again, in order.
     NotSent(String),
+    /// C-125: Discord refused this post for its own content (any other 4xx: 400, 413, 422): set it aside, so the
+    /// channel's later posts still go out.
+    Refused(String),
     /// The request may have reached Discord, but no saved message came back (no answer, a 5xx, or
     /// a 2xx without the message).
     Unknown(String),
@@ -80,8 +84,11 @@ async fn post(http: &reqwest::Client, webhook: &str, message: &str) -> Outcome {
     if response.status().is_server_error() {
         return Outcome::Unknown(format!("status {status}"));
     }
+    if matches!(status, 401 | 403 | 404) {
+        return Outcome::NotSent(format!("status {status}: the webhook was refused"));
+    }
     if !response.status().is_success() {
-        return Outcome::NotSent(format!("status {status}"));
+        return Outcome::Refused(format!("status {status}"));
     }
     match response.json::<Value>().await {
         Ok(saved) if saved["id"].as_str().is_some_and(|id| !id.is_empty()) => Outcome::Delivered,
@@ -130,6 +137,10 @@ pub async fn send_unsent_on(app: &App, http: &reqwest::Client, webhook: &str, ch
             Outcome::NotSent(e) => {
                 notice::not_sent(client, p.id, &e).await?;
                 return Err(format!("notice {}: {e}", p.id));
+            }
+            Outcome::Refused(e) => {
+                notice::refused(client, p.id, &e).await?;
+                eprintln!("vyreon-core: notice {}: {e}; set aside, its channel goes on (C-125)", p.id);
             }
             Outcome::Unknown(e) => {
                 notice::unconfirmed(client, p.id, &e).await?;
