@@ -1111,7 +1111,11 @@ Next:
   all this technical baggage we are carrying around dealt with").** One fix list (section "Fix list"). No census,
   comparison or build starts while a line on it is open; a line leaves only built (commit and test) or by the owner's
   explicit word; what a pass finds goes on the list, and the next pass waits for it to be empty. Phase 1 ruling
-  (AGENTS.md not changed).
+  (AGENTS.md not changed). No owner sign-off of the list (owner, 2026-12-01: "a lot of this is stuff i barely remember at
+  this point. having me sign off on it is meaningless. This is why we should not have decided to do things then just
+  never did them"): the coordinator settles each line by the lens and the standards and reports at the checkstop; only
+  money, deleting data and the never-without-the-owner items go to the owner. A decision is built when it is made, or
+  goes onto the fix list at once and is closed before the next validation; no decided-and-waiting state.
 - **Spend:** ceiling **$1,000** (owner, 2026-11-28 night, line 2.10; was $500 on 2026-11-21, $750 on 2026-11-26), live in
   core (`VYREON_CORE_SPEND_CEILING_USD` 1000, applied by kubectl and on main's manifest); the owner is warned before a step
   passes it; raised in steps, never unbounded. Worker slots scale only through core (AGENTS "Running the build").
