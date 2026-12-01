@@ -124,7 +124,7 @@
 //!   vyreon-core evidence list [<job>]                 the failure evidence workers left (C-049), newest first
 //!   vyreon-core evidence show <job> [--attempt N]     one attempt's evidence in full (the latest by default):
 //!                                                     its stop message, the input plan's refusals and its log excerpt
-//!   vyreon-core refcheck sample <profile> <first> <last> [--seed N] [--preview]
+//!   vyreon-core refcheck sample <profile> <first> <last> [--seed N] [--preview] [--replace]
 //!                                                     C-119 (plan 5.4): the reference check's sample after the base build:
 //!                                                     60 sessions drawn across months with the seed plus every day the
 //!                                                     engine's DLM-UNUSUALNESS flags; recorded, the profile's plan becomes
@@ -475,13 +475,14 @@ fn scorecard_from(file: &str) -> Result<(), String> {
 /// engine's DLM-UNUSUALNESS flags; `--preview` prints them and records nothing, else they are recorded and the profile's
 /// plan becomes `sample` (the watch's re-runs then check those days, every nightly day and the canary's).
 async fn refcheck_sample(profile: &str, first: &str, last: &str, flags: &[&str]) -> Result<(), String> {
-    let (mut preview, mut seed) = (false, None);
+    let (mut preview, mut seed, mut replace) = (false, None, false);
     let mut it = flags.iter();
     while let Some(f) = it.next() {
         match *f {
             "--preview" => preview = true,
+            "--replace" => replace = true,
             "--seed" => seed = Some(it.next().and_then(|s| s.parse::<i64>().ok()).ok_or("--seed needs a whole number")?),
-            other => return Err(format!("{other} is neither --preview nor --seed N")),
+            other => return Err(format!("{other} is neither --preview, --replace nor --seed N")),
         }
     }
     let seed = seed.unwrap_or_else(|| std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0));
@@ -496,7 +497,7 @@ async fn refcheck_sample(profile: &str, first: &str, last: &str, flags: &[&str])
         println!("unusual\t{d}");
     }
     if !preview {
-        let n = core_db::refcheck::record_sample(&mut client, profile, &random, &unusual, seed).await?;
+        let n = core_db::refcheck::record_sample(&mut client, profile, &random, &unusual, seed, replace).await?;
         println!("recorded {n}; the profile's reference-check plan is now the sample");
     }
     Ok(())

@@ -1332,8 +1332,25 @@ pub async fn sample_inputs(c: &impl GenericClient, profile: &str, first: &str, l
 
 /// C-119: records the sample (`random` and `unusual` sessions, with the seed) and sets the profile's plan to `sample`, in
 /// one transaction; the watch's re-runs (C-073) then queue a REFCHECK for those days, the nightly days and the canary's.
-pub async fn record_sample(client: &mut Client, profile: &str, random: &[String], unusual: &[String], seed: i64) -> Result<u64, String> {
+/// C-123 (release audit 2026-11-30, core 7): a random sample drawn with another seed is refused unless `replace` (the
+/// operator's `--replace`), which removes it first: a second draw unioned the two (60 and 60 days with seeds 20261129
+/// and 20261130 left 76 days, four to seven node-hours each, C-119). The same seed again changes nothing.
+pub async fn record_sample(client: &mut Client, profile: &str, random: &[String], unusual: &[String], seed: i64, replace: bool) -> Result<u64, String> {
     let tx = client.transaction().await.map_err(db)?;
+    let other: Option<(i64, i64)> = tx
+        .query_opt(
+            "SELECT count(*), min(seed) FROM core.refcheck_sample WHERE profile_id = $1 AND reason = 'random' AND seed IS DISTINCT FROM $2 HAVING count(*) > 0",
+            &[&profile, &seed],
+        )
+        .await
+        .map_err(db)?
+        .map(|r| (r.get(0), r.get::<_, Option<i64>>(1).unwrap_or(0)));
+    if let Some((days, was)) = other {
+        if !replace {
+            return Err(format!("{profile} has a random sample of {days} days drawn with seed {was}: --replace draws it again (it is removed), else --seed {was} keeps it"));
+        }
+        tx.execute("DELETE FROM core.refcheck_sample WHERE profile_id = $1 AND reason = 'random'", &[&profile]).await.map_err(db)?;
+    }
     let mut n = 0;
     for (days, reason) in [(random, "random"), (unusual, "unusual")] {
         for d in days {
