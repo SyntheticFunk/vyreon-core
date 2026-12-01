@@ -9,11 +9,13 @@ indices (`cboe.py fetch`), checked against the committed `cboe/fetched.json`; th
 committed files. Exit 0 when every judged pair passes, 1 when one fails, 2 when nothing is judged or the
 gate is incomplete (the nine not read, or an index with no close on a judged session through LAST).
 
-Both series are ranked exactly as the engine ranks a reading for D-070 (`h5-derived` `unusual::score`,
+Both series are ranked exactly as the engine ranks a reading for D-070 (`h5-derived` `unusual::companions`,
 `vyreon_coordinates::unusual_flag`): today against the prior 63 sessions of the XNYS calendar (today
-excluded), at least 48 of them present (D-404's floor), withheld when the prior values hold one or two
-distinct values, when the robust scale is not positive or below a millionth of the values; percentile
-= share of the prior values below today, ties (within 1e-12 relative, D-134) counting half. Extreme:
+excluded); engine D-572 (core C-123, release audit 2026-11-30, core 3): the percentile publishes from its
+arithmetic minimum, one eligible prior value, whatever the z beside it (D-404's 48 moved to the
+BELOW_75_COMPLETE label; the step rule and the fixed relative scale floor, retired by D-572 and D-580, bear
+on the z alone); percentile = share of the prior values below today, ties (within 1e-12 relative, D-134)
+counting half. Extreme:
 percentile >= 1 - 0.10 (high) or <= 0.10 (low). The robust-z half of D-070 is not judged; the
 engine's full flag on each index-extreme session is reported beside. D-273: our prior sessions of
 another science or method version of VS-IVS01 are not compared (the engine's `score_of_version`, which
@@ -31,7 +33,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cboe  # noqa: E402  (the frozen index files and their checks)
 
 WINDOW = 63
-MIN_ELIGIBLE = (WINDOW * 3 + 3) // 4  # h1_numerics::completeness_floor(63) = 48
+MIN_ELIGIBLE = 1  # engine D-572: `unusual::MIN_ELIGIBLE`, the arithmetic minimum (48 was D-404's floor, retired)
 FLAG_EDGE = 0.10
 TIE_REL = 1e-12
 MIN_SHARE = 0.80
@@ -45,47 +47,23 @@ def xnys_sessions(first: str, last: str) -> list[str]:
     return [d.date().isoformat() for d in cal.sessions_in_range(first, last)]
 
 
-def _median(v: list[float]) -> float:
-    v.sort()
-    n = len(v)
-    return v[n // 2] if n % 2 else (v[n // 2 - 1] + v[n // 2]) / 2.0
-
-
 def tied(a: float, b: float) -> bool:
     return a == b or abs(a - b) <= TIE_REL * max(abs(a), abs(b))
 
 
 def score_of_version(today: float | None, prior: list[float | None], other: list[float | None]) -> tuple[str, float | None]:
-    """The engine's `unusual::score_of_version`: the minimum met only with other-version sessions withholds."""
-    state, p = score(today, prior)
-    if state == "INSUFFICIENT_HISTORY":
-        n = lambda v: sum(1 for x in v if x is not None and math.isfinite(x))
-        if n(other) > 0 and n(prior) + n(other) >= MIN_ELIGIBLE:
-            return "HISTORY_OF_ANOTHER_METHOD_VERSION", None
-    return state, p
+    """The percentile of today's method version: engine D-572's `unusual::companions` reads today's version's priors only
+    (D-273); the other version's sessions withhold the z alone (`score_of_version`), never the percentile."""
+    return score(today, prior)
 
 
 def score(today: float | None, prior: list[float | None]) -> tuple[str, float | None]:
-    """The engine's `unusual::score`, percentile only: ("SUPPORTED", p) or (withheld reason, None)."""
+    """The engine's `unusual::companions`, the percentile: ("SUPPORTED", p) or (withheld reason, None)."""
     if today is None or not math.isfinite(today):
         return "TODAY_WITHHELD", None
     eligible = [v for v in prior if v is not None and math.isfinite(v)]
     if len(eligible) < MIN_ELIGIBLE:
         return "INSUFFICIENT_HISTORY", None
-    distinct = len(set(eligible))
-    if distinct == 1:
-        return "FLAT_HISTORY", None
-    if distinct <= 2:
-        return "STEP_HISTORY", None
-    m = _median(list(eligible))
-    dev = sorted(abs(v - m) for v in eligible)
-    mad = _median(list(dev))
-    q90 = dev[-(-len(dev) * 9 // 10) - 1]
-    scale = max(1.4826 * mad, q90 / 1.6449)
-    if not scale > 0.0:
-        return "FLAT_HISTORY", None
-    if scale < 1e-6 * max(abs(m), abs(today)):
-        return "DEGENERATE_SCALE", None
     below = sum(0.5 if tied(v, today) else 1.0 if v < today else 0.0 for v in eligible)
     return "SUPPORTED", below / len(eligible)
 
