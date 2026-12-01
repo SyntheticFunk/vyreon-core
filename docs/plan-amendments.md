@@ -943,3 +943,11 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   while) but the priority is getting all the not built/fixed/implemented things done". After the fix list is empty and
   its release is built and audited, the coordinator stops and discusses with the owner before the canary; waiting is
   accepted. Priority until then: the fix list.
+
+- 2026-12-01 18:10 MT: NO INTRINIO DATA IN GIT (owner): "we cant hard build intrinio data into our github lol"; "if we
+  ever swap off intrinio as a provider we legally have to strip intrinio data out". Measured: engine ~1,223 fixture files
+  (~32 MB in the current tree), core ~234 (~2.7 MB), more in history. Decided: git keeps a manifest per fixture (name, the
+  provider request that produces it, SHA-256); the bytes live in the private Spaces bucket under one prefix; tests fetch by
+  name and check the hash; a missing fixture is re-fetched from the provider API ("download what we need via api when we
+  need it") and checked; replay slices (not servable in pieces) are kept in Spaces once. Git history still holds old
+  fixtures: rewriting it is a force-push, the owner's call, separately. On the fix list.
