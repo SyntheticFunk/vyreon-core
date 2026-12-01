@@ -903,3 +903,10 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   ("we r going to ideally settle after phase 1 and stop needing to rebuild"). Consequence for the plan: a fix that changes
   the tape capture method makes the section 8 build download every session again; each such fix is held past phase 1 or
   Intrinio is told first, as the reply promises.
+
+- 2026-12-01 17:15 MT: REPLAY-FILE BUDGET INSTEAD OF RULES ON METHOD CHANGES (owner). The 16:30 entry's "a capture-method
+  change before the build needs Intrinio told first" is withdrawn (owner: "Why would we need to tell intrinio we had a method
+  change"; their ask is not to download the same files repeatedly, "that does not mean 'you only get this one'"). Decided:
+  a per-file budget, 12 replay files a trailing hour, the worker asking core before each file (the request budget's shape;
+  engine and core, in the fix pass). No stored raw extracts (stands). Also decided: a second canary on the fix-pass release
+  before the build ("another canary before the build is necessary").
