@@ -867,3 +867,12 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   first build is withdrawn, standalone reference re-runs are off (VYREON_CORE_REFCHECK_RERUN_HOURS off). Ramp: one block
   first ("no real day published clean yet: one block at a time"). (Times in these entries were first written an hour
   early, from the laptop's UTC−7 clock; corrected to the owner's UTC−6.)
+- 2026-12-01 04:25 MT: OWNER, on the canary: "if the canary finishes ok, youre good to proceed. ill ask for status
+  updates when i can". Read by the coordinator as: 6.7's "the owner decides to proceed" given in advance, on the
+  condition that the canary is OK, meaning (1) the 6.4 gate met on the REPRESENTATIVE days (95% on every object), (2) 6.5
+  every value that moved explained by a plan line, (3) no engine fault that stops publication or hits a whole
+  measurement, (4) cost per day in line with the draft. Then 8 (the build) under the $1,000 ceiling as it stands (if
+  the full build's estimate plus the spend would pass it, the ceiling is the owner's: stop and ask, 2.10). NOT covered:
+  7.2's deletion (the owner's word on that preview, "delete data" is never without the owner): the build does not wait
+  on it unless the preview shows it must. A canary that is not OK: reported with its reasons, fixed by the plan's rules,
+  re-run; the build does not start.
