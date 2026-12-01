@@ -357,7 +357,9 @@ if [[ -n $CORE_TAG ]]; then
       [[ -n $DIGEST ]] || DIGEST=$(digest_of "$LOCAL")
       [[ -n $DIGEST ]] || fail "the pushed image's registry digest is in no run file and cannot be read from $LOCAL"
       [[ $(live_core_image) == "$REMOTE" ]] || fail "the Deployment does not run $REMOTE"
-      POD_DIGEST=$(kubectl -n "$NS" get pod -l app=vyreon-core -o jsonpath='{.items[0].status.containerStatuses[?(@.name=="core")].imageID}')
+      # only the Running pod (2026-12-01, core 2857954: the replaced pod, left Failed by the Recreate rollout, was
+      # items[0] and has no imageID; the release stopped here although the new pod ran the pushed digest)
+      POD_DIGEST=$(kubectl -n "$NS" get pod -l app=vyreon-core --field-selector=status.phase=Running -o jsonpath='{.items[0].status.containerStatuses[?(@.name=="core")].imageID}')
       if [[ ${POD_DIGEST##*@} != "${DIGEST##*@}" ]]; then
         # C-080 (live, 2026-11-25): an identical rebuild; the node names its content by the digest it first
         # pulled it as. The same platform manifests are the same image
