@@ -127,11 +127,14 @@ pub async fn queue_due(client: &mut Client, d: &Daily, now: &str) -> Result<Vec<
                 .query_opt(
                     "SELECT job_id FROM core.job WHERE kind = $1 AND profile_id = $2 AND state <> 'CANCELLED'
                        AND $3::text::date BETWEEN first_session AND last_session
-                       AND NOT COALESCE(scope @> '{\"verify\": true}', false) LIMIT 1",
+                       AND NOT COALESCE(scope @> '{\"verify\": true}', false)
+                       AND NOT COALESCE(scope @> '{\"compare_only\": true}', false) LIMIT 1",
                     &[&kind.name(), &d.profile, session],
                 )
                 .await
                 .map_err(db)?;
+            // C-123 (release audit 2026-11-30, core.agy 14): a compare-only block publishes nothing (C-109), so it covers
+            // the session no more than a verify block does; it kept the nightly's block from being queued
             if covered.is_some() {
                 kept.push(kind.name());
                 continue;
