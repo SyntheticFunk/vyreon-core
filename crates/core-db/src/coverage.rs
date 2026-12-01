@@ -324,6 +324,9 @@ fn whole_pct(complete: i64, readings: i64) -> i64 {
 pub struct Projection {
     pub sessions: i64,
     pub uncounted: i64,
+    /// C-123 (release audit 2026-11-30, core 6): the revisions left out because not counted yet, by (session, layer).
+    #[serde(default)]
+    pub uncounted_layers: Vec<(String, String)>,
     /// The store's first published base session (C-106's store start), if any.
     pub store_first: Option<String>,
     /// (layer, measurement, object, readings)
@@ -412,6 +415,7 @@ WITH kept AS MATERIALIZED (
 SELECT json_build_object(
     'sessions', (SELECT count(DISTINCT represented_date) FROM kept WHERE counted),
     'uncounted', (SELECT count(*) FROM kept WHERE NOT counted),
+    'uncounted_layers', COALESCE((SELECT json_agg(json_build_array(represented_date::text, layer) ORDER BY represented_date, layer) FROM kept WHERE NOT counted), '[]'),
     'store_first', (SELECT min(represented_date)::text FROM vyreon.day_revision WHERE profile_id = $1 AND state = 'PUBLISHED' AND base_revision IS NULL),
     'readings', COALESCE((SELECT json_agg(json_build_array(layer, measurement_id, object_id, n) ORDER BY layer, measurement_id, object_id)
                           FROM (SELECT layer, measurement_id, object_id, count(*) AS n FROM r GROUP BY 1, 2, 3) x), '[]'),

@@ -29,8 +29,16 @@ pub struct Facts {
     /// The worker container's peak so far and the largest child's peak (MiB), from the report's `memory`.
     pub container_peak_mib: Option<i64>,
     pub child_peak_mib: Option<i64>,
-    /// The reference check of that base revision, the latest: its outcome, comparisons, failures and the failures its
-    /// rulings do not explain.
+    /// C-123 (release audit 2026-11-30, core's triage, missed by the auditor): the node time of the day's other runs,
+    /// from their leases (granted to ended, every attempt): the build's ordered pass of the day, and the standalone
+    /// reference checks of its base revision (C-119: four to seven node-hours a day). None: no ended lease.
+    #[serde(default)]
+    pub ordered_seconds: Option<f64>,
+    #[serde(default)]
+    pub refcheck_seconds: Option<f64>,
+    /// The reference check of that base revision and of the day-local revision on it (C-123, release audit 2026-11-30,
+    /// core R1: bound to the pair as `refcheck::completed_for_pair` is, so a republished day-local revision is not shown
+    /// the old pair's result), the latest: its outcome, comparisons, failures and the failures its rulings do not explain.
     pub refcheck_outcome: Option<String>,
     pub refcheck_checked: Option<i64>,
     pub refcheck_failed: Option<i64>,
@@ -59,11 +67,19 @@ pub fn statement() -> String {
                                               WHERE jsonb_typeof(e.value) = 'number'),
                          'container_peak_mib', (b.report->'memory'->>'container_peak_mib_so_far')::bigint,
                          'child_peak_mib', (b.report->'memory'->>'largest_child_peak_resident_mib')::bigint,
+                         'ordered_seconds', (SELECT sum(EXTRACT(EPOCH FROM le.ended_at - le.granted_at))::float8 FROM core.job j JOIN core.lease le USING (job_id)
+                                             WHERE j.kind = 'ORDERED_PASS' AND j.profile_id = $1 AND j.engine_build = b.engine_build
+                                               AND j.first_session = b.represented_date AND le.ended_at IS NOT NULL),
+                         'refcheck_seconds', (SELECT sum(EXTRACT(EPOCH FROM le.ended_at - le.granted_at))::float8 FROM core.job j JOIN core.lease le USING (job_id)
+                                              WHERE j.kind = 'REFCHECK' AND j.scope->>'base_revision' = b.revision_id::text AND le.ended_at IS NOT NULL),
                          'refcheck_outcome', r.outcome, 'refcheck_checked', r.checked, 'refcheck_failed', r.failed, 'refcheck_unexplained', r.failed_unexplained)
                          ORDER BY b.represented_date)
                        FROM vyreon.day_revision b
+                       LEFT JOIN LATERAL (SELECT max(l.revision_id) AS revision_id FROM vyreon.day_revision l
+                                          WHERE l.base_revision = b.revision_id AND l.day_local AND l.state IN ('PUBLISHED', 'SUPERSEDED')) dl ON true
                        LEFT JOIN LATERAL (SELECT x.outcome, x.checked, x.failed, x.failed_unexplained FROM core.refcheck_report x
-                                          WHERE x.base_revision = b.revision_id ORDER BY x.refcheck_report_id DESC LIMIT 1) r ON true
+                                          WHERE x.base_revision = b.revision_id AND x.day_local_revision IS NOT DISTINCT FROM dl.revision_id
+                                          ORDER BY x.refcheck_report_id DESC LIMIT 1) r ON true
                        WHERE b.profile_id = $1 AND b.engine_build = $7 AND b.represented_date::text = ANY($8::text[]) AND b.base_revision IS NULL
                          AND b.state IN ('PUBLISHED', 'SUPERSEDED')
                          AND b.revision_id = (SELECT max(y.revision_id) FROM vyreon.day_revision y
@@ -117,6 +133,12 @@ pub async fn read_both(client: &Client, profile: &str, build: &str, good: &str, 
     Ok(r)
 }
 
+/// A day's node time, every part measured (the day block's download and compute from its run report, the ordered pass's
+/// and the reference check's leases), else None (C-123: a missing part is never read as zero).
+pub fn day_seconds(f: &Facts) -> Option<f64> {
+    Some(f.download_seconds? + f.compute_seconds? + f.ordered_seconds? + f.refcheck_seconds?)
+}
+
 fn hours(s: Option<f64>) -> String {
     s.map_or_else(|| "-".to_owned(), |s| format!("{:.2}", s / 3600.0))
 }
@@ -131,12 +153,32 @@ fn opt<T: std::fmt::Display>(v: &Option<T>) -> String {
 pub fn report(profile: &str, build: &Read, good: &Read, days: &[String], node_hour_usd: Option<f64>) -> Vec<String> {
     let (cb, cg) = (coverage::classify(&build.projection), coverage::classify(&good.projection));
     let faults = |c: &Scorecard| c.sensors.iter().map(|s| s.engine_fault).sum::<i64>();
-    let time = |r: &Read| r.facts.iter().map(|f| f.compute_seconds.unwrap_or(0.0) + f.download_seconds.unwrap_or(0.0)).sum::<f64>();
+    // C-123 (release audit 2026-11-30, core 9): a day's node time is priced only when every part of it is measured (the
+    // day block's download and compute, the ordered pass, the reference check); a missing timing stays missing, never 0
+    let measured = |r: &Read| -> (f64, usize) {
+        r.facts.iter().filter_map(day_seconds).fold((0.0, 0), |(s, n), x| (s + x, n + 1))
+    };
     let price = |s: f64| node_hour_usd.map_or_else(|| "not priced (VYREON_CORE_NODE_HOUR_USD unset)".to_owned(), |p| format!("${:.2}", s / 3600.0 * p));
     let side = |r: &Read, c: &Scorecard| {
         let (n, k) = c.totals();
+        let (secs, whole) = measured(r);
+        let cost = if whole == 0 {
+            "no day with every part of its node time measured".to_owned()
+        } else {
+            let lacking = r.facts.len() - whole;
+            format!(
+                "{:.1} node-hours over the {whole} days measured whole (day block, ordered pass, reference check){}, {}",
+                secs / 3600.0,
+                if lacking > 0 { format!("; {lacking} days with a part unmeasured, not priced") } else { String::new() },
+                price(secs)
+            )
+        };
+        let uncounted = match r.projection.uncounted {
+            0 => String::new(),
+            u => format!("; {u} published revisions not counted yet (left out)"),
+        };
         format!(
-            "{}: {} of {} sensors (by layer) at the {}% gate on every object{}; {}% of {} readings complete; {} engine-fault readings; {} days read, {:.1} node-hours, {}",
+            "{}: {} of {} sensors (by layer) at the {}% gate on every object{}; {}% of {} readings complete; {} engine-fault readings{uncounted}; {} days read, {cost}",
             r.build,
             c.at_gate(),
             c.judged(),
@@ -145,9 +187,7 @@ pub fn report(profile: &str, build: &Read, good: &Read, days: &[String], node_ho
             coverage::pct(k, n),
             crate::progress::thousands(n),
             faults(c),
-            r.facts.len(),
-            time(r) / 3600.0,
-            price(time(r))
+            r.facts.len()
         )
     };
     let mut out = vec![
@@ -155,14 +195,22 @@ pub fn report(profile: &str, build: &Read, good: &Read, days: &[String], node_ho
         format!("  build: {}", side(build, &cb)),
         format!("  last good: {}", side(good, &cg)),
         "# by day".to_owned(),
-        "day\tbuild\tlayers\treadings\tcomplete\tcomplete_pct\tabsent\tundefined_on_the_day\tengine_fault\tnot_applicable\tbefore_data_begins\tconditional\tprivate_roles\trefcheck\tcontainer_peak_mib\tchild_peak_mib\tdownload_h\tcompute_h\tcost".to_owned(),
+        "day\tbuild\tlayers\treadings\tcomplete\tcomplete_pct\tabsent\tundefined_on_the_day\tengine_fault\tnot_applicable\tbefore_data_begins\tconditional\tprivate_roles\trefcheck\tcontainer_peak_mib\tchild_peak_mib\tdownload_h\tcompute_h\tordered_pass_h\trefcheck_h\tcost".to_owned(),
     ];
     for day in days {
         for r in [build, good] {
             let d = coverage::by_day(&r.projection).into_iter().find(|d| &d.day == day);
             let f = r.facts.iter().find(|f| &f.day == day);
+            // C-123 (release audit 2026-11-30, core 6): a revision published but not counted yet is said, never read as
+            // a day the build did not compute or as a layer it lacks
+            let pending: Vec<&str> = r.projection.uncounted_layers.iter().filter(|(d, _)| d == day).map(|(_, l)| l.as_str()).collect();
+            let pending_said = if pending.is_empty() { String::new() } else { format!(" ({} published, not counted yet)", pending.join(",")) };
             let Some(d) = d else {
-                out.push(format!("{day}\t{}\tnot computed by this build", r.build));
+                if f.is_some() || !pending.is_empty() {
+                    out.push(format!("{day}\t{}\tpublished, not counted yet{pending_said}", r.build));
+                } else {
+                    out.push(format!("{day}\t{}\tnot computed by this build", r.build));
+                }
                 continue;
             };
             let refcheck = f.and_then(|f| {
@@ -171,9 +219,9 @@ pub fn report(profile: &str, build: &Read, good: &Read, days: &[String], node_ho
                     other => other.to_owned(),
                 })
             });
-            let secs = f.map(|f| f.compute_seconds.unwrap_or(0.0) + f.download_seconds.unwrap_or(0.0));
+            let secs = f.and_then(day_seconds);
             out.push(format!(
-                "{day}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+                "{day}\t{}\t{}{pending_said}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
                 r.build,
                 d.layers.join(","),
                 d.readings,
@@ -191,6 +239,8 @@ pub fn report(profile: &str, build: &Read, good: &Read, days: &[String], node_ho
                 f.map_or_else(|| "-".to_owned(), |f| opt(&f.child_peak_mib)),
                 hours(f.and_then(|f| f.download_seconds)),
                 hours(f.and_then(|f| f.compute_seconds)),
+                hours(f.and_then(|f| f.ordered_seconds)),
+                hours(f.and_then(|f| f.refcheck_seconds)),
                 secs.map_or_else(|| "-".to_owned(), price)
             ));
         }
