@@ -895,3 +895,11 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   value). The other, the lockstep's uncapped negative control, is scheduling-dependent (its capped case passed): fix list,
   not a blocker. eng-rel3 fast-forwarded to 33eb278a; release 33eb278a+f3d75c96c2a2 with evidence
   `6.3/passed-33eb278a.json`. The canary requeues on it against 760a8760 once it is live.
+
+- 2026-12-01 16:30 MT: INTRINIO'S BULK-DOWNLOAD WARNING (replay files; their email of 2026-12-01). Core's job table: 2,802
+  tape attempts over 883 sessions since 2026-11-17, most sessions downloaded 3-4 times (method recaptures, cancelled
+  backfills, verify samples); since 2026-11-28 only the nightly's one session a day. Reply drafted for the owner (the
+  system under development, production one download a day; nothing sent by the coordinator). Owner: no stored extracts
+  ("we r going to ideally settle after phase 1 and stop needing to rebuild"). Consequence for the plan: a fix that changes
+  the tape capture method makes the section 8 build download every session again; each such fix is held past phase 1 or
+  Intrinio is told first, as the reply promises.
