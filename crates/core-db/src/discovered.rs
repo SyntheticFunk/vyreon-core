@@ -43,6 +43,12 @@ pub fn parse(report: &Value, members: &[String]) -> Result<Vec<Discovery>, Strin
                 return Err(format!("{asset} {ex_date}: source is \"provider split ratio\" or \"chain\", not {source}"));
             }
             let positive = |k: &str| e[k].as_f64().filter(|x| x.is_finite() && *x > 0.0);
+            // C-123 (release audit 2026-11-30, core.agy 8.2): a figure stated but not what it must be (a number above 0, a
+            // root not empty) is refused, never read as absent (a split stating strike_offset -1 passed as a split)
+            let stated = |k: &str| e.get(k).is_some_and(|v| !v.is_null());
+            if (stated("n") && positive("n").is_none()) || (stated("strike_offset") && positive("strike_offset").is_none()) || (stated("root") && s("root").is_none_or(|r| r.is_empty())) {
+                return Err(format!("{asset} {ex_date}: n and strike_offset are numbers above 0 and root a name, where stated"));
+            }
             let (n, strike_offset, root) = (positive("n"), positive("strike_offset"), s("root").filter(|r| !r.is_empty()));
             let ok = match kind.as_str() {
                 "split" => n.is_some() && strike_offset.is_none() && root.is_none(),
@@ -59,26 +65,89 @@ pub fn parse(report: &Value, members: &[String]) -> Result<Vec<Discovery>, Strin
     Ok(out)
 }
 
-/// Keeps `found` under `lease`: a new one is stored; one already kept keeps its figures and takes the earlier
-/// `first_seen`. Returns how many were new.
+/// Keeps `found` under `lease`: a new one is stored; one already kept with the same figure takes the earlier
+/// `first_seen`. C-123 (release audit 2026-11-30, core R6, core.agy 8.1): one already kept with another figure is left as
+/// it was and the report is kept in `core.adjustment_conflict`, which the watch says (`conflicts_found`). Returns how
+/// many were new.
 pub async fn keep(c: &impl GenericClient, lease: i64, found: &[Discovery]) -> Result<u64, String> {
     let mut new = 0;
     for d in found {
         let row = c
-            .query_one(
+            .query_opt(
                 "INSERT INTO core.adjustment_discovered (asset_key, ex_date, kind, n, strike_offset, root, first_seen, source, lease_id)
                  VALUES ($1, $2::text::date, $3, $4, $5, $6, $7::text::date, $8, $9)
                  ON CONFLICT (asset_key, ex_date, kind) DO UPDATE SET first_seen = LEAST(core.adjustment_discovered.first_seen, EXCLUDED.first_seen)
+                 WHERE core.adjustment_discovered.n IS NOT DISTINCT FROM EXCLUDED.n
+                   AND core.adjustment_discovered.strike_offset IS NOT DISTINCT FROM EXCLUDED.strike_offset
+                   AND core.adjustment_discovered.root IS NOT DISTINCT FROM EXCLUDED.root
                  RETURNING xmax = 0",
                 &[&d.asset_key, &d.ex_date, &d.kind, &d.n, &d.strike_offset, &d.root, &d.first_seen, &d.source, &lease],
             )
             .await
             .map_err(db)?;
-        if row.get::<_, bool>(0) {
-            new += 1;
+        match row {
+            Some(r) if r.get::<_, bool>(0) => new += 1,
+            Some(_) => {}
+            None => {
+                c.execute(
+                    "INSERT INTO core.adjustment_conflict (asset_key, ex_date, kind, n, strike_offset, root, first_seen, source, lease_id)
+                     VALUES ($1, $2::text::date, $3, $4, $5, $6, $7::text::date, $8, $9)",
+                    &[&d.asset_key, &d.ex_date, &d.kind, &d.n, &d.strike_offset, &d.root, &d.first_seen, &d.source, &lease],
+                )
+                .await
+                .map_err(db)?;
+            }
         }
     }
     Ok(new)
+}
+
+/// The figure of a discovery as a line says it.
+fn figure(n: Option<f64>, strike_offset: Option<f64>, root: Option<String>) -> String {
+    match (n, strike_offset, root) {
+        (Some(n), _, _) => format!("n {n}"),
+        (_, Some(o), _) => format!("strike offset {o}"),
+        (_, _, Some(r)) => format!("root {r}"),
+        _ => "no figure".to_owned(),
+    }
+}
+
+/// C-123: ADJUSTMENT_CONFLICT for each kept discovery of `profile`'s members another report gave another figure.
+pub async fn conflicts_found(c: &impl GenericClient, profile: &str) -> Result<Vec<crate::watch::Found>, String> {
+    let rows = c
+        .query(
+            "SELECT d.asset_key, d.ex_date::text, d.kind, d.n, d.strike_offset, d.root, d.first_seen::text, d.lease_id,
+                    x.n, x.strike_offset, x.root, x.first_seen::text, x.lease_id
+             FROM core.adjustment_conflict x JOIN core.adjustment_discovered d USING (asset_key, ex_date, kind)
+             JOIN core.member m ON m.asset_key = d.asset_key AND m.profile_id = $1
+             ORDER BY 1, 2, 3, x.reported_at",
+            &[&profile],
+        )
+        .await
+        .map_err(db)?;
+    let mut found: Vec<crate::watch::Found> = Vec::new();
+    for r in &rows {
+        let (asset, ex, kind): (String, String, String) = (r.get(0), r.get(1), r.get(2));
+        let key = format!("{asset} {ex} {kind}");
+        let other = format!("{} (first seen {}, lease {})", figure(r.get(8), r.get(9), r.get(10)), r.get::<_, String>(11), r.get::<_, i64>(12));
+        if let Some(f) = found.iter_mut().find(|f| f.key == key) {
+            f.summary.push_str(&format!("; and {other}"));
+            continue;
+        }
+        found.push(crate::watch::Found {
+            kind: "ADJUSTMENT_CONFLICT",
+            key,
+            summary: format!(
+                "Option adjustment of {asset} on {ex} ({kind}) reported two ways: kept {} (first seen {}, lease {}); also reported {other}",
+                figure(r.get(3), r.get(4), r.get(5)),
+                r.get::<_, String>(6),
+                r.get::<_, i64>(7)
+            ),
+            command: format!("psql: SELECT * FROM core.adjustment_conflict WHERE asset_key = '{asset}'"),
+            detail: None,
+        });
+    }
+    Ok(found)
 }
 
 /// The kept discoveries of `profile`'s members, in the engine's contract (`{}` when none).

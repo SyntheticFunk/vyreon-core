@@ -274,6 +274,8 @@ const PROVIDER: Part = Part { key: "provider", what: "check the provider's error
 const DARK: Part = Part { key: "dark sensors", what: "check for a sensor that went dark across assets", kinds: &["SENSOR_WENT_DARK"] };
 /// C-115, C-117 (plan lines 5.9, 5.13): a day's final-slot shares, an asset's tape bins, beyond their own record.
 const SHARES: Part = Part { key: "hollow days", what: "check for days published with a share of their slots beyond its record", kinds: &["SHARE_DEPARTED"] };
+/// C-123 (release audit 2026-11-30, core R6): a discovered option adjustment reported with two figures.
+const ADJUSTMENTS: Part = Part { key: "adjustments", what: "check the discovered option adjustments for a figure reported two ways", kinds: &["ADJUSTMENT_CONFLICT"] };
 const TAPE_BINS: Part = Part { key: "tape bins", what: "check for tape bins missing beyond each asset's record", kinds: &["TAPE_BINS_DEPARTED", "TAPE_CAPTURE_LOW"] };
 const STALLS: Part = Part { key: "stalls", what: "check for stalled work", kinds: &["STALLED"] };
 const CLAIMS: Part = Part { key: "claims", what: "check for workers leaving while work waits", kinds: &["CLAIMS_EMPTY"] };
@@ -435,6 +437,7 @@ async fn current(c: &impl GenericClient, s: &Settings, now: &str, open: &[Open],
         .await?;
     checked.part(c, &SHARES, async { crate::departure::shares_found(c, &s.profile).await }).await?;
     checked.part(c, &TAPE_BINS, async { crate::departure::bins_found(c, &s.profile).await }).await?;
+    checked.part(c, &ADJUSTMENTS, async { crate::discovered::conflicts_found(c, &s.profile).await }).await?;
     checked
         .part(c, &STALLS, async {
             let mut found = Vec::new();
@@ -1714,6 +1717,7 @@ pub fn consequence(kind: &str) -> (bool, &'static str, Option<&'static str>) {
         "JOB_THRASHING" => (false, "that work keeps restarting; its day stays unpublished until it finishes", None),
         "NO_PROGRESS" => (false, "that work is stuck; its day stays unpublished until it moves", None),
         "SHARE_DEPARTED" => (true, "the day is published with those slots withheld and their cause stated; it is computed again once", None),
+        "ADJUSTMENT_CONFLICT" => (true, "later blocks read the first figure kept; the other report is kept beside it", Some("rule which figure stands")),
         "TAPE_BINS_DEPARTED" => (true, "the readings of those assets' missing bins are absent that day, with their cause", None),
         "TAPE_CAPTURE_LOW" => (true, "the day's tape counted less of those assets' official volume than usual; their readings are published on what the tape holds", None),
         "DAY_REFUSED" => (true, "that day stays unpublished (readers see it missing, with its cause); nothing more is tried on it", None),
