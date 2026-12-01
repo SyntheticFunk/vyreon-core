@@ -1581,6 +1581,22 @@ pub(crate) async fn keep_base_incomplete(tx: &impl GenericClient, job: i64, day:
     let Some(base) = tx.query_one("SELECT core.base_without_day_local($1::text::date, $2)", &[&day, &profile]).await.map_err(q)?.get::<_, Option<i64>>(0) else {
         return Ok(None);
     };
+    // C-123 (release audit 2026-11-30, core.agy 6.2): only the block that published that base answers for it; a
+    // compare-only block publishes nothing. Another block's ending (a cancelled block never leased, a compare-only block)
+    // wrote a false row naming itself, and a FAILED one was queued again for a base it never published. The day stays
+    // said incomplete by its revisions' states (`core.session_incomplete`) whoever published the base.
+    let published_it: bool = tx
+        .query_one(
+            "SELECT EXISTS (SELECT FROM core.lease_revision lr JOIN core.lease l USING (lease_id) WHERE lr.revision_id = $1 AND l.job_id = $2)
+                AND NOT EXISTS (SELECT FROM core.job j WHERE j.job_id = $2 AND COALESCE(j.scope @> '{\"compare_only\": true}', false))",
+            &[&base, &job],
+        )
+        .await
+        .map_err(q)?
+        .get(0);
+    if !published_it {
+        return Ok(None);
+    }
     let requeued = match ended {
         "DRAINED" => carried,
         "FAILED" => {
