@@ -11,7 +11,10 @@
 //! - ENGINE FAULT: the computation failed (`watch::ENGINE_REASONS`, PARENT_ENGINE_FAULT among them, 6.0 (a));
 //! - NOT APPLICABLE: by a declared fact outside the day's computation (`NOT_APPLICABLE_FACTS`, and a filing regime's
 //!   `REGIME_NOT_APPLICABLE` on its dated span, `FILING_REGIMES`): outside the count;
-//! - BEFORE DATA BEGINS: before the declared first date of the sensor for the asset (`before`): outside the count.
+//! - BEFORE DATA BEGINS: before the declared first date of the sensor for the asset (`before`), or of the role
+//!   (`ROLE_STARTS`, C-126): outside the count;
+//! - WITHHELD WITHOUT A GROUND (C-127): withheld by a rule the fix list removes (`UNGROUNDED_WITHHOLDINGS`): in the count,
+//!   in its own column, which must reach zero.
 //!
 //! A reading with several causes counts once against coverage and appears in each cause's column (6.0 (c)). Two more
 //! columns stand outside the count: the conditional roles whose condition did not hold (`CONDITIONAL_ROLES`, 6.0 (h),
@@ -30,6 +33,9 @@ use tokio_postgres::{Client, GenericClient};
 fn db(e: tokio_postgres::Error) -> String {
     e.as_db_error().map_or_else(|| e.to_string(), |d| d.message().to_owned())
 }
+
+/// The classes that make a reading incomplete: it is in the count and not complete.
+const COUNTING: [&str; 4] = [ABSENT, UNDEFINED_ON_THE_DAY_CLASS, ENGINE_FAULT, UNGROUNDED];
 
 /// The census's classes (6.0's words) and the two columns outside the count.
 pub const PUBLISHED: &str = "PUBLISHED";
@@ -196,7 +202,58 @@ pub const CONDITIONAL_GRAIN: &str = "conditional";
 /// production capture 471 had. So each span starts on 2024-07-09, phase 1's first day, and holds to the newest
 /// filing read (2026-11-27). Days before 2024-07-09 are not established here; a change of regime is a new row, dated by
 /// the filing that shows it.
-pub const FILING_REGIMES: [(&str, &str, &str); 2] = [("BABA", "20-F", "2024-07-09"), ("TSM", "20-F", "2024-07-09")];
+/// C-129 (fix list B6, 6.0 (f)): the fifteen domestic company filers' 10-K regime, each from its latest annual report before
+/// 2024-07-09 on Intrinio's filings list (read 2026-12-01, `list_company_filings` report_type 10-K, 2023-07-01..2024-07-08:
+/// AAPL 2023-11-03, AMD 2024-01-31, AMZN 2024-02-02, AVGO 2023-12-14, COIN 2024-02-15, GOOGL 2024-01-31, JPM 2024-02-16, LLY
+/// 2024-02-21, META 2024-02-02, MSFT 2023-07-27, MSTR 2024-02-15, NVDA 2024-02-21, PLTR 2024-02-20, TSLA 2024-01-29, WMT
+/// 2024-03-15; AAPL's to 2026-11-03), and the engine's own reading on 2024-07-09 (build 33eb278a: each states the 6-K anchor
+/// NOT_APPLICABLE, its regime Form 8-K). No 20-F of theirs was looked for: a change of regime is a new row.
+pub const FILING_REGIMES: [(&str, &str, &str); 17] = [
+    ("BABA", "20-F", "2024-07-09"),
+    ("TSM", "20-F", "2024-07-09"),
+    ("AAPL", "10-K", "2024-07-09"),
+    ("AMD", "10-K", "2024-07-09"),
+    ("AMZN", "10-K", "2024-07-09"),
+    ("AVGO", "10-K", "2024-07-09"),
+    ("COIN", "10-K", "2024-07-09"),
+    ("GOOGL", "10-K", "2024-07-09"),
+    ("JPM", "10-K", "2024-07-09"),
+    ("LLY", "10-K", "2024-07-09"),
+    ("META", "10-K", "2024-07-09"),
+    ("MSFT", "10-K", "2024-07-09"),
+    ("MSTR", "10-K", "2024-07-09"),
+    ("NVDA", "10-K", "2024-07-09"),
+    ("PLTR", "10-K", "2024-07-09"),
+    ("TSLA", "10-K", "2024-07-09"),
+    ("WMT", "10-K", "2024-07-09"),
+];
+
+/// C-130 (fix list B7, plan line 4.6.7; 6.0 (f)): the latest insider filing (CDD-EVENTS01's `insider_filing.*`) of a foreign
+/// private issuer does not apply before 2026-03-18. Until then 17 CFR 240.3a12-3(b) exempted an FPI's registered securities
+/// from all of Section 16, so its directors and officers filed no Forms 3, 4 or 5. The Holding Foreign Insiders Accountable
+/// Act (enacted 2025-12-18) amended Section 16(a), and the SEC's final amendments (Release 34-104903, 91 FR 10333, published
+/// 2026-03-03) narrow 3a12-3(b) to Sections 16(b) and 16(c): "Section 16(a) filing requirements will apply to directors and
+/// officers of FPIs beginning on March 18" (the SEC's fact sheet, read 2026-12-01); ten-percent holders of an FPI stay
+/// outside 16(a) (Rule 16a-2 as amended). The SEC's exemptive order of 2026-03-05 (Release 34-104931) relieves insiders of FPIs
+/// of qualifying jurisdictions only (Canada, Chile, the EEA, Korea, Switzerland, the United Kingdom: law-firm summaries; the
+/// order's own PDF did not extract, its Chilean item read), which BABA (Cayman Islands) and TSM (Taiwan) are not. So for a
+/// 20-F filer (`FILING_REGIMES`) every `insider_filing.*` piece is NOT APPLICABLE before `FPI_INSIDER_REPORTING_FROM` and
+/// counted as any other from it; a domestic filer's are counted as before. The count states such a piece at the grain
+/// `insider` (`census::stated`, migration 0086).
+pub const INSIDER_ROLES: (&str, &str) = ("CDD-EVENTS01", "insider_filing.");
+pub const INSIDER_GRAIN: &str = "insider";
+pub const FPI_INSIDER_REPORTING_FROM: &str = "2026-03-18";
+
+/// C-129 (fix list B6; 6.0 (d), (f); engine D-573, `h5-company/src/science/events.rs:811-821, 998-1006`): CDD-EVENTS01 states
+/// the release anchor of the regime the issuer does not use NOT_APPLICABLE, the regime read from the day's own filings.
+/// The count states each such anchor at a grain of its own (`census::stated`, migration 0086): (the sensor, the
+/// coordinate, the grain, the regime under which it does not apply). The scorecard reads it NOT APPLICABLE when the
+/// object's dated regime (`FILING_REGIMES`) is that form, and ABSENT when it is not or is not established. Until this, the
+/// anchor counted CONDITIONAL with the event anchors (`CONDITIONAL_ROLES`' CDD-EVENTS01 row, keyed by sensor).
+pub const REGIME_ANCHORS: [(&str, &str, &str, &str); 2] = [
+    ("CDD-EVENTS01", "sec_filing.earnings_release_8k_at", "regime_8k", "20-F"),
+    ("CDD-EVENTS01", "sec_filing.earnings_release_6k_at", "regime_6k", "10-K"),
+];
 
 /// The form of `object`'s filing regime on `day` (`FILING_REGIMES`: the latest row on or before it), or none where the
 /// table does not establish one.
@@ -210,7 +267,11 @@ pub fn filing_regime(object: &str, day: &str) -> Option<&'static str> {
 /// body has no schema, so `vyreon-coordinates::project` returns NotProjected for it (`lib.rs:365`, `roles` of no schema),
 /// and the reader scalars and headline read only that projection (`h5-derived/src/lib.rs:2028-2050, 2071-2084`): no role of
 /// it reaches a reader. Its tensor is FIELD-OPTBR01's input.
-pub const PRIVATE_SENSORS: [&str; 3] = ["FIELD-DIM01", "FIELD-SUB01", "FIELD-SUP01"];
+/// C-126 (fix list C1, B6; 6.0 (c), (d)): SAI-G01 and VS-Q05 are `Reader::Internal` (`vyreon-sensors/src/lib.rs:197, 218`;
+/// D-101 ruling 2: computed, stored and verified, no role reaches readers whatever visibility its body carries,
+/// `vyreon-coordinates/src/lib.rs:71`), so they join the private column. SAI-G01's unlisted grid cells (NOT_APPLICABLE from
+/// the day's own chain, `h3-g01/src/lib.rs:319`) are no longer a question for the count.
+pub const PRIVATE_SENSORS: [&str; 5] = ["FIELD-DIM01", "FIELD-SUB01", "FIELD-SUP01", "SAI-G01", "VS-Q05"];
 /// The coverage gate (plan line 6.4; owner, 2026-11-29: "I think we go for 95%"): complete readings on every object.
 /// It replaces C-103's floor of 80% and preferred 90%.
 pub const GATE_PCT: i64 = 95;
@@ -242,6 +303,111 @@ pub const TAPE_SENSORS: [&str; 10] = [
     "FIELD-FDRMT01", "FIELD-FDDIM01",
 ];
 
+/// C-126 (fix list C1; census Table B row "SAI-ACT01, SAI-ACT01-INTRADAY, INT-ACT-TV15", PROVEN; 6.0 (b)): Intrinio's option
+/// intervals carry `trade_count: null` on every row before 2024-11-26 (`core.source_coverage` 'option_trade_counts'; engine
+/// D-237, `h3-act01/src/lib.rs:116-132`, observed 2026-11-15 on SPY241220C00550000). INT-ACT-TV15 is a distance between
+/// count distributions only (`h3-act01/src/tv15.rs:694-712`): a reading of it before that date is BEFORE DATA BEGINS whole.
+/// SAI-ACT01's and SAI-ACT01-INTRADAY's count roles are dated by role (`ROLE_STARTS`); their volume and support roles stand.
+pub const COUNT_SENSORS: [&str; 1] = ["INT-ACT-TV15"];
+
+/// C-126 (fix list C1; 6.0 (b): "first dates are declared per sensor, per role where dependencies differ"): the roles whose
+/// source starts after their sensor's, each (the sensor, the roles, the source in `core.source_coverage`, the sessions of
+/// it the role reads: 0 for a reading of the session itself, 5 for a five-session change, which needs both endpoints).
+/// The count states such a role's piece on a day before the source's first session plus those sessions at the grain
+/// `before` (`census::stated`, migration 0086), so the scorecard reads it BEFORE DATA BEGINS without the role. The roles
+/// are the ones the engine withholds MISSING_REQUIRED_INPUT when the counts are undelivered (D-237, `h3-act01/src/lib.rs:
+/// 148-152`, `intraday.rs:64-70`), read on the store's published bodies (read-only 2026-12-01: 61 of 64 assets on
+/// 2024-09-25, supported from 2024-11-27; the five-session changes withheld through 2024-12-03 and supported by
+/// 2025-02-12; Table B's "both count endpoints 2024-12-04").
+pub const ROLE_STARTS: [(&str, &[&str], &str, i32); 4] = [
+    ("SAI-ACT01", &ACT01_COUNT_ROLES, "option_trade_counts", 0),
+    ("SAI-ACT01", &["five_session_cell_tv", "five_session_expiry_tv"], "option_trade_counts", 5),
+    ("SAI-ACT01-INTRADAY", &ACT01_INTRADAY_COUNT_ROLES, "option_trade_counts", 0),
+    ("SAI-ACT01-INTRADAY", &["five_session_cell_tv"], "option_trade_counts", 5),
+];
+const ACT01_COUNT_ROLES: [&str; 13] = [
+    "call.log_moneyness.weighted_median_iqr",
+    "put.log_moneyness.weighted_median_iqr",
+    "call_count_share",
+    "cell_hhi",
+    "closing_count_share",
+    "contract_cell_count_share",
+    "effective_count",
+    "native_expiry_count_share",
+    "opening_count_share",
+    "qualified_count_lower_bound",
+    "reported_contracts_per_qualified_count",
+    "right_count_share",
+    "time_bin_count_share",
+];
+const ACT01_INTRADAY_COUNT_ROLES: [&str; 16] = [
+    "call_count_share",
+    "cell_hhi",
+    "closing_count_share",
+    "contract_cell_count_share",
+    "effective_count",
+    "native_expiry_count_share",
+    "opening_count_share",
+    "qualified_count_lower_bound",
+    "qualified_count_lower_bound_by_time",
+    "qualified_count_time_share",
+    "reported_contracts_per_qualified_count",
+    "right_count_share",
+    "selected_lattice_time_count_share.expiry1.call",
+    "selected_lattice_time_count_share.expiry1.put",
+    "selected_lattice_time_count_share.expiry2.call",
+    "selected_lattice_time_count_share.expiry2.put",
+];
+/// The grain at which the count states a piece of `ROLE_STARTS` before its role's start.
+pub const BEFORE_GRAIN: &str = "before";
+
+/// C-126 (fix list C1; 6.0 (c)): the roles the engine's sensor table keeps private whatever visibility their body carries
+/// (`vyreon-sensors/src/lib.rs:198, 215`, `private_roles`; applied by `vyreon-coordinates/src/lib.rs:66-73`): provider values
+/// verbatim or per-quote values that would rebuild the provider's quotes. A withheld one is stated at the grain `private`
+/// (`census::stated`), as a piece of a private visibility is. So is a role in a provider-IV unit (`provider_iv*`,
+/// `vyreon-coordinates/src/lib.rs:40-42, 74-79`: private whatever its body says). The sensors whose every role is private
+/// (`Reader::Internal`) are `PRIVATE_SENSORS`. No withheld one is in the store (read-only 2026-12-01): untested until a
+/// real day states one.
+pub const ENGINE_PRIVATE_ROLES: [(&str, &str); 6] = [
+    ("VS-P01", "raw_close.history"),
+    ("VS-P01", "adjusted_close.history"),
+    ("VS-V03-CURRENT", "call.iv.plot"),
+    ("VS-V03-CURRENT", "put.iv.plot"),
+    ("VS-V03-CURRENT", "call.provider_iv.plot"),
+    ("VS-V03-CURRENT", "put.provider_iv.plot"),
+];
+
+/// C-127 (fix list N1; the owner's ruling of 2026-12-01: an ungrounded withholding is removed wherever it appears): the census
+/// class of a piece withheld by a rule the fix list removes ([guard] lines still open), so the scorecard shows what those
+/// rules still cost. A piece of it counts against coverage (it is a loss) and appears in its own column, never in ABSENT.
+/// The column reaches zero once S1-S4's guard lines land. Each row: the fix-list line, the sensor ("*": any) and the reason
+/// the rule alone states (the tally names no role, so only a reason no grounded path states is keyed): MULTI_TAPE (E13:
+/// a security on two tapes withholds the whole capture), OFFICIAL_BAR_UNAVAILABLE on the three replay owners (E1: D111
+/// retains the bar only when no session is withheld whole, `h4_d111.rs:215`), DEGENERATE_INPUT on PCR-UPATH-I01 and DLM-VWAP
+/// (E17: a bin's close outside its range, `h3-temporal/src/lib.rs:226-232`, `upath.rs:186`; VWAP states the tape's reason,
+/// `h5-derived/src/technical.rs:75`: on the store both state it on INDA 2024-07-17 only) and CORPORATE_ACTION_EX_DATE on
+/// DLM-OI-CHANGE (E30). The other open guards state a reason grounded paths share and are not keyed: E14 (SAI-G01's
+/// GAMMA_ZERO and GAMMA_UNDERFLOW cells state INSUFFICIENT_ELIGIBLE, as GLOBAL_SUPPORT_FAILED does, `h3-g01/src/result.rs:
+/// 182-186`; the sensor is private), E24 (a substitution: it publishes, nothing is withheld), E35 (the epsilons end in an
+/// engine fault or the surface's no-solution), E38 (ENGINE_FAULT), E39 (INSUFFICIENT_ELIGIBLE), E42 (the capture's gate
+/// states the missing input) and E43 (IDENTITY_CONFLICT, stated by other identity checks too).
+pub const UNGROUNDED_WITHHOLDINGS: [(&str, &str, &str); 7] = [
+    ("E13", "*", "MULTI_TAPE"),
+    ("E1", "PCR-UPATH-I01", "OFFICIAL_BAR_UNAVAILABLE"),
+    ("E1", "PCR-UACT-I01", "OFFICIAL_BAR_UNAVAILABLE"),
+    ("E1", "PCR-UQTR-I01", "OFFICIAL_BAR_UNAVAILABLE"),
+    ("E17", "PCR-UPATH-I01", "DEGENERATE_INPUT"),
+    ("E17", "DLM-VWAP", "DEGENERATE_INPUT"),
+    ("E30", "DLM-OI-CHANGE", "CORPORATE_ACTION_EX_DATE"),
+];
+/// The census class of a piece of `UNGROUNDED_WITHHOLDINGS`.
+pub const UNGROUNDED: &str = "WITHHELD WITHOUT A GROUND";
+
+/// Whether a piece of `measurement` stating `reason` is withheld by a rule the fix list removes (`UNGROUNDED_WITHHOLDINGS`).
+pub fn ungrounded(measurement: &str, reason: &str) -> bool {
+    UNGROUNDED_WITHHOLDINGS.iter().any(|(_, m, r)| *r == reason && (*m == "*" || *m == measurement))
+}
+
 /// The objects named on a sensor's line, and the sensors named on the digest's line.
 pub const WORST_OBJECTS: usize = 3;
 pub const WORST_SENSORS: usize = 3;
@@ -269,6 +435,8 @@ pub struct Sensor {
     pub absent: i64,
     pub undefined: i64,
     pub engine_fault: i64,
+    /// C-127 (fix list N1): readings with a piece WITHHELD WITHOUT A GROUND (`UNGROUNDED_WITHHOLDINGS`), in the count.
+    pub ungrounded: i64,
     /// Readings with a piece NOT APPLICABLE, BEFORE DATA BEGINS (outside the count when withheld whole for it).
     pub not_applicable: i64,
     pub before: i64,
@@ -359,15 +527,61 @@ pub struct Projection {
     pub sources: BTreeMap<String, String>,
     /// The trading calendar, ascending.
     pub calendar: Vec<String>,
-    /// C-123 (release audit 2026-11-30, core.agy 1): the readings on a day before a declared first date, by (layer,
-    /// measurement, object, before the asset's listing, before its option listing, before the provider's option EOD,
-    /// before the first print capture, before the replay tapes, readings); `source_before` decides which dates bind a
-    /// sensor. None in a projection read before this field (its readings with no stated piece cannot be placed in time).
+    /// C-123 (release audit 2026-11-30, core.agy 1): the readings on a day before a declared first date, by layer,
+    /// measurement and object (`Early`); `source_before` decides which dates bind a sensor. None in a projection read
+    /// before this field (its readings with no stated piece cannot be placed in time).
     #[serde(default)]
-    pub early: Option<Vec<(String, String, String, bool, bool, bool, bool, bool, i64)>>,
-    /// The same by session: (session, layer, measurement, the five dates as `early`, readings).
+    pub early: Option<Vec<Early>>,
+    /// The same by session (`DayEarly`).
     #[serde(default)]
-    pub day_early: Option<Vec<(String, String, String, bool, bool, bool, bool, bool, i64)>>,
+    pub day_early: Option<Vec<DayEarly>>,
+}
+
+/// One line of `Projection::early`, read from the statement's array: (layer, measurement, object, before the asset's
+/// listing, before its option listing, before the provider's option EOD, before the first print capture, before the
+/// replay tapes, readings, before the option trade counts). C-126 (fix list C1): the trade counts' flag is last, so a
+/// projection read before it (nine elements) is read with it false.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+pub struct Early {
+    pub layer: String,
+    pub measurement: String,
+    pub object: String,
+    pub listed: bool,
+    pub options: bool,
+    pub option_eod: bool,
+    pub prints: bool,
+    pub tapes: bool,
+    pub readings: i64,
+    #[serde(default)]
+    pub counts: bool,
+}
+
+/// One line of `Projection::day_early`: (session, layer, measurement, the dates as `Early`, readings, the counts' flag).
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+pub struct DayEarly {
+    pub day: String,
+    pub layer: String,
+    pub measurement: String,
+    pub listed: bool,
+    pub options: bool,
+    pub option_eod: bool,
+    pub prints: bool,
+    pub tapes: bool,
+    pub readings: i64,
+    #[serde(default)]
+    pub counts: bool,
+}
+
+impl Early {
+    fn before(&self) -> [bool; 6] {
+        [self.listed, self.options, self.option_eod, self.prints, self.tapes, self.counts]
+    }
+}
+
+impl DayEarly {
+    fn before(&self) -> [bool; 6] {
+        [self.listed, self.options, self.option_eod, self.prints, self.tapes, self.counts]
+    }
 }
 
 /// Which revisions a scorecard reads.
@@ -425,7 +639,8 @@ WITH kept AS MATERIALIZED (
                COALESCE(r.represented_date < l.first, false) AS bl, COALESCE(r.represented_date < o.first_session, false) AS bo,
                COALESCE(r.represented_date < (SELECT first_date FROM core.source_coverage WHERE source = 'option_eod'), false) AS be,
                COALESCE(r.represented_date < (SELECT first_date FROM core.source_coverage WHERE source = 'option_prints'), false) AS bp,
-               COALESCE(r.represented_date < (SELECT first_date FROM core.source_coverage WHERE source = 'replay_tapes'), false) AS bt
+               COALESCE(r.represented_date < (SELECT first_date FROM core.source_coverage WHERE source = 'replay_tapes'), false) AS bt,
+               COALESCE(r.represented_date < (SELECT first_date FROM core.source_coverage WHERE source = 'option_trade_counts'), false) AS bc
         FROM r LEFT JOIN lst l ON l.object_id = r.object_id LEFT JOIN core.option_listing o ON o.asset_key = r.object_id)
 SELECT json_build_object(
     'sessions', (SELECT count(DISTINCT represented_date) FROM kept WHERE counted),
@@ -446,10 +661,10 @@ SELECT json_build_object(
     'options', COALESCE((SELECT json_object_agg(asset_key, first_session::text) FROM core.option_listing), '{}'),
     'sources', COALESCE((SELECT json_object_agg(source, first_date::text) FROM core.source_coverage), '{}'),
     'calendar', COALESCE((SELECT json_agg(session::text ORDER BY session) FROM core.session), '[]'),
-    'early', COALESCE((SELECT json_agg(json_build_array(layer, measurement_id, object_id, bl, bo, be, bp, bt, n) ORDER BY layer, measurement_id, object_id, bl, bo, be, bp, bt)
-                       FROM (SELECT layer, measurement_id, object_id, bl, bo, be, bp, bt, count(*) AS n FROM e WHERE bl OR bo OR be OR bp OR bt GROUP BY 1, 2, 3, 4, 5, 6, 7, 8) x), '[]'),
-    'day_early', COALESCE((SELECT json_agg(json_build_array(day, layer, measurement_id, bl, bo, be, bp, bt, n) ORDER BY day, layer, measurement_id, bl, bo, be, bp, bt)
-                           FROM (SELECT day, layer, measurement_id, bl, bo, be, bp, bt, count(*) AS n FROM e WHERE bl OR bo OR be OR bp OR bt GROUP BY 1, 2, 3, 4, 5, 6, 7, 8) x), '[]'))::text";
+    'early', COALESCE((SELECT json_agg(json_build_array(layer, measurement_id, object_id, bl, bo, be, bp, bt, n, bc) ORDER BY layer, measurement_id, object_id, bl, bo, be, bp, bt, bc)
+                       FROM (SELECT layer, measurement_id, object_id, bl, bo, be, bp, bt, bc, count(*) AS n FROM e WHERE bl OR bo OR be OR bp OR bt OR bc GROUP BY 1, 2, 3, 4, 5, 6, 7, 8, 9) x), '[]'),
+    'day_early', COALESCE((SELECT json_agg(json_build_array(day, layer, measurement_id, bl, bo, be, bp, bt, n, bc) ORDER BY day, layer, measurement_id, bl, bo, be, bp, bt, bc)
+                           FROM (SELECT day, layer, measurement_id, bl, bo, be, bp, bt, bc, count(*) AS n FROM e WHERE bl OR bo OR be OR bp OR bt OR bc GROUP BY 1, 2, 3, 4, 5, 6, 7, 8, 9) x), '[]'))::text";
 
 /// Reads the projection of `which` for `profile` (one statement).
 pub async fn project(c: &impl GenericClient, profile: &str, which: Revisions<'_>) -> Result<Projection, String> {
@@ -467,14 +682,24 @@ pub async fn project(c: &impl GenericClient, profile: &str, which: Revisions<'_>
 }
 
 /// The census class of one stated piece of a reading of `measurement` of `object` on `day` (6.0, in this order: an
-/// engine fault is always said; then a piece before the data begins; a conditional role; a private role; undefined;
-/// not applicable by an outside fact; else absent).
+/// engine fault is always said; then a piece before the data begins (by its sensor's dates, or its role's: the grain
+/// `before`); a withholding without a ground (C-127); a conditional role; a private role; undefined; not applicable by an
+/// outside fact; else absent).
 pub fn piece_class(p: &Projection, day: &str, measurement: &str, object: &str, grain: &str, reason: &str) -> &'static str {
     if crate::watch::ENGINE_REASONS.contains(&reason) {
         return ENGINE_FAULT;
     }
-    if before(p, day, measurement, object, reason) {
+    if grain == BEFORE_GRAIN || before(p, day, measurement, object, reason) {
         return BEFORE_DATA_BEGINS;
+    }
+    if ungrounded(measurement, reason) {
+        return UNGROUNDED;
+    }
+    if grain == INSIDER_GRAIN && filing_regime(object, day) == Some("20-F") && day < FPI_INSIDER_REPORTING_FROM {
+        return NOT_APPLICABLE;
+    }
+    if let Some((_, _, _, form)) = REGIME_ANCHORS.iter().find(|(_, _, g, _)| *g == grain) {
+        return if filing_regime(object, day) == Some(*form) { NOT_APPLICABLE } else { ABSENT };
     }
     if grain == CONDITIONAL_GRAIN || CONDITIONAL_ROLES.iter().any(|(m, r, _)| *m == measurement && *r == reason) {
         return CONDITIONAL;
@@ -505,6 +730,11 @@ pub fn before(p: &Projection, day: &str, measurement: &str, object: &str, reason
     if starts_before(p, day, measurement, object) {
         return true;
     }
+    if reason == NO_PRIOR_HISTORY {
+        if let Some((_, basis, n)) = LOOKBACKS.iter().find(|(m, _, _)| *m == measurement) {
+            return lookback_before(p, day, object, *basis, *n);
+        }
+    }
     if crate::history_census::HISTORY_REASONS.contains(&reason) {
         let Some(store) = &p.store_first else { return false };
         let mut start = store.as_str();
@@ -523,14 +753,71 @@ pub fn before(p: &Projection, day: &str, measurement: &str, object: &str, reason
     false
 }
 
-/// Whether a reading of `measurement` is before its declared first date, given which of the five dates its day is before
-/// (the asset's listing, its option listing, the provider's option EOD, the first print capture, the replay tapes; the
-/// order of `Projection::early`).
-pub fn source_before(measurement: &str, [listed, options, option_eod, prints, tapes]: [bool; 5]) -> bool {
+/// The engine's reason for a role whose window reaches before its series' start (C-128).
+pub const NO_PRIOR_HISTORY: &str = "NO_PRIOR_HISTORY";
+
+/// The start a lookback of `LOOKBACKS` counts from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Basis {
+    /// The asset's first daily bar (its first listed session, core's ticker spans).
+    Bar,
+    /// The option history's start: the latest of the provider's option snapshots and the asset's option listing.
+    Option,
+    /// The tape history's start: the latest of the replay files and the asset's listing.
+    Tape,
+}
+
+/// C-128 (fix list C1, census Table B's lookbacks; 6.0 (b): "each keeps the raw source date, the lookback and the first
+/// eligible session apart"): the sensors whose roles state NO_PRIOR_HISTORY while their window reaches before the series'
+/// start, each (the sensor, the start, n): on a session k sessions after the start (k = 0 on it) a role states it when k
+/// is under n, the largest window of the sensor's roles that states it. Read in the engine (eng-rel4 1ec95a6e): VS-P01 6
+/// (the reference bounds, `h3-p01/src/lib.rs:444-491`), PATH-L01 11 and PATH-L02 10 (the continuation, `h3-path/src/
+/// lib.rs:126-210`), PATH-L03-L07 31 (`w21.rs:266-283`), VS-P03 42 (W42, `h3-p03/src/production.rs:69-70`), VS-P07 63
+/// (`h3-p07/src/production.rs:155-168`), SAI-PD01 22 (H21's reference bounds, `h3-pd01/src/production.rs:298-318`);
+/// VS-L01, VS-O02, VS-O04 10 (`h3-l01/src/history_production.rs:142-186`, `h3-o02/src/history.rs:259-271`,
+/// `h3-o04/src/history_production.rs:163-229`) and VS-OIJ01 5 (`h3-oij01/src/history_production.rs:129-135`) from the
+/// option history's start (`vyreon-cli/src/split.rs:296-361`); INT-TEMP-EVC01 1 (`h3-temporal/src/evc01_result.rs:93-101`).
+/// Such a piece on a session under n of its start is BEFORE DATA BEGINS; after it, NO_PRIOR_HISTORY is ABSENT (the
+/// reference roles state it whenever no member is eligible, an adjustment day's included). Not here: the FIELD owners
+/// (their panel is a calendar axis, `h3-asset/src/h5_field_panel.rs:10-17`, so a start is not established) and CDD-FND01
+/// (fiscal periods, not sessions).
+pub const LOOKBACKS: [(&str, Basis, usize); 12] = [
+    ("VS-P01", Basis::Bar, 6),
+    ("PATH-L01", Basis::Bar, 11),
+    ("PATH-L02", Basis::Bar, 10),
+    ("PATH-L03-L07", Basis::Bar, 31),
+    ("VS-P03", Basis::Bar, 42),
+    ("VS-P07", Basis::Bar, 63),
+    ("SAI-PD01", Basis::Bar, 22),
+    ("VS-L01", Basis::Option, 10),
+    ("VS-O02", Basis::Option, 10),
+    ("VS-O04", Basis::Option, 10),
+    ("VS-OIJ01", Basis::Option, 5),
+    ("INT-TEMP-EVC01", Basis::Tape, 1),
+];
+
+/// Whether `day` is under `n` sessions of `object`'s start on `basis` (none known: not before).
+fn lookback_before(p: &Projection, day: &str, object: &str, basis: Basis, n: usize) -> bool {
+    let listed = p.listed.get(object).map(String::as_str);
+    let start = match basis {
+        Basis::Bar => listed,
+        Basis::Option => [p.sources.get("option_snapshots").map(String::as_str), p.options.get(object).map(String::as_str)].into_iter().flatten().max(),
+        Basis::Tape => [p.sources.get("replay_tapes").map(String::as_str), listed].into_iter().flatten().max(),
+    };
+    let Some(start) = start else { return false };
+    let at = p.calendar.partition_point(|s| s.as_str() < start);
+    p.calendar.get(at + n).is_none_or(|first| day < first.as_str())
+}
+
+/// Whether a reading of `measurement` is before its declared first date, given which of the six dates its day is before
+/// (the asset's listing, its option listing, the provider's option EOD, the first print capture, the replay tapes, the
+/// option trade counts; the order of `Early::before`).
+pub fn source_before(measurement: &str, [listed, options, option_eod, prints, tapes, counts]: [bool; 6]) -> bool {
     listed
         || (OPTION_SENSORS.contains(&measurement) && (options || option_eod))
         || (PRINT_SENSORS.contains(&measurement) && prints)
         || (TAPE_SENSORS.contains(&measurement) && tapes)
+        || (COUNT_SENSORS.contains(&measurement) && counts)
 }
 
 /// 6.0 (b), (g): a reading of `measurement` of `object` on `day` is before the declared first date of the sensor for the
@@ -549,6 +836,7 @@ pub fn starts_before(p: &Projection, day: &str, measurement: &str, object: &str)
             earlier(p.sources.get("option_eod")),
             earlier(p.sources.get("option_prints")),
             earlier(p.sources.get("replay_tapes")),
+            earlier(p.sources.get("option_trade_counts")),
         ],
     )
 }
@@ -605,7 +893,7 @@ pub fn classify(p: &Projection) -> Scorecard {
             e.out += 1;
             continue;
         }
-        let counting: Vec<&(&str, &str, bool)> = pieces.iter().filter(|x| [ABSENT, UNDEFINED_ON_THE_DAY_CLASS, ENGINE_FAULT].contains(&x.0)).collect();
+        let counting: Vec<&(&str, &str, bool)> = pieces.iter().filter(|x| COUNTING.contains(&x.0)).collect();
         if counting.is_empty() {
             continue;
         }
@@ -613,15 +901,16 @@ pub fn classify(p: &Projection) -> Scorecard {
         s.absent += i64::from(has(ABSENT));
         s.undefined += i64::from(has(UNDEFINED_ON_THE_DAY_CLASS));
         s.engine_fault += i64::from(has(ENGINE_FAULT));
+        s.ungrounded += i64::from(has(UNGROUNDED));
         for reason in counting.iter().map(|x| x.1).collect::<BTreeSet<&str>>() {
             *e.reasons.entry(reason.to_owned()).or_default() += 1;
         }
     }
-    for (layer, m, o, a, b, c, d, f, n) in p.early.iter().flatten() {
-        if source_before(m, [*a, *b, *c, *d, *f]) {
-            let Some(s) = sensors.get_mut(&(layer.as_str(), m.as_str())) else { continue };
-            s.before += n;
-            per.entry((layer.as_str(), m.as_str(), o.as_str())).or_default().out += n;
+    for x in p.early.iter().flatten() {
+        if source_before(&x.measurement, x.before()) {
+            let Some(s) = sensors.get_mut(&(x.layer.as_str(), x.measurement.as_str())) else { continue };
+            s.before += x.readings;
+            per.entry((x.layer.as_str(), x.measurement.as_str(), x.object.as_str())).or_default().out += x.readings;
         }
     }
     let sessions: BTreeMap<(&str, &str), i64> = p.sensor_sessions.iter().map(|(l, m, n)| ((l.as_str(), m.as_str()), *n)).collect();
@@ -693,6 +982,7 @@ pub struct Day {
     pub absent: i64,
     pub undefined: i64,
     pub engine_fault: i64,
+    pub ungrounded: i64,
     pub not_applicable: i64,
     pub before: i64,
     pub conditional: i64,
@@ -720,13 +1010,13 @@ pub fn by_day(p: &Projection) -> Vec<Day> {
         let class = piece_class(p, day, m, o, grain, reason);
         by_reading.entry((layer.as_str(), m.as_str(), o.as_str(), *rev)).or_insert_with(|| (day.as_str(), Vec::new())).1.push((class, grain == "slot"));
     }
-    for (day, _, m, a, b, c, e, f, n) in p.day_early.iter().flatten() {
-        if PRIVATE_SENSORS.contains(&m.as_str()) || !source_before(m, [*a, *b, *c, *e, *f]) {
+    for x in p.day_early.iter().flatten() {
+        if PRIVATE_SENSORS.contains(&x.measurement.as_str()) || !source_before(&x.measurement, x.before()) {
             continue;
         }
-        if let Some(d) = days.get_mut(day.as_str()) {
-            d.readings -= n;
-            d.before += n;
+        if let Some(d) = days.get_mut(x.day.as_str()) {
+            d.readings -= x.readings;
+            d.before += x.readings;
         }
     }
     for ((_, m, o, _), (day, pieces)) in &by_reading {
@@ -755,11 +1045,12 @@ pub fn by_day(p: &Projection) -> Vec<Day> {
             d.readings -= 1;
             continue;
         }
-        if [ABSENT, UNDEFINED_ON_THE_DAY_CLASS, ENGINE_FAULT].iter().any(|c| has(c)) {
+        if COUNTING.iter().any(|c| has(c)) {
             d.complete -= 1;
             d.absent += i64::from(has(ABSENT));
             d.undefined += i64::from(has(UNDEFINED_ON_THE_DAY_CLASS));
             d.engine_fault += i64::from(has(ENGINE_FAULT));
+            d.ungrounded += i64::from(has(UNGROUNDED));
         }
     }
     days.into_values()
@@ -816,13 +1107,13 @@ pub fn header(card: &Scorecard, range: Option<(&str, &str)>, build: Option<&str>
 pub const PRIVATE_HEADING: &str = "# private column (served to no reader; outside the coverage count)";
 
 /// The command's column names, tab-separated like its lines.
-pub const COLUMNS: &str = "measurement\tlayer\tsessions\tobjects\treadings\tcomplete\tcomplete_pct\tabsent\tundefined_on_the_day\tengine_fault\tnot_applicable\tbefore_data_begins\tconditional\tprivate_roles\tobjects_under_95\tworst_objects\tcommonest_reason";
+pub const COLUMNS: &str = "measurement\tlayer\tsessions\tobjects\treadings\tcomplete\tcomplete_pct\tabsent\tundefined_on_the_day\tengine_fault\twithheld_without_a_ground\tnot_applicable\tbefore_data_begins\tconditional\tprivate_roles\tobjects_under_95\tworst_objects\tcommonest_reason";
 
 /// One sensor as the command prints it (tab-separated; "-" for nothing).
 pub fn sensor_line(s: &Sensor) -> String {
     let worst: Vec<String> = s.worst.iter().map(|(o, c, n)| format!("{o} {}%", pct(*c, *n))).collect();
     format!(
-        "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+        "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
         s.measurement_id,
         s.layer,
         s.sessions,
@@ -833,6 +1124,7 @@ pub fn sensor_line(s: &Sensor) -> String {
         s.absent,
         s.undefined,
         s.engine_fault,
+        s.ungrounded,
         s.not_applicable,
         s.before,
         s.conditional,
@@ -951,7 +1243,7 @@ pub async fn dark(c: &impl GenericClient, profile: &str, now: &str) -> Result<Ve
                           WHERE d.state = 'PUBLISHED' AND d.profile_id = $1 AND d.published_at <= $2::text::timestamptz),
                   -- the counted pieces that are losses: outside the census's count are not (C-110)
                   tally AS MATERIALIZED (SELECT w.* FROM core.withheld_tally w JOIN rev USING (revision_id)
-                                         WHERE w.grain NOT IN ('private', 'conditional') AND w.measurement_id || '|' || w.reason <> ALL($6::text[])),
+                                         WHERE w.grain NOT IN ('private', 'conditional', 'before') AND w.measurement_id || '|' || w.reason <> ALL($6::text[])),
                   pub AS (SELECT day FROM rev GROUP BY day HAVING bool_and(counted)),
                   cal AS (SELECT s.session AS day, p.day IS NOT NULL AS has,
                                  count(*) FILTER (WHERE p.day IS NULL) OVER (ORDER BY s.session) AS island
