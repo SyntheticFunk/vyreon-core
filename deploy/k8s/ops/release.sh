@@ -5,7 +5,7 @@
 # left (a paused queue stays paused: the watch alerts it), and prints the evidence it recorded.
 #
 # usage:
-#   release.sh [--dry-run] [--from N] [--old <build>] --evidence <file.json> <engine-image-tag> "<reason>"
+#   release.sh [--dry-run] [--from N] [--old <build>] --canary "<day>..." --evidence <file.json> <engine-image-tag> "<reason>"
 #   release.sh [--dry-run] [--from N] --core <core-image-tag> "<reason>"
 #
 #   <engine-image-tag>  the local worker image vyreon-worker:<tag> (the engine's deploy/worker/build.sh)
@@ -23,6 +23,8 @@
 #                       Steps: 1 preflight, 2 push, 3 apply and verify, 4 core answers; --from N skips the
 #                       steps before N (run file VYREON_RELEASE_DIR/run-core-<tag>.json, written after
 #                       every step, gives the pushed digest and the image replaced)
+#   --canary "<days>"   REQUIRED for a worker release (C-141): the canary's day or days (one real day, owner 2026-12-01),
+#                       computed by the new build at step 13 and judged against the build it replaces (C-111's report)
 #   --dry-run           every step printed with its command; only reads run (the image's identity, the
 #                       cluster's live state, `kubectl diff` of what would be applied, the daily build's
 #                       change included); nothing is pushed, registered, paused, applied or written to
@@ -39,10 +41,21 @@
 #   VYREON_RELEASE_DIR      where the inventory, evidence and run files are kept (default
 #                           ${XDG_STATE_HOME:-$HOME/.local/state}/vyreon-release)
 #   VYREON_VERIFY_MINUTES   how long step 11 waits for every kind's first claim (default 20)
+#   VYREON_ENGINE_REPO      a git checkout of the engine holding the release's commit (step 1's source checks read
+#                           `git archive <commit>` of it; a worker release refuses without it)
+#   VYREON_CANARY_HOURS     how long step 13 waits for the canary's verdict (default 10: a day downloads in ~3 h)
+#   VYREON_PROFILE          the profile the canary computes (default FREE_REPORT_64)
 # Tools: docker, kubectl, python3. doctl is not needed.
 #
 # The steps of a worker release (each refuses and stops on any error):
-#   1  build identity and slot inventory, from the image itself (`vyreon-worker build-identity`, `inventory`)
+#   1  build identity and slot inventory, from the image itself (`vyreon-worker build-identity`, `inventory`); then the
+#      release checks, each refusing the image: the pin check run from the image (`h3-asset pin-check`, engine D-681:
+#      every stored pin against the code it pins); the compiler warnings the image's build recorded
+#      (`/opt/vyreon/build-warnings.txt`), refused above WARNINGS_ENGINE (N5a); and on `git archive <commit>` of
+#      VYREON_ENGINE_REPO, the real-data check (`checks/real_data.py`, T4a: IEEE special values in tests outside
+#      h1-numerics, random-number generators, a test without its origin line, a digest assert not on
+#      `checks/digest-allow.txt`, and the REPLACE count, refused once REFUSE_REPLACE=1) and the guard sweep
+#      (`checks/guards.py` against `checks/guard-census.tsv`, E56: every reason in the code has a ground)
 #   2  push the image to the registry
 #   3  `vyreon-core build register -` (the inventory on stdin)
 #   4  `vyreon-core queue pause` (refused before if the queue is already paused: that pause is someone
@@ -73,6 +86,15 @@
 #      delete only Jobs of an image neither this release's nor the live ScaledJobs' (a later release's
 #      Jobs are never touched), and nothing at all in a round where a draining pod cannot be looked up;
 #      then the kinds the drains held are verified to claim work
+#   13 C-141: the canary (`--canary`): its days queued as one-day blocks of the new build (`vyreon-core canary --run`),
+#      then its verdict against the build replaced, polled every 5 minutes (`canary --verdict --record`) up to
+#      VYREON_CANARY_HOURS: a refusal (failures the reference check's rulings do not explain, more engine faults than
+#      the last good build) stops here; a pass is recorded in core, and only then is the build proven (its backfill
+#      ramps past one block at a time, `core.build_proven`, migration 0088); no verdict in time stops here too
+#      (resume with --from 13). Around it S5's refcheck-mode.sh: `canary` before the day is queued (its reference check
+#      in-block), `build` once it passed (in-block off, core's sampled re-runs on), so the build needs no hand step.
+#      The core release (--core) checks its image's warnings (WARNINGS_CORE) and runs the
+#      real-data check on its commit at step 1.
 #
 # Before anything, the operator's kubeconfig is refreshed when it is within 2 days of its end or the
 # cluster refuses it (`kubeconfig.sh --if-needed`; a dry run only says whether it would be).
@@ -84,6 +106,16 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 K8S=$(cd "$HERE/.." && pwd)
 VERIFY_MINUTES=${VYREON_VERIFY_MINUTES:-20}
 SCALEDJOBS=(tape day-block day-block-daily ordered-pass refcheck republish)
+CHECKS=$HERE/checks
+CANARY_HOURS=${VYREON_CANARY_HOURS:-10}
+PROFILE=${VYREON_PROFILE:-FREE_REPORT_64}
+# T4a (owner 2026-12-01): the REPLACE count (tests still to rebuild on their real case) is reported, and refused once the
+# fix pass's test streams (S1-S4, S7) have finished: then this becomes 1
+REFUSE_REPLACE=0
+# N5a: the compiler warnings each image's build may carry, the counts its build recorded on 2026-12-01 (eng-rel4
+# 1ec95a6e, core main baabe44); a build that adds one is refused. S7's N5b brings both to 0, and these with them
+WARNINGS_ENGINE=3
+WARNINGS_CORE=0
 
 # Every step the header documents is defined (C-077 audit fix 6cb40c2 dropped step 10, the queue resume, unnoticed:
 # the 2026-11-25 release left the queue paused until the operator resumed it by hand).
@@ -93,19 +125,21 @@ python3 - "$0" <<'PY' || exit 2
 import re, sys
 text = open(sys.argv[1]).read()
 worker = text[text.index("# ---------------------------------------------------------------- worker image"):]
-ops = {1: "build-identity", 2: 'push "$LOCAL"', 3: "build register", 4: "queue pause", 5: "hand_over", 6: "build admit",
-       7: "50-keda.yaml", 8: "apply_core", 9: "delete_stale", 10: "queue resume --expect", 11: "verify_claims", 12: "delete_stale"}
+ops = {1: ("build-identity", "pin-check", "warnings_check", "source_checks"), 2: 'push "$LOCAL"', 3: "build register",
+       4: "queue pause", 5: "hand_over", 6: "build admit", 7: "50-keda.yaml", 8: "apply_core", 9: "delete_stale",
+       10: "queue resume --expect", 11: "verify_claims", 12: "delete_stale", 13: ("canary", "--verdict --record", "refcheck-mode.sh build")}
 starts = {int(m.group(1)): m.start() for m in re.finditer(r'^step (\d+) "', worker, re.M)}
 for n, op in ops.items():
     if n not in starts:
         sys.exit(f"release.sh: step {n} is not defined in this script")
     later = [p for k, p in starts.items() if p > starts[n]]
     body = worker[starts[n]:min(later) if later else len(worker)]
-    if op not in body:
-        sys.exit(f"release.sh: step {n} does not do its operation ({op})")
+    for o in (op if isinstance(op, tuple) else (op,)):
+        if o not in body:
+            sys.exit(f"release.sh: step {n} does not do its operation ({o})")
 PY
 
-DRY=0 FROM=1 OLD_GIVEN="" EVIDENCE_IN="" CORE_TAG=""
+DRY=0 FROM=1 OLD_GIVEN="" EVIDENCE_IN="" CORE_TAG="" CANARY_DAYS=""
 args=()
 while (($#)); do
   case "$1" in
@@ -114,6 +148,7 @@ while (($#)); do
     --old) OLD_GIVEN=${2:?--old <build>}; shift ;;
     --evidence|--notes) EVIDENCE_IN=${2:?--evidence <file.json>}; shift ;;
     --core) CORE_TAG=${2:?--core <core-image-tag>}; shift ;;
+    --canary) CANARY_DAYS=${2:?--canary "<day>..."}; shift ;;
     -h|--help) sed -n '2,/^set -euo/p' "$0" | sed '$d'; exit 0 ;;
     --*) echo "release.sh: unknown option $1" >&2; exit 2 ;;
     *) args+=("$1") ;;
@@ -129,7 +164,7 @@ else
   TAG=${args[0]} REASON=${args[1]}
 fi
 [[ -n ${REASON// /} ]] || { echo "release.sh: a release needs a reason" >&2; exit 2; }
-[[ $FROM =~ ^([1-9]|1[012])$ ]] || { echo "release.sh: --from takes a step from 1 to 12" >&2; exit 2; }
+[[ $FROM =~ ^([1-9]|1[0123])$ ]] || { echo "release.sh: --from takes a step from 1 to 13" >&2; exit 2; }
 : "${KUBECONFIG:?set KUBECONFIG to the kubeconfig of the cluster}"
 export KUBECONFIG
 # automation debt 2 (owner, 2026-11-24): a DOKS kubeconfig lives 7 days; a release never stops on an
@@ -140,7 +175,7 @@ else
   "$(cd "$(dirname "$0")" && pwd)/kubeconfig.sh" --if-needed "$KUBECONFIG" || { echo "release.sh: the kubeconfig could not be refreshed (kubeconfig.sh above says why); nothing was done" >&2; exit 1; }
 fi
 
-RESUMED_AT="" STEP=0 DONE=() FAILED="" DOCKER_AUTH="" PUSHED="" RUN_DIGEST="" RUN_REPLACED="" RUNNING="" DIGEST="" SCRATCH="" PAUSE_REASON="" OLD="" HAND_OVER="" TOKEN="" BUILD="" RUN="" RUN_OLD="" EVIDENCE=""
+SRC="" RESUMED_AT="" STEP=0 DONE=() FAILED="" DOCKER_AUTH="" PUSHED="" RUN_DIGEST="" RUN_REPLACED="" RUNNING="" DIGEST="" SCRATCH="" PAUSE_REASON="" OLD="" HAND_OVER="" TOKEN="" BUILD="" RUN="" RUN_OLD="" EVIDENCE=""
 if ((DRY)); then
   # a rehearsal writes nothing where real releases keep their records
   SCRATCH=$(mktemp -d)
@@ -154,7 +189,8 @@ skip() { ((STEP < FROM)); }
 cleanup() {
   [[ -n $DOCKER_AUTH ]] && rm -rf "$DOCKER_AUTH"
   [[ -n $SCRATCH ]] && rm -rf "$SCRATCH"
-  DOCKER_AUTH="" SCRATCH=""
+  [[ -n $SRC ]] && rm -rf "$SRC"
+  DOCKER_AUTH="" SCRATCH="" SRC=""
   return 0
 }
 fail() {
@@ -292,12 +328,12 @@ digest_of() { docker image inspect "$1" --format '{{range .RepoDigests}}{{.}} {{
 save_run() {
   ((DRY)) && return 0
   [[ -n $RUN ]] || return 0
-  python3 - "$RUN" "$STEP" "$BUILD" "$OLD" "$HAND_OVER" "$TOKEN" "$PAUSE_REASON" "${REMOTE:-}" "${RESUMED_AT:-}" "${HELD:-}" "${DIGEST:-}" "${RUNNING:-}" <<'PY'
+  python3 - "$RUN" "$STEP" "$BUILD" "$OLD" "$HAND_OVER" "$TOKEN" "$PAUSE_REASON" "${REMOTE:-}" "${RESUMED_AT:-}" "${HELD:-}" "${DIGEST:-}" "${RUNNING:-}" "${CANARY_QUEUED:-}" <<'PY'
 import json, sys
-path, step, build, old, hand_over, token, pause, image, resumed, held, digest, replaced = sys.argv[1:]
+path, step, build, old, hand_over, token, pause, image, resumed, held, digest, replaced, canary = sys.argv[1:]
 json.dump({"at_step": int(step), "build": build, "old": old or None, "hand_over": hand_over or None, "hand_over_token": token or None,
            "pause_reason": pause or None, "image": image, "resumed_at": resumed or None, "held": held.split() or None,
-           "digest": digest or None, "replaced": replaced or None}, open(path, "w"), indent=1)
+           "digest": digest or None, "replaced": replaced or None, "canary_queued": bool(canary)}, open(path, "w"), indent=1)
 PY
 }
 load_run() {
@@ -307,12 +343,32 @@ import json, shlex, sys
 d = json.load(open(sys.argv[1]))
 for k, v in (("RUN_OLD", d.get("old")), ("HAND_OVER", d.get("hand_over")), ("TOKEN", d.get("hand_over_token")), ("PAUSE_REASON", d.get("pause_reason")),
              ("RESUMED_AT", d.get("resumed_at")), ("HELD", " ".join(d.get("held") or []) or None),
-             ("RUN_DIGEST", d.get("digest")), ("RUN_REPLACED", d.get("replaced"))):
+             ("RUN_DIGEST", d.get("digest")), ("RUN_REPLACED", d.get("replaced")), ("CANARY_QUEUED", "1" if d.get("canary_queued") else None)):
     print(f"{k}={shlex.quote(str(v) if v is not None else '')}")
 PY
 )"
 }
 record() { local w=""; ((DRY)) && w="(dry run, not done) "; DONE+=("step $STEP: $w$*"); say "   -> $w$*"; save_run; }
+# N5a: the compiler warnings an image's build recorded (its Dockerfile writes them, one per line), at most `allowed`
+warnings_check() {
+  local image=$1 file=$2 allowed=$3 out n
+  out=$(docker run --rm --entrypoint cat "$image" "$file" 2>/dev/null) || fail "$image has no $file: an image built before its build recorded its warnings (N5a); rebuild it"
+  n=$(grep -c . <<<"$out" || true)
+  ((n <= allowed)) || fail "$image's build has $n compiler warnings, more than the $allowed allowed (a build that adds one is refused, N5a):$(printf '\n     %s' $(head -20 <<<"$out" | tr ' ' '_'))"
+  say "   compiler warnings: $n (allowed $allowed)"
+}
+# T4a and E56: the real-data check and (for the engine) the guard sweep on a source tree; their reports kept in $DIR
+source_checks() {
+  local tree=$1 name=$2 engine=$3 flags=()
+  ((REFUSE_REPLACE)) && flags+=(--refuse-replace)
+  python3 "$CHECKS/real_data.py" "$tree" --allow "$CHECKS/digest-allow.txt" "${flags[@]}" > "$DIR/real-data-$name.txt" \
+    || fail "the real-data check refused $name (T4a): $(grep -E 'REFUSED' "$DIR/real-data-$name.txt" | sed 's/^ */; /' | tr -d '\n') (report $DIR/real-data-$name.txt)"
+  say "   real-data check: passed; $(grep -E 'REPLACE pending' "$DIR/real-data-$name.txt" | sed 's/^ *//')"
+  ((engine)) || return 0
+  python3 "$CHECKS/guards.py" "$tree" "$CHECKS/guard-census.tsv" > "$DIR/guards-$name.txt" \
+    || fail "the guard sweep refused $name (E56): $(grep -E 'REFUSED' "$DIR/guards-$name.txt" | sed 's/^ */; /' | tr -d '\n') (report $DIR/guards-$name.txt)"
+  say "   guard sweep: every reason in the code has a ground ($(head -1 "$DIR/guards-$name.txt"))"
+}
 
 mkdir -p "$DIR"
 STAMP=$(date -u +%Y%m%dT%H%M%SZ)
@@ -338,7 +394,14 @@ if [[ -n $CORE_TAG ]]; then
     # release audit (Codex 16): the same tag again changes no pod template; the new bytes would never run
     [[ $RUNNING != "$REMOTE" ]] || fail "the Deployment already runs $REMOTE: tag the new image with its own commit"
     [[ $(file_daily "$K8S/20-core.yaml") == "$(live_daily)" ]] || fail "20-core.yaml's VYREON_CORE_DAILY_BUILD ($(file_daily "$K8S/20-core.yaml")) is not the live one ($(live_daily)): commit what runs first"
-    record "running $RUNNING; daily build $(live_daily || true)"
+    # N5a and T4a: the image's warnings, and the real-data check on the commit the tag names
+    warnings_check "$LOCAL" /opt/vyreon-core/build-warnings.txt "$WARNINGS_CORE"
+    ROOT=$(cd "$K8S/../.." && pwd)
+    COMMIT=$(git -C "$ROOT" rev-parse --verify --quiet "$CORE_TAG^{commit}") || fail "the tag $CORE_TAG names no commit of $ROOT: tag the core image with its commit (the real-data check reads it)"
+    SRC=$(mktemp -d)
+    git -C "$ROOT" archive "$COMMIT" | tar -x -C "$SRC"
+    source_checks "$SRC" "core-$CORE_TAG" 0
+    record "running $RUNNING; daily build $(live_daily || true); checks passed on core $COMMIT"
   fi
   step 2 "push $REMOTE"
   if ! skip; then
@@ -395,8 +458,12 @@ fi
 # ---------------------------------------------------------------- worker image
 LOCAL=vyreon-worker:$TAG REMOTE=$REG/vyreon-worker:$TAG
 
-step 0 "preflight: the image, the evidence, core's scaler count"
+step 0 "preflight: the image, the evidence, the canary's days, core's scaler count"
 docker image inspect "$LOCAL" >/dev/null 2>&1 || fail "no local image $LOCAL (the engine's deploy/worker/build.sh)"
+# C-141: no worker release without its canary (a build reaches many nodes only after one real day passes)
+[[ -n ${CANARY_DAYS// /} ]] || fail "--canary \"<day>...\" is required: the canary's day (one real day), computed at step 13"
+for d in $CANARY_DAYS; do [[ $d =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || fail "--canary: $d is not a day (YYYY-MM-DD)"; done
+((FROM > 1)) || [[ -n ${VYREON_ENGINE_REPO:-} ]] || fail "set VYREON_ENGINE_REPO to a git checkout of the engine holding the release's commit (step 1's source checks)"
 # release audit (Codex 2): no admission without what the build passed
 [[ -n $EVIDENCE_IN ]] || fail "--evidence <file.json> is required: what the build passed (\"tests\", \"checks\": the golden comparison and the block-start result)"
 python3 - "$EVIDENCE_IN" <<'PY' || fail "--evidence $EVIDENCE_IN is not a JSON object with non-empty \"tests\" and \"checks\""
@@ -433,6 +500,16 @@ r = d.get("republish") or {}
 assert isinstance(r.get("seeds"), dict) and r["seeds"], "the inventory declares no republish plans (an engine before D-462)"
 PY
 mv "$INVENTORY.part" "$INVENTORY"
+if ((FROM <= 1)); then
+  # D-681 (fix list B3): every stored pin against what it pins, run from the image (a stale pin refused VS-Q05 on every
+  # asset at the canary of 2026-12-01, D-591)
+  PINS=$(docker run --rm --entrypoint /opt/vyreon/bin/h3-asset "$LOCAL" pin-check 2>&1) || fail "the pin check refused $LOCAL: $PINS"
+  say "   pin check: $PINS"
+  warnings_check "$LOCAL" /opt/vyreon/build-warnings.txt "$WARNINGS_ENGINE"
+  SRC=$(mktemp -d)
+  git -C "$VYREON_ENGINE_REPO" archive "${BUILD%%+*}" 2>/dev/null | tar -x -C "$SRC" || fail "$VYREON_ENGINE_REPO holds no commit ${BUILD%%+*}: fetch it there first"
+  source_checks "$SRC" "${BUILD%%+*}" 1
+fi
 if ((FROM > 1)); then
   [[ -f $RUN ]] || [[ -n $OLD_GIVEN ]] || fail "--from $FROM needs this build's run file $RUN (or --old <build>)"
   load_run
@@ -827,6 +904,43 @@ for l in sys.stdin:
   fi
 fi
 
+step 13 "the canary: $CANARY_DAYS on $BUILD against ${OLD:-the build replaced} (C-111, C-141)"
+[[ -n $OLD ]] || fail "no old build to judge the canary against (give --old <build>)"
+if ((DRY)); then
+  "$HERE/refcheck-mode.sh" canary --dry-run --profile "$PROFILE" | sed 's/^/   /' || fail "refcheck-mode.sh canary --dry-run refused"
+  say "   \$ vyreon-core canary $PROFILE $BUILD $OLD --run $CANARY_DAYS"
+  say "   (dry run: then every 5 minutes, up to $CANARY_HOURS h: vyreon-core canary $PROFILE $BUILD $OLD --verdict --record $CANARY_DAYS)"
+else
+  [[ $(core backfill status 2>/dev/null | head -1) != *stopped* ]] || fail "the backfill is stopped: the canary's block would never start (vyreon-core backfill resume, then --from 13)"
+  if [[ -z ${CANARY_QUEUED:-} ]]; then
+    # C-119, C-131 (S5's refcheck-mode.sh): the canary's day is checked in its block, core's re-runs off meanwhile
+    "$HERE/refcheck-mode.sh" canary --profile "$PROFILE" | sed 's/^/   /' || fail "refcheck-mode.sh canary refused (its words above)"
+    out=$(core canary "$PROFILE" "$BUILD" "$OLD" --run $CANARY_DAYS 2>&1) || fail "the canary could not be queued: $out"
+    say "   $(head -1 <<<"$out")"
+    CANARY_QUEUED=1
+    save_run
+  fi
+  deadline=$((SECONDS + CANARY_HOURS * 3600))
+  while :; do
+    rc=0
+    out=$(core canary "$PROFILE" "$BUILD" "$OLD" --verdict --record $CANARY_DAYS 2>&1) || rc=$?
+    case $rc in
+      0) break ;;
+      3) ;;
+      1) fail "the canary refused $BUILD:$(sed -n '/# verdict/,$p' <<<"$out" | sed 's/^/     /')" ;;
+      *) fail "the canary's verdict could not be read (exit $rc): $(tail -3 <<<"$out")" ;;
+    esac
+    ((SECONDS < deadline)) || fail "no canary verdict after $CANARY_HOURS h ($(sed -n '/# verdict/,$p' <<<"$out" | tr '\n' ' ')): resume with --from 13 once the day has published and its reference check completed"
+    say "   $(date -u +%H:%M:%S) canary: $(sed -n '/# verdict/,$p' <<<"$out" | tr '\n' ' ')"
+    sleep 300
+  done
+  printf '%s\n' "$out" > "$DIR/canary-${BUILD%%+*}.txt"
+  record "canary passed on $CANARY_DAYS against $OLD, recorded in core (report $DIR/canary-${BUILD%%+*}.txt)"
+  # the full build's reference check: in-block off, core's sampled re-runs on (C-122), so section 8 needs no hand step
+  "$HERE/refcheck-mode.sh" build --profile "$PROFILE" | sed 's/^/   /' || fail "the canary passed, but refcheck-mode.sh build refused (its words above): run it, then the build may ramp"
+  record "the reference check set for the build (refcheck-mode.sh build)"
+fi
+
 say ""
 if ((DRY)); then
   say "== dry run of the release of $BUILD ($REMOTE), replacing ${OLD:-nothing}: nothing was done, nothing kept"
@@ -836,4 +950,4 @@ else
 fi
 printf '  %s\n' "${DONE[@]}"
 [[ -f $EVIDENCE ]] && { say "evidence ($EVIDENCE):"; cat "$EVIDENCE"; say ""; }
-((DRY)) || say "now commit deploy/k8s/20-core.yaml if it changed, and record the release in docs/MILESTONES.md"
+((DRY)) || say "now commit deploy/k8s/20-core.yaml and 50-keda.yaml if they changed (step 8, refcheck-mode.sh), and record the release in docs/MILESTONES.md"

@@ -1,0 +1,30 @@
+# Digest asserts allowed in test code (T4a; AGENTS.md: no byte pins or digest tests except determinism checks that need them).
+# <file> <sha256>: the baseline of 2026-12-01 (eng-rel4 1ec95a6e, core main baabe44); real_data.py refuses any other.
+# Adding a line is a decision: say in the commit which determinism check needs it.
+## engine
+crates/h2-option-source/tests/bulk_file.rs ec4ebebb43249426c6553851c50e175e0c74bbdc7a9a4bb9b85d2f8f89710582
+crates/h3-asset/src/runtime_resources.rs aaf0c7c7ea99c45cf686e35424450e407d885c85b2d2a9594f5943b9bfe4eb54
+crates/h3-m0-analytics/tests/provider_cause.rs 9e44963b981c57699261714644e3cc527f547ea87e69783fef944fce5f9137c4
+crates/h3-m0-analytics/tests/provider_cause.rs aaf0c7c7ea99c45cf686e35424450e407d885c85b2d2a9594f5943b9bfe4eb54
+crates/h3-m0-gamma/tests/fixtures/hyg_2026_01_05_gamma_change.py 18bfa5f350f3a3a558fb95a09468411776b59c2a72c687b611a35909489e36eb
+crates/h3-m0-gamma/tests/fixtures/hyg_2026_01_05_gamma_change.py 20253d511ae88148748a9749cd4972b2889691a8c2dfa6c9958a64bc70a03062
+crates/h3-macro/tests/not_delivered.rs efc96bf3d914609ebb5cb1d2c6837976cb355071b5e7b5e5f4417ea2024a4bae
+crates/h3-o03/src/production.rs aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+crates/h3-p01/tests/common/oracle_fixture.rs c6c799b43d4977f3f060450426c5eca4d25827fb74dd331515634bb03c0fcf09
+crates/h3-temporal/tests/d111_real.rs 49b5d80b308869c2a668148deaecffbf77397b08e16315ce302b06da01730a03
+crates/h5-derived/src/technical.rs 01e14d4cb252d45293f0a6e13f541eef294bef309a88c536c8a836871d2c2cb9
+crates/h5-derived/src/technical.rs e6ce243c726fa33b8c2b72685d0e19cc1b76dd9a296ef6544707e4eb8be2c438
+crates/h5-derived/src/technical.rs ff7421abe00ac42a8f61d9a8538a4281a14c3a95be50e4400a0d8e83d6a65cfc
+crates/vyreon-cli/src/bulk_eod.rs b3ad0ba80a092eee545a658000c87b84d7529844a0b4a82f2616ccce217a96f5
+crates/vyreon-cli/src/derive/local.rs 35e29e32d3ba1023dae9abeba34e6dd7dcd647e4c98517f8ec2df240ddb142c3
+crates/vyreon-cli/src/input_capture.rs 96709c90cdf997c5906db1a3251aa9417bc2913df3cd1e0c377d6970d8d4fca0
+crates/vyreon-cli/tests/bulk_option_eod.rs 800d95fb7125e61efbf4c0316e1351300f6fec231a7e51e0cf4a87be1450a1a1
+crates/vyreon-cli/tests/perishables.rs 5f8e2b1c9d0a7e6f4b3c2d1e0f9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a
+crates/vyreon-cli/tests/rerun.rs 1d8f5f9573a7b809286fba546b3c4447f7e395eb5822df29376873e37ee669a4
+crates/vyreon-cli/tests/unusual_contracts.rs 8e734c82ca5581f192fafebfc34370b69229eaa6b380311c53fd25451a659576
+crates/vyreon-cli/tests/unusual_contracts.rs f2a85ac9caf17b52e7cd4f900d0532a10990a6991c9505dad01e9ea975b746ed
+tools/reference/tests/test_tape_verdict.py 41c801e998e64efd3d10a2e2b611e8437c3bbb0f785de0deff9768bd1ea46322
+## core
+crates/core-api/tests/archive_api.rs 4ef2e74513ada5566703f33149542eee0c18423f181079e4b3625766054429fd
+crates/core-db/tests/input_capture.rs 96709c90cdf997c5906db1a3251aa9417bc2913df3cd1e0c377d6970d8d4fca0
+crates/core-db/tests/scorecard.rs 89e5ccfbf2333de7a8f4505e7a20e8a6baaf672b50184b2f0aaec8bf02c511f8
