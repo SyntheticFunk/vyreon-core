@@ -1,5 +1,6 @@
 //! Coverage counted by complete readings (C-103, `coverage::scorecard`) and what core's counts read from real bodies:
-//! observations (C-104), FIELD's private column (C-105, C-121), a filer's regime (C-120) and conditional roles (C-121).
+//! observations (C-104), FIELD's private column (C-105, C-121), a filer's regime (C-120) and conditional roles (C-121) and the
+//! roles whose reason is undefined on the day (C-205).
 //! The bodies are real and frozen, each named at its test. What a test arranges is which session a real body is stored
 //! under (core's counts read a body's stated withholdings, never its date), the slice's base revision of 2025-12-10
 //! (AAPL, four sensors, nothing withheld) published as that session. Run with `cargo test -- --ignored`.
@@ -289,6 +290,43 @@ async fn a_gamma_flip_without_a_sign_change_is_conditional_by_its_role() {
     let card = coverage::scorecard(&client, PROFILE, None, None).await.unwrap();
     let line = lines(&card).into_iter().find(|l| l.starts_with("DLM-GREEK-EXPOSURE\t")).unwrap();
     assert_eq!(line, "DLM-GREEK-EXPOSURE\tbase\t2\t1\t2\t1\t50.0\t1\t0\t0\t0\t0\t0\t1\t0\t1\tMETA 50.0%\tGAMMA_REPRICING_FAILED");
+    drop(client);
+    scratch.drop().await;
+}
+
+/// C-205 (fix list B5): INSUFFICIENT_ELIGIBLE and DEGENERATE_INPUT are classed per piece (`coverage::UNDEFINED_ROLES`). A
+/// piece of the table (PATH-L01's DEGENERATE_INPUT: a non-finite log return of validated bars) is counted at the grain
+/// `undefined` and is UNDEFINED ON THE DAY; no real day states one yet (the store read 2026-12-02: DEGENERATE_INPUT only on
+/// E17's DLM-VWAP and PCR-UPATH-I01), so that kind is untested until a real day. The kind kept ABSENT: PATH-L01's two
+/// CAP126 percentiles withheld INSUFFICIENT_ELIGIBLE with 9 of the 126 references eligible (the first build's minimum of 95:
+/// a count below a minimum, the references withheld), the same sensor the table names under another reason. Witness: the
+/// real body of ETHA 2024-08-13 (revision 209, build 1134003a), frozen unaltered with its stored digest.
+// Origin (real witness): PATH-L01 ETHA 2024-08-13 (revision 209) states INSUFFICIENT_ELIGIBLE on its gap and intraday percentiles; production read-only 2026-12-02: C-205, fix list B5
+#[tokio::test]
+#[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
+async fn too_few_eligible_references_stay_absent_beside_the_undefined_roles() {
+    let (scratch, mut client, _) = ready("coverage_undefined_roles").await;
+    let bodies: Vec<Value> = serde_json::from_str(
+        &std::fs::read_to_string(test_support::fixtures().join("path-l01-ETHA-2024-08-13-insufficient-eligible.json")).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(bodies.len(), 1);
+    let body = bodies[0]["body_text"].as_str().unwrap();
+    assert_eq!(core_contract::sha256_hex(format!("{body}\n").as_bytes()), bodies[0]["body_sha256"].as_str().unwrap(), "the body as published");
+    publish(&mut client, "undefined", "2025-12-10").await;
+    store(&client, "2025-12-10", "PATH-L01", body, &["ETHA".to_owned()]).await;
+    count(&mut client).await;
+    let said: Vec<String> = client
+        .query("SELECT grain, reason, n, objects FROM core.withheld_tally WHERE measurement_id = 'PATH-L01' ORDER BY 1, 2", &[])
+        .await
+        .unwrap()
+        .iter()
+        .map(|r| format!("{} {} {} {}", r.get::<_, String>(0), r.get::<_, String>(1), r.get::<_, i32>(2), r.get::<_, Vec<String>>(3).join(",")))
+        .collect();
+    assert_eq!(said, ["role INSUFFICIENT_ELIGIBLE 2 ETHA"]);
+    let card = coverage::scorecard(&client, PROFILE, None, None).await.unwrap();
+    let line = lines(&card).into_iter().find(|l| l.starts_with("PATH-L01\t")).unwrap();
+    assert_eq!(line, "PATH-L01\tbase\t1\t1\t1\t0\t0.0\t1\t0\t0\t0\t0\t0\t0\t0\t1\tETHA 0.0%\tINSUFFICIENT_ELIGIBLE");
     drop(client);
     scratch.drop().await;
 }
