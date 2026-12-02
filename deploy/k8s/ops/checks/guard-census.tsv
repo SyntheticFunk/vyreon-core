@@ -155,6 +155,7 @@ FY_MINUS_Q3_YTD	NOT-A-REASON	eng-rel4 2026-12-01: derivation method label of a q
 GAMMA_INVALID	GROUND-ABSENT	census 2026-11-29: GROUND-ABSENT (invalid input)
 GAMMA_MISSING	GROUND-ABSENT	census 2026-11-29: GROUND-ABSENT
 GAMMA_REPRICING_FAILED	GROUND-ABSENT	eng-rel4 2026-12-01: since D-579 U1 (8618b801) a grid point is unknown only where no contract of the book reprices, and the flip is withheld only when the known points show no sign change and a point is unknown, h3-iv-surface/src/stage.rs:603 | was FIX: census 2026-11-29: FIX: profile over the contracts that reprice at each point, unresolved OI share per point recorded (D-228's cover rule); flip from resolved points, an unknown point between two resolved points of opposite sign widens the bracket (stated uncertainty)
+GAMMA_THIN_INPUT	NOT-A-REASON	S7a 2026-12-02: M0-GAMMA's assumption code (h3-m0-gamma lib.rs:331, D-605 E46): a geometry from fewer than twenty positive cells, stated beside the published value
 GAMMA_UNDERFLOW	FIX	eng-rel4 2026-12-01: E14 (h3-g01/src/lib.rs:327, result.rs:182) | was FIX: census 2026-11-29: FIX: publish the computed share (4.12.8: a result below resolution is zero, not withheld)
 GAMMA_ZERO	FIX	eng-rel4 2026-12-01: E14 (h3-g01/src/lib.rs:324, result.rs:182) | was FIX: census 2026-11-29: FIX: a zero gamma gives a share of 0, a measurement (D-570 A4: a delivered zero publishes)
 GARMAN_KLASS	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration value, source or field name (published value, class, identifier)
@@ -283,6 +284,7 @@ NO_30_DAY_BRACKET	GROUND-ABSENT	eng-rel4 2026-12-01: no fitted expiry gives the 
 NO_30_DAY_SMILE	MIXED	eng-rel4 2026-12-01: h5-derived/src/lib.rs:1996 from h3-iv-surface smile_prob_above (lib.rs:331-353): no 30-day slices or carry ABSENT; spot net of dividends <= 0, total variance <= 0, or a smile-implied probability outside [0,1] UNDEFINED | was UNCLASSIFIED: census 2026-11-29: BEING RETIRED by 4.4 (eng-s11, in progress; per plan text) (dependency on 4.4.1)
 NO_60_DAY_BRACKET	GROUND-ABSENT	eng-rel4 2026-12-01: no fitted expiries bracket 60 days, each tenor on its own bracket since D-576 4.4.3 (b59d3bbd), h3-iv-surface/src/body.rs:82 | was UNCLASSIFIED: census 2026-11-29: BEING RETIRED by 4.4 (eng-s11, in progress; per plan text) (4.4.3: each tenor on its own bracket)
 NO_90_DAY_BRACKET	GROUND-ABSENT	eng-rel4 2026-12-01: no fitted expiries bracket 90 days (D-576 4.4.3, b59d3bbd), h3-iv-surface/src/body.rs:85 | was UNCLASSIFIED: census 2026-11-29: BEING RETIRED by 4.4 (eng-s11, in progress; per plan text) (4.4.3)
+NO_ADJUSTMENT_IN_WINDOW	NOT-A-REASON	S7a 2026-12-02: ADJUSTMENT_IN_WINDOW's negative label (h4_m0_product.rs:1125, D-610)
 NO_CALENDAR_AUTHORITY	GROUND-ABSENT	census 2026-11-29: GROUND-ABSENT (upstream)
 NO_CANONICAL_HEAD	GROUND-ABSENT	census 2026-11-29: GROUND-ABSENT
 NO_COMPARABLE_MINUTE	NOT-A-REASON	census 2026-11-29: NOT A WITHHOLDING after 4.2.2 (a recorded comparison's absence)
@@ -341,6 +343,7 @@ OBSERVED_LABEL_MAPPINGS	NOT-A-REASON	census 2026-11-29 appendix A: qualifier / o
 OBSERVED_OI_UNKNOWN	NOT-A-REASON	census 2026-11-29 appendix A: qualifier / observation code (D-570 vocabulary or a recorded fact; never withholds)
 OBSERVED_OUT_OF_BOUNDS	NOT-A-REASON	census 2026-11-29 appendix A: qualifier / observation code (D-570 vocabulary or a recorded fact; never withholds) | S8 E54.6 2026-12-02: the rows it counts are cleared as another instrument's quote (D-575; h2-option-source/src/quote_overlay.rs bounds(), within_bounds()): a bid above the share (call) or the strike (put), or an American ask below its exercise value, at every price of the session's traded range [L, H]; the bounds are the model-free no-arbitrage bounds (Merton 1973, 'Theory of Rational Option Pricing'; Hull, Options, Futures, and Other Derivatives, ch. 11 as the code cites it, 'Properties of Stock Options' from memory; not re-read). BOUND_TOLERANCE (1% of H) is a measurement allowance, not a published convention: the quotes are 15:55 snapshots and the bar's venues are unstated; it only widens what is kept (ordinary days come no closer to a bound than 0.08% of S, D-391)
 OBSERVED_SERIES_UNDELIVERED	NOT-A-REASON	census 2026-11-29 appendix A: qualifier / observation code (D-570 vocabulary or a recorded fact; never withholds)
+OBSERVED_SNAPSHOT_ACTIVE_ABSENT	NOT-A-REASON	S7a 2026-12-02: an overlay observation record (quote_overlay.rs:455, D-612 E59a): counted, nothing withheld
 OBSERVED_VOLUME_UNKNOWN	NOT-A-REASON	census 2026-11-29 appendix A: qualifier / observation code (D-570 vocabulary or a recorded fact; never withholds)
 OFFICIAL_BAR_UNAVAILABLE	NOT-A-REASON	census 2026-11-29: NOT A WITHHOLDING after 4.2.2 (eng-s9 e322bead)
 OFFICIAL_VOLUME_UNAVAILABLE	NOT-A-REASON	census 2026-11-29: NOT A WITHHOLDING after D-569 (eng-s8 c966fcb7)
@@ -501,6 +504,7 @@ STATEMENT_TOTALS	NOT-A-REASON	eng-rel4 2026-12-01: basis label of an enterprise-
 STOCK_QUOTE_SPOT	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration value, source or field name (published value, class, identifier)
 STOP_AFFECTED_WORK_AT_CUTOFF	NOT-A-REASON	census 2026-11-29 appendix A: run / control / provenance state (no measurement withheld)
 STRICT_OPTION_IDENTITY_PASS	NOT-A-REASON	census 2026-11-29 appendix A: run / control / provenance state (no measurement withheld)
+STRICT_OPTION_IDENTITY_ROWS_ABSENT	GROUND-ABSENT	S7a 2026-12-02: Q03's gate state where rows of a population are absent for their identity (h3-q03 lib.rs:58, D-601 E54.3): only those rows absent
 STRIKE_SHIFT	NOT-A-REASON	eng-rel4 2026-12-01: corporate-action kind word in an ACT01 adjustment record (D-581), h3-act01/src/result.rs:149
 SUB_RESOLUTION	GROUND-UNDEFINED	eng-rel4 2026-12-01: D-580 domain code: a denominator or spread at or below its operands' floating-point resolution gamma_k*M (Higham, from memory), h1-numerics/src/domain.rs:63
 SUB_RESOLUTION_SCALE	GROUND-UNDEFINED	eng-rel4 2026-12-01: detail of FLAT_HISTORY: the prior values' scale is zero to their resolution (D-580), h5-derived/src/unusual.rs:389
@@ -545,6 +549,7 @@ TRANSPORT_ERROR	NOT-A-REASON	census 2026-11-29 appendix A: API error / operation
 TV15_PRESENT_METHOD_QUALIFICATION_ONLY	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration value, source or field name (published value, class, identifier)
 TV15_PRESENT_PRODUCTION_INPUT	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration value, source or field name (published value, class, identifier)
 TWELVE_MONTH_FISCAL_YEAR	NOT-A-REASON	eng-rel4 2026-12-01: value_duration_class label, fnd.rs:1358
+TWENTY_POSITIVE_CELLS	NOT-A-REASON	S7a 2026-12-02: the assumption's negative label (h4_m0_product.rs:1121, D-605)
 UNDO_FAILED	NOT-A-REASON	census 2026-11-29 appendix A: API error / operational status (no measurement withheld)
 UND_FB_20220608	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration value, source or field name (published value, class, identifier)
 UND_META_20220609	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration value, source or field name (published value, class, identifier)
@@ -613,6 +618,7 @@ VYREON_HISTORY_RUN	NOT-A-REASON	census 2026-11-29 appendix A: configuration / en
 VYREON_HOLD_THRESHOLD	RETIRED	RETIRED (727a0b5c, D-577 4.0.1/4.0.2) | was NOT-A-REASON: census 2026-11-29 appendix A: configuration / environment name
 VYREON_HOME	NOT-A-REASON	census 2026-11-29 appendix A: configuration / environment name
 VYREON_KEEP_TRANSIENT	NOT-A-REASON	census 2026-11-29 appendix A: configuration / environment name
+VYREON_KEPT_LEASE	NOT-A-REASON	S7a 2026-12-02: an environment variable's name (vyreon-cli kept.rs:26)
 VYREON_KEY_FILE	NOT-A-REASON	census 2026-11-29 appendix A: configuration / environment name
 VYREON_M0_THREADS	NOT-A-REASON	census 2026-11-29 appendix A: configuration / environment name
 VYREON_MIN_FREE_GB	NOT-A-REASON	census 2026-11-29 appendix A: configuration / environment name
@@ -662,9 +668,11 @@ WIDE_STRADDLE_QUOTE	RETIRED	RETIRED (60d8d26b, D-578 U2) | was FIX: census 2026-
 WITHHELD	NOT-A-REASON	eng-rel4 2026-12-01: state word; the labelling FIX is done: CDD-FND01's withheld evidence array states its reason (D-578 U13, 8e067ecf; fnd.rs:2082) | was FIX: census 2026-11-29: FIX (labelling): carry the current position's reason (MISSING/REPRESENTATION/...) so the ground is visible; not a guard of its own
 WITHHELD_BY_CHALLENGE	GROUND-OTHER-INSTRUMENT	census 2026-11-29: GROUND-OTHER-INSTRUMENT (units changed) for non-whole adjustments; 'possible' markers RETIRED (4.1.3, eng-s10 61d6b6f3); whole splits cross by the factor (4.10.3 built for VS-L01/derived counts, eng-s10 a9a37c87/5fedacdf; remaining sites PLANNED 4.10.3/4.10.4)
 WITHHELD_FAULT	ENGINE-FAULT	eng-rel4 2026-12-01: role value-state of a faulted MACRO01 slot (R7.1 containment), h3-asset/src/macro01_production.rs:425
+WITHHELD_INCOMPLETE_HISTORY	GROUND-ABSENT	S7a 2026-12-02: h3-macro source_capture.rs:193 (D-662 E25): the provider's evidence says the session's latest observation exists and it did not arrive
 WITHHELD_INVALID_START	FIX	eng-rel4 2026-12-01: E15+E55.5 (h3-macro/src/source_capture.rs:374, h3-asset/src/macro01_production.rs:560) | was FIX: census 2026-11-29: FIX: a metadata field that does not parse withholds observations that exist; record it, publish the observations
 WITHHELD_NOT_DELIVERED	GROUND-ABSENT	census 2026-11-29: GROUND-ABSENT
 WITHHELD_NO_OBSERVATION	GROUND-ABSENT	census 2026-11-29: GROUND-ABSENT
+WITHHELD_UNREADABLE	MIXED	S7a 2026-12-02: h3-macro source_capture.rs:188 (D-661): a slot holding another series OTHER-INSTRUMENT; a file that does not verify or a page out of its documented shape ABSENT (the series not delivered as the governed one)
 WITHHELD_WRONG_FREQUENCY	GROUND-OTHER-INSTRUMENT	census 2026-11-29: GROUND-OTHER-INSTRUMENT (another series)
 WITHHELD_WRONG_IDENTITY	GROUND-OTHER-INSTRUMENT	census 2026-11-29: GROUND-OTHER-INSTRUMENT
 WITHHELD_WRONG_SEASONAL_ADJUSTMENT	GROUND-OTHER-INSTRUMENT	census 2026-11-29: GROUND-OTHER-INSTRUMENT
