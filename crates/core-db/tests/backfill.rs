@@ -124,6 +124,9 @@ async fn backfill_blocks_start_one_at_a_time_until_the_build_published_a_real_da
     client.execute("DELETE FROM vyreon.measurement WHERE revision_id = $1 AND measurement_id = 'GATE-T' AND object_id = 'XLE'", &[&base]).await.unwrap();
     client.execute("DELETE FROM core.revision_tally WHERE revision_id = ANY($1)", &[&vec![base, local]]).await.unwrap();
     watch::tally_batches(&mut client, &[base, local], None).await.unwrap();
+    // C-141: a day published clean is not enough; the build's canary must have passed (release.sh's last step records it)
+    assert!(!client.query_one("SELECT core.build_proven($1)", &[&build]).await.unwrap().get::<_, bool>(0), "no canary recorded");
+    core_db::canary::record(&client, &build, "the-last-good-build", &[DAY.to_owned()], &["# verdict: PASSED".to_owned()]).await.unwrap();
     assert!(client.query_one("SELECT core.build_proven($1)", &[&build]).await.unwrap().get::<_, bool>(0));
     assert_eq!(counted(&keda, "DAY_BLOCK", &build, Some(false)).await, 1, "proven: the next block may start");
     let second = work::claim(&mut client, Kind::DayBlock, &build, "day-block-2", HOUR).await.unwrap().unwrap();
