@@ -84,6 +84,10 @@ fixture history-census
   628d3c77251bfb8852dcd5213f1760337ea58475531e5ed75a38ac3a8a0fd729 213896 history-census/derived-2024-07-12.jsonl.gz
   54c390d55f113ab73c78843dc2ff158716e0d6a29473299f9ccd7b335b3b3280 216664 history-census/derived-2024-07-15.jsonl.gz
 
+fixture image-diff-TIP-2024-07-09.jsonl.gz
+  origin production's published rows of TIP on 2024-07-09 under engine builds 760a8760+93486ee1fd46 and 33eb278a+f3d75c96c2a2 (every slot of the three layers, the M0 product streams base64), read-only SELECT json_build_object(...) FROM vyreon.day_revision JOIN vyreon.measurement (2026-12-02 ~07:00 MT)
+  d5c8fc89ac4753284b8a9d30694906a0984f158dc543071ce98ab7a8dff0cbaf 1081700 image-diff-TIP-2024-07-09.jsonl.gz
+
 fixture input-capture-macro-2025-12-03.tar.gz
   origin added to git in 5867822 2026-11-16 Tests: input captures with the engine's packing of the real macro capture of 2025-12-03 (C-043)
   96709c90cdf997c5906db1a3251aa9417bc2913df3cd1e0c377d6970d8d4fca0 27359 input-capture-macro-2025-12-03.tar.gz
