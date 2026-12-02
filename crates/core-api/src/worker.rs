@@ -45,7 +45,7 @@
 //!                                                                          -> {state: off | kept (id, sha256) | upload (id, key,
 //!                                                                          url, headers, expires_seconds)}
 //!   POST /provider-captures/{id}/done {failed: null | why}              the upload is done (or failed) -> {kept, why}
-//!   POST /adjustments/discovered     {SYM: [{ex_date, kind, n | strike_offset | root, first_seen, source}]} -> {kept, new}
+//!   POST /adjustments/discovered     {SYM: [{ex_date, kind, n | strike_offset | root [shares, cash], first_seen, source}]} -> {kept, new}
 //!                                    (C-118: the worker's discovered option adjustments, engine D-575 4.10.6; every claim
 //!                                    carries the kept ones as `adjustments_discovered`, `{}` when none)
 //!   POST /budget                     {requests}                         -> {budget_lease_id, requests, valid_seconds}

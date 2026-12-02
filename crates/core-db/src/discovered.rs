@@ -1,6 +1,7 @@
 //! C-118 (plan line 5.5; engine D-575 4.10.6): the option adjustments workers discovered, kept and served back in every
 //! claim, in the engine's contract: `{SYM: [{ex_date, kind: split|shift|root, n | strike_offset | root, first_seen,
-//! source: "provider split ratio"|"chain"}]}`. Core checks the form and keeps the earliest sighting; it judges nothing
+//! source: "provider split ratio"|"chain"}]}`; C-210 (E28b-1, engine D-790): a root with `shares` and `cash` where its
+//! quotes confirmed its terms. Core checks the form and keeps the earliest sighting; it judges nothing
 //! else (the engine's record is the measurement: the ratio from the provider's bar, the shift and root from the chain).
 use serde_json::{Map, Value, json};
 use tokio_postgres::GenericClient;
@@ -18,6 +19,8 @@ pub struct Discovery {
     pub n: Option<f64>,
     pub strike_offset: Option<f64>,
     pub root: Option<String>,
+    /// C-210: an adjusted root's deliverable (shares, cash per contract), where its quotes confirmed it.
+    pub terms: Option<(f64, f64)>,
     pub first_seen: String,
     pub source: String,
 }
@@ -59,14 +62,23 @@ pub fn parse(report: &Value, members: &[String]) -> Result<Vec<Discovery>, Strin
             if !ok {
                 return Err(format!("{asset} {ex_date}: kind {kind} states exactly its own figure (split: n; shift: strike_offset; root: root)"));
             }
-            out.push(Discovery { asset_key: asset.clone(), ex_date, kind, n, strike_offset, root, first_seen, source });
+            // C-210: a root's terms, both or neither: shares above 0, cash 0 or more
+            let terms = match (e.get("shares").filter(|v| !v.is_null()), e.get("cash").filter(|v| !v.is_null())) {
+                (None, None) => None,
+                (Some(n), Some(c)) if kind == "root" => match (n.as_f64().filter(|x| x.is_finite() && *x > 0.0), c.as_f64().filter(|x| x.is_finite() && *x >= 0.0)) {
+                    (Some(n), Some(c)) => Some((n, c)),
+                    _ => return Err(format!("{asset} {ex_date}: a root's shares are a number above 0 and its cash a number 0 or more")),
+                },
+                _ => return Err(format!("{asset} {ex_date}: only a root states terms, shares and cash both")),
+            };
+            out.push(Discovery { asset_key: asset.clone(), ex_date, kind, n, strike_offset, root, terms, first_seen, source });
         }
     }
     Ok(out)
 }
 
 /// Keeps `found` under `lease`: a new one is stored; one already kept with the same figure takes the earlier
-/// `first_seen`. C-123 (release audit 2026-11-30, core R6, core.agy 8.1): one already kept with another figure is left as
+/// `first_seen` (C-210: and a root's terms where it had none, stated terms being part of the figure). C-123 (release audit 2026-11-30, core R6, core.agy 8.1): one already kept with another figure is left as
 /// it was and the report is kept in `core.adjustment_conflict`, which the watch says (`conflicts_found`). Returns how
 /// many were new.
 pub async fn keep(c: &impl GenericClient, lease: i64, found: &[Discovery]) -> Result<u64, String> {
@@ -74,14 +86,17 @@ pub async fn keep(c: &impl GenericClient, lease: i64, found: &[Discovery]) -> Re
     for d in found {
         let row = c
             .query_opt(
-                "INSERT INTO core.adjustment_discovered (asset_key, ex_date, kind, n, strike_offset, root, first_seen, source, lease_id)
-                 VALUES ($1, $2::text::date, $3, $4, $5, $6, $7::text::date, $8, $9)
-                 ON CONFLICT (asset_key, ex_date, kind) DO UPDATE SET first_seen = LEAST(core.adjustment_discovered.first_seen, EXCLUDED.first_seen)
+                "INSERT INTO core.adjustment_discovered (asset_key, ex_date, kind, n, strike_offset, root, first_seen, source, lease_id, shares, cash)
+                 VALUES ($1, $2::text::date, $3, $4, $5, $6, $7::text::date, $8, $9, $10, $11)
+                 ON CONFLICT (asset_key, ex_date, kind) DO UPDATE SET first_seen = LEAST(core.adjustment_discovered.first_seen, EXCLUDED.first_seen),
+                   shares = COALESCE(core.adjustment_discovered.shares, EXCLUDED.shares), cash = COALESCE(core.adjustment_discovered.cash, EXCLUDED.cash)
                  WHERE core.adjustment_discovered.n IS NOT DISTINCT FROM EXCLUDED.n
                    AND core.adjustment_discovered.strike_offset IS NOT DISTINCT FROM EXCLUDED.strike_offset
                    AND core.adjustment_discovered.root IS NOT DISTINCT FROM EXCLUDED.root
+                   AND (core.adjustment_discovered.shares IS NULL OR EXCLUDED.shares IS NULL
+                        OR (core.adjustment_discovered.shares = EXCLUDED.shares AND core.adjustment_discovered.cash = EXCLUDED.cash))
                  RETURNING xmax = 0",
-                &[&d.asset_key, &d.ex_date, &d.kind, &d.n, &d.strike_offset, &d.root, &d.first_seen, &d.source, &lease],
+                &[&d.asset_key, &d.ex_date, &d.kind, &d.n, &d.strike_offset, &d.root, &d.first_seen, &d.source, &lease, &d.terms.map(|t| t.0), &d.terms.map(|t| t.1)],
             )
             .await
             .map_err(db)?;
@@ -90,9 +105,9 @@ pub async fn keep(c: &impl GenericClient, lease: i64, found: &[Discovery]) -> Re
             Some(_) => {}
             None => {
                 c.execute(
-                    "INSERT INTO core.adjustment_conflict (asset_key, ex_date, kind, n, strike_offset, root, first_seen, source, lease_id)
-                     VALUES ($1, $2::text::date, $3, $4, $5, $6, $7::text::date, $8, $9)",
-                    &[&d.asset_key, &d.ex_date, &d.kind, &d.n, &d.strike_offset, &d.root, &d.first_seen, &d.source, &lease],
+                    "INSERT INTO core.adjustment_conflict (asset_key, ex_date, kind, n, strike_offset, root, first_seen, source, lease_id, shares, cash)
+                     VALUES ($1, $2::text::date, $3, $4, $5, $6, $7::text::date, $8, $9, $10, $11)",
+                    &[&d.asset_key, &d.ex_date, &d.kind, &d.n, &d.strike_offset, &d.root, &d.first_seen, &d.source, &lease, &d.terms.map(|t| t.0), &d.terms.map(|t| t.1)],
                 )
                 .await
                 .map_err(db)?;
@@ -103,11 +118,14 @@ pub async fn keep(c: &impl GenericClient, lease: i64, found: &[Discovery]) -> Re
 }
 
 /// The figure of a discovery as a line says it.
-fn figure(n: Option<f64>, strike_offset: Option<f64>, root: Option<String>) -> String {
+fn figure(n: Option<f64>, strike_offset: Option<f64>, root: Option<String>, shares: Option<f64>, cash: Option<f64>) -> String {
     match (n, strike_offset, root) {
         (Some(n), _, _) => format!("n {n}"),
         (_, Some(o), _) => format!("strike offset {o}"),
-        (_, _, Some(r)) => format!("root {r}"),
+        (_, _, Some(r)) => match (shares, cash) {
+            (Some(s), Some(c)) => format!("root {r} ({s} shares + {c} cash)"),
+            _ => format!("root {r}"),
+        },
         _ => "no figure".to_owned(),
     }
 }
@@ -117,7 +135,7 @@ pub async fn conflicts_found(c: &impl GenericClient, profile: &str) -> Result<Ve
     let rows = c
         .query(
             "SELECT d.asset_key, d.ex_date::text, d.kind, d.n, d.strike_offset, d.root, d.first_seen::text, d.lease_id,
-                    x.n, x.strike_offset, x.root, x.first_seen::text, x.lease_id
+                    x.n, x.strike_offset, x.root, x.first_seen::text, x.lease_id, d.shares, d.cash, x.shares, x.cash
              FROM core.adjustment_conflict x JOIN core.adjustment_discovered d USING (asset_key, ex_date, kind)
              JOIN core.member m ON m.asset_key = d.asset_key AND m.profile_id = $1
              ORDER BY 1, 2, 3, x.reported_at",
@@ -129,7 +147,7 @@ pub async fn conflicts_found(c: &impl GenericClient, profile: &str) -> Result<Ve
     for r in &rows {
         let (asset, ex, kind): (String, String, String) = (r.get(0), r.get(1), r.get(2));
         let key = format!("{asset} {ex} {kind}");
-        let other = format!("{} (first seen {}, lease {})", figure(r.get(8), r.get(9), r.get(10)), r.get::<_, String>(11), r.get::<_, i64>(12));
+        let other = format!("{} (first seen {}, lease {})", figure(r.get(8), r.get(9), r.get(10), r.get(15), r.get(16)), r.get::<_, String>(11), r.get::<_, i64>(12));
         if let Some(f) = found.iter_mut().find(|f| f.key == key) {
             f.summary.push_str(&format!("; and {other}"));
             continue;
@@ -139,7 +157,7 @@ pub async fn conflicts_found(c: &impl GenericClient, profile: &str) -> Result<Ve
             key,
             summary: format!(
                 "Option adjustment of {asset} on {ex} ({kind}) reported two ways: kept {} (first seen {}, lease {}); also reported {other}",
-                figure(r.get(3), r.get(4), r.get(5)),
+                figure(r.get(3), r.get(4), r.get(5), r.get(13), r.get(14)),
                 r.get::<_, String>(6),
                 r.get::<_, i64>(7)
             ),
@@ -154,7 +172,7 @@ pub async fn conflicts_found(c: &impl GenericClient, profile: &str) -> Result<Ve
 pub async fn for_profile(c: &impl GenericClient, profile: &str) -> Result<Value, String> {
     let rows = c
         .query(
-            "SELECT d.asset_key, d.ex_date::text, d.kind, d.n, d.strike_offset, d.root, d.first_seen::text, d.source
+            "SELECT d.asset_key, d.ex_date::text, d.kind, d.n, d.strike_offset, d.root, d.first_seen::text, d.source, d.shares, d.cash
              FROM core.adjustment_discovered d JOIN core.member m ON m.asset_key = d.asset_key AND m.profile_id = $1
              ORDER BY m.ordinal, d.ex_date, d.kind",
             &[&profile],
@@ -172,6 +190,10 @@ pub async fn for_profile(c: &impl GenericClient, profile: &str) -> Result<Value,
         }
         if let Some(root) = r.get::<_, Option<String>>(5) {
             e["root"] = json!(root);
+        }
+        if let (Some(shares), Some(cash)) = (r.get::<_, Option<f64>>(8), r.get::<_, Option<f64>>(9)) {
+            e["shares"] = json!(shares);
+            e["cash"] = json!(cash);
         }
         out.entry(r.get::<_, String>(0)).or_insert_with(|| json!([])).as_array_mut().expect("a list").push(e);
     }
