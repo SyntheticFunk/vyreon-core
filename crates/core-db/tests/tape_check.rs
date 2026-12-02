@@ -57,7 +57,7 @@ async fn an_old_readers_fail_is_superseded_by_a_fixed_readers_pass_on_the_same_b
     build::admit(&client, &b, &json!({"checklist": "tape reader order test"})).await.unwrap();
     reader_builds(&mut client).await;
     let settings = Settings { profile: P.into(), deadlines_from: None, volume_bytes: None, deadline_hour: watch::DEADLINE_HOUR, daily: None, archive: None, refcheck_from: None, backup_days: None, spend: None, recompute: None, refcheck_rerun_hours: None, phase: None };
-    assert!(tape::put(&client, "AAPL", S, V, &Cache::Body(TAPE_AAPL_2025_12_01.to_vec())).await.unwrap());
+    assert!(tape::put(&client, "AAPL", S, V, &Cache::Body(TAPE_AAPL_2025_12_01.to_vec()), None).await.unwrap());
     // the frozen cache is the one the checks judged
     let whole = sha256_hex(TAPE_AAPL_2025_12_01);
     assert_eq!(test_support::tape_check(TAPE_CHECK_AAPL_FAIL)["recomputed_sha256"], json!(whole));

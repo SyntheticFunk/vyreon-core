@@ -402,7 +402,7 @@ async fn a_verify_job_checks_the_stored_caches_over_http_and_stores_none() {
     const S: &str = "2025-12-01";
     let v = test_support::TAPE_METHOD_2025_12_01;
     let cache = test_support::TAPE_AAPL_2025_12_01;
-    assert!(core_db::tape::put(&admin, "AAPL", S, v, &core_db::tape::Cache::Body(cache.to_vec())).await.unwrap());
+    assert!(core_db::tape::put(&admin, "AAPL", S, v, &core_db::tape::Cache::Body(cache.to_vec()), None).await.unwrap());
     work::schedule(&mut admin, Kind::Tape, PROFILE, &s.base_build, "2025-12-11", "2025-12-11", 1).await.unwrap();
     let verify = work::schedule_verify(&mut admin, PROFILE, &s.base_build, &[S]).await.unwrap();
 
@@ -463,7 +463,7 @@ async fn a_day_worker_is_served_the_latest_readers_verdict() {
             .await
             .unwrap();
     }
-    assert!(core_db::tape::put(&admin, "AAPL", S, v, &core_db::tape::Cache::Body(test_support::TAPE_AAPL_2025_12_01.to_vec())).await.unwrap());
+    assert!(core_db::tape::put(&admin, "AAPL", S, v, &core_db::tape::Cache::Body(test_support::TAPE_AAPL_2025_12_01.to_vec()), None).await.unwrap());
     work::schedule(&mut admin, Kind::Tape, PROFILE, &s.base_build, "2025-12-11", "2025-12-11", 1).await.unwrap();
     let caches = format!("{}/worker/v1/tape-caches/{S}", s.url);
     // a sample's check of AAPL by the reader of `real`, under its own verify job, then cancelled

@@ -321,6 +321,10 @@ fixture tape-cache-AAPL-2025-12-10.tar.gz
   origin added to git in 99a3366 2026-11-10 tests: shared harness and frozen data move to a test-support crate
   745ce9cdbec4fc3e9b584500565cb71f2cbcc42825b81a98bfe65a0d94762127 21367 tape-cache-AAPL-2025-12-10.tar.gz
 
+fixture tape-cache-TIP-2026-11-30.tar.gz
+  origin production read-only 2026-12-01: core.tape_cache TIP 2026-11-30 (VYREON-REPLAY-CONSOLIDATED@16, stored 2026-12-01 13:25:50 UTC by tape job 30152, build 7587ce8d; no trades-API record); the same bytes as the engine's trades-api-TIP-2026-11-30 fixture
+  5102590e3e7b8dfdab70a8972218693a0c7362aa168891387ab9377e514ae0d8 19971 tape-cache-TIP-2026-11-30.tar.gz
+
 fixture tape-check-AAPL-2025-12-01-fail.json
   origin added to git in 1212654 2026-11-20 core tests: real tape check and verdict documents (D-102)
   cdbfefd2613950beecedd43c761e362ee25c33c99f6447365d6baa94ca52d9d7 3177 tape-check-AAPL-2025-12-01-fail.json
