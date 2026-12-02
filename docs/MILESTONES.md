@@ -50,7 +50,7 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
   statistic publishes from its arithmetic minimum with its count, and "below 75% complete" is a label on it. **Day hold
   (10%):** retired on the release line (D-577, 4.0.1): the day publishes with its missing and fault shares recorded.
 
-**FIX PASS IN FLIGHT (2026-12-01, started about 18:05 MT).** Wave 1: S5 (core) and S6 (both repos) MERGED 2026-12-01 (core main 84 tests pass; engine eng-rel4 = s6 19654ed1); S1 (engine options/M0) MERGED into eng-rel4 6e38950c 2026-12-01; wave 2 started: S3 (engine history/derived, `s3`) and S5b (core X3, X4, X11, `s5b-core`) running, S2 and S4 after S1; each an agent working from `~/claude-artifacts/checks/stream-brief.md`
+**FIX PASS IN FLIGHT (2026-12-01, started about 18:05 MT).** Wave 1: S5 (core) and S6 (both repos) MERGED 2026-12-01 (core main 84 tests pass; engine eng-rel4 = s6 19654ed1); S1 (engine options/M0) MERGED into eng-rel4 6e38950c 2026-12-01; wave 2: S5b MERGED; S3 (engine history/derived, `s3`), S2 (engine tape/intraday, `s2`) and S6b (option-bulk caching X15/X16, E24, E28b, X22, X23; `s6b`, `s6b-core`) running; S4 after S3; each an agent working from `~/claude-artifacts/checks/stream-brief.md`
 and reporting in `~/claude-artifacts/checks/stream-<stream>.md`. Integration branches: engine `eng-rel4` (from eng-rel3
 1ec95a6e), core `main`; the coordinator reviews and merges each stream and ticks the Fix list. Then wave 2 (S2, S3, S4),
 then S7, S8, S9. Nothing is deployed or released until the one release before the checkstop.
