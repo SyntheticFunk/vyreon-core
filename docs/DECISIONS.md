@@ -4963,3 +4963,100 @@ migration 0085):
   kept and the post is sent again, as before; the service log says so. 429 waits as Discord says, as before.
 - A set-aside post is no longer listed as unsent (`unsent_on`).
 No test: no real refusal has occurred; the path is stated untested until one does.
+
+## C-126 — First dates by role and by the option trade counts; the engine's private roles and internal sensors held by core (fix list C1, B6; census 6.0 (b), (c), (d))
+**State: BUILT (s5-core 38486a7, tests 70e93a4), NOT VERIFIED ON A REAL DAY's count (the tests read real bodies and real
+frozen counts; the first count under it is the canary's).**
+- `core.source_coverage` gains `option_intervals` 2022-12-08 and `option_interval_trade_counts` 2024-11-26, under the
+  engine's own names and dates (`vyreon-cli/src/universe.rs:150-163`, D-236, D-237; the claim's `sources` carries them,
+  the dates the worker compiles). INT-ACT-TV15 (count distributions only) is BEFORE DATA BEGINS whole before the counts
+  (`coverage::COUNT_SENSORS`); SAI-ACT01's 13 and SAI-ACT01-INTRADAY's 16 count roles before 2024-11-26, and their
+  five-session changes before the counts' fifth session (2024-12-04, Table B's "both count endpoints"), are stated at a
+  new grain `before` (`coverage::ROLE_STARTS`, `census::stated`, `core.source_start`, migration 0086). Read on the store:
+  those roles MISSING_REQUIRED_INPUT on 61 of 64 assets on 2024-09-25, supported from 2024-11-27, the changes through
+  2024-12-03. Before: 125 of 188 SAI-ACT01 readings of the frozen witness ABSENT.
+- The engine's `private_roles` (VS-P01's two histories, VS-V03-CURRENT's four plots) and any role in a provider-IV unit
+  are stated at the grain `private` whatever their body's visibility (`vyreon-coordinates/src/lib.rs:66-79`); no
+  withheld one is in the store: untested until a real day states one. SAI-G01 and VS-Q05 are `Reader::Internal` (no role
+  reaches readers) and join `PRIVATE_SENSORS`: SAI-G01's unlisted grid cells (B6) leave the count with it.
+- B6's other cases need no table: M0-IV-CHANGE's NO_PRIOR_HISTORY and EXPIRED_BEFORE_T live in its product stream only
+  (the stored H4-M0-MEASUREMENT@1 body holds counts, no per-axis state: `h3-asset/src/h4_m0_product.rs:216-293`; no M0
+  tally row in the store), and M0-FIELD-ANALYTICS's other-branch members, FIELD-OPTBR01's per-branch states and
+  EXPECTED-MOVE/EVENT-WINDOW's `nearest_strike_distance` are OBSERVATIONs, which state nothing (C-104; none in the
+  tally). The filer regime is C-129.
+
+## C-127 — "Withheld without a ground": the census's column for the rules the fix list removes (fix list N1; owner, 2026-12-01)
+**State: BUILT (38486a7, test 70e93a4 on the first build's real 2025-09-23 and 2024-07-17).** A piece whose reason only an
+open [guard] line states is its own class, in the count and in its own column (`withheld_without_a_ground`, the scorecard's
+and the canary's day lines), never ABSENT: MULTI_TAPE (E13), OFFICIAL_BAR_UNAVAILABLE on the three replay owners (E1),
+DEGENERATE_INPUT on PCR-UPATH-I01 and DLM-VWAP (E17), CORPORATE_ACTION_EX_DATE on DLM-OI-CHANGE (E30)
+(`coverage::UNGROUNDED_WITHHOLDINGS`). On the witness: ETHA's two-tape day on four owners, INDA's degenerate bin on two.
+Not keyable (their reason is shared with grounded paths): E14, E24 (a substitution, nothing withheld), E35, E38, E39,
+E42, E43. The column reaches zero when S1-S4's guards land; a row goes with its line.
+
+## C-128 — Table B's lookbacks: NO_PRIOR_HISTORY inside a declared window of the series' start is BEFORE DATA BEGINS (fix list C1)
+**State: BUILT (38486a7, test 70e93a4 on ETHA's first bar 2024-07-23, IBIT 2024-11-27, AVGO 2024-07-15).** Each owner that
+states NO_PRIOR_HISTORY while its window reaches before the series' start, with the start and its largest window, read in
+the engine (eng-rel4 1ec95a6e; `coverage::LOOKBACKS`): from the first bar VS-P01 6, PATH-L01 11, PATH-L02 10,
+PATH-L03-L07 31, VS-P03 42, VS-P07 63, SAI-PD01 22; from the option history VS-L01, VS-O02, VS-O04 10, VS-OIJ01 5; from the
+tape history INT-TEMP-EVC01 1. After the window it stays ABSENT: the reference roles state it whenever no member is eligible,
+an adjustment day included (AVGO's split; XLB..XLY 2025-12-05). Not dated: the FIELD owners (their panel is a calendar
+axis, so the observed NO_PRIOR_HISTORY from 2024-07-10 has no established start; reported to the coordinator) and
+CDD-FND01 (fiscal periods).
+
+## C-129 — The other filing regime's release anchor is NOT APPLICABLE by the dated regime; the fifteen domestic filers dated (fix list B6; 6.0 (d), (f))
+**State: BUILT (38486a7, test 70e93a4 on AAPL's and BABA's real CDD-EVENTS01 of 2024-07-09, build 33eb278a).** CDD-EVENTS01's
+8-K anchor of a 20-F filer and 6-K anchor of a 10-K filer (NOT_APPLICABLE from the day's filings, engine D-573) are
+counted at grains `regime_8k`, `regime_6k` and classed by `FILING_REGIMES`: NOT APPLICABLE when the object's dated regime is
+that form, ABSENT otherwise. Before, both counted CONDITIONAL with the event anchors. `FILING_REGIMES` gains the fifteen
+domestic filers' 10-K from 2024-07-09, each from its latest 10-K before then on Intrinio's filings list (read 2026-12-01).
+
+## C-130 — A foreign private issuer's insider filings apply from 2026-03-18 (fix list B7, plan line 4.6.7)
+**State: BUILT (38486a7, test 70e93a4 on BABA's real 2024-07-09 body).** Read: the SEC's fact sheet of Release 34-104903
+(final amendments, 91 FR 10333, 2026-03-03): the Holding Foreign Insiders Accountable Act (enacted 2025-12-18) amended
+Section 16(a); Rule 3a12-3(b) now exempts FPI securities from Sections 16(b) and 16(c) only; "Section 16(a) filing
+requirements will apply to directors and officers of FPIs beginning on March 18"; "The final amendments will be effective
+on March 18, 2026"; ten-percent holders of FPIs stay outside (Rule 16a-2). The SEC's exemptive order of 2026-03-05 (Release
+34-104931) relieves only qualifying jurisdictions (Canada, Chile, the EEA, Korea, Switzerland, the UK: law-firm summaries;
+the order's PDF did not extract beyond its Chilean item, so this list is HYPOTHESIS until read), which BABA (Cayman) and
+TSM (Taiwan) are not. So CDD-EVENTS01's `insider_filing.*` of a 20-F filer is NOT APPLICABLE before 2026-03-18 (grain
+`insider`) and counted from it; a domestic filer's as before. Before: ABSENT.
+
+## C-131 — The reference check's two switches change together, by a script (fix list C11; C-119, C-122)
+**State: BUILT (e588616), dry run on the live cluster 2026-12-01 (`checks/s5/c11-refcheck-mode-build-dry-run-2026-12-01.txt`:
+only the two day-block ScaledJobs' VYREON_REFCHECK and core's VYREON_CORE_REFCHECK_RERUN_HOURS change); NOT APPLIED (before
+section 8).** `deploy/k8s/ops/refcheck-mode.sh build|canary [--dry-run] [--stride N]`: `build` sets the in-block check off
+in 50-keda.yaml and the re-runs to 1 hour in 20-core.yaml, applies both in one rollout (50-keda with the live worker image
+and build, 20-core through apply-core.sh), sets the plan `sample` and the stride (50), and reads plan, stride and the live
+switches back; `canary` the converse. The manifests say they are set only by it. release.sh's call of it is S6's.
+
+## C-132 — Each published day names the adjustments it was computed with (fix list C8b)
+**State: BUILT (4af4b54, test 2b7df3a), NOT VERIFIED ON A REAL DAY.** The claim's served adjustments (the OCC ledger's entries
+of its members and the discovered ones, as sent) are digested (SHA-256 of their JSON) into `core.lease.adjustments_sha256`
+(migration 0086); `GET /v1/sessions/{date}` gives each revision published under a lease its `adjustments_sha256`.
+
+## C-133 — The claim states the job's attempts (fix list C10)
+**State: BUILT (4af4b54, test 2b7df3a), NOT VERIFIED ON A REAL DAY.** `max_attempts` is sent with every claim; the engine took 3
+when it was absent (`vyreon-cli/src/core_client.rs:133-141`), so a REFCHECK re-run (2 attempts) never knew its last.
+
+## C-134 — Two dead or stale pieces (fix list C2a, C7)
+**State: BUILT (13d80b8, 4af4b54).** The non-finite reader-scalar check is deleted: scalars.json is read with serde_json,
+which reads no NaN or infinity. The queue's comments say what C-094 and C-101 made true: nothing pauses it by itself.
+
+## C-135 — A background task that ends is alerted and core restarts (fix list C3b)
+**State: BUILT (2237c62), untested until a real task ends.** `serve` keeps each task's handle (the lease sweeper, the watch,
+both senders, the progress report, the backups' check, the spend watch, the workers' stops); the first to end (a panic or a
+return) queues an alert ("Core stopped: the watch panicked; Kubernetes starts core again with every task.", the outbox: the
+next core's sender posts it) and core exits, so Kubernetes starts it with every task. Before, the handles were dropped.
+
+## C-136 — Throughput measured (fix list C14; owner call 9)
+**State: recorded (read-only on the cluster, 2026-12-01).** Nightly day blocks (priority 1): 2026-11-23 7.7 h cancelled then
+6.8 h (ended 20:53 MT, past the 20:00 deadline), 11-24 10.1 h (ended 16:58; download 5.3 h), 11-25 9.4 h over two attempts
+(ended 19:05), 11-27 5.5 h (download 1.6 h, compute 1.9 h, container peak 12.0 GiB, largest child 7.8 GiB); 11-30's first
+attempt cancelled after 6.3 h. A nightly day's requests: ~17,400-18,300 captures, ~2,740 company, ~290 API, 256 carry.
+Requests used per minute, all workers, 2026-11-24..12-01: p50 699, p90 1,625, max 1,900 (the cap); per worker-minute p50
+200, p90 770, max 1,530. Provider 429s (P-30): 644 on 11-27, 473 on 11-28, 21 on 12-01; in the refused minutes core's
+recorded use was median 734, max 1,450 a minute (below the published 2,000). Tape leases: 100-120 an hour while the tape
+pool ran (11-25 16-20 MT), then ~30 an hour (the caps' scale-down). Ordered passes: 68 since 11-20, each under 2 minutes.
+Not measured here: a day's disk (~13 GB; the report carries no disk figure). Of these only the nightly's end risks its
+deadline (twice within an hour or past it); reported to the coordinator as a fix line, not fixed here (not a core change).
