@@ -942,6 +942,12 @@ crate's own exact-zero test, not the domain policy's resolution-aware zero.
 - **Retired here:** the 2% day-volume check (SOURCE_VOLUME_RECONCILIATION_FAILED, OFFICIAL_VOLUME_UNAVAILABLE as a volume withholding; D-569); the full-session requirement for the five summaries (D-574 4.2.5); the skipped-message and dropout gates (D-574 4.2.4).
 - **Remaining withholdings without a ground:** MULTI_TAPE (as UPATH). A 30-minute cell with one half absent is withheld rather than published as a LOWER_BOUND as the session total is (`uact_result.rs:336-342`): absent by D-574's bin rule, but inconsistent with 4.2.5's treatment of totals (for review).
 - **State:** BUILT on eng-int2, NOT VERIFIED ON A REAL DAY; changed by D-569 (@9), D-570 (observations, no label), D-574 (@10).
+- **Trades API on live sessions (engine D-682, @11, read rule `VYREON-REPLAY-READ@14`; fix list B2):** on a session within the
+  trades API's 7-day window the capture records the API's per-bin volume and trade count (`trades-api.json`,
+  `H3-TRADES-API-BINS@1`); each present bin's volume and trade count are then the API's, and four OBSERVATION arrays record
+  the tape's own and the differences (`trades_api.tape_volume.source15`, `trades_api.tape_trade_count.source15`,
+  `trades_api.volume_minus_tape.source15`, `trades_api.trade_count_minus_tape.source15`); with no record they state
+  TRADES_API_NOT_CAPTURED (absent). Nothing is withheld for the reconciliation. BUILT on `s6`, NOT VERIFIED ON A REAL DAY.
 - **Disagreements:** old map 2.7 item 4 (`docs/SENSORS.md:510-520`) says @8, ten summaries "need every bin of the session supported", and SOURCE_VOLUME_RECONCILIATION_FAILED [RULE 2%]: code @10, 24 roles, summaries on bins present (`uact.rs:57-99`). Old map section 5 rows 1, 4, 5, 7: retired. The kernel's doc line "A gap withholds only that family's complete session summary" (`uact.rs:128`) is stale against its own code.
 
 ### PCR-UQTR-I01: Returned interval-close quote widths
