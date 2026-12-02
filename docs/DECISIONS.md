@@ -5200,3 +5200,55 @@ nothing until the next build). **What changes:** no published value; one problem
 (`crates/core-db/tests/scorecard.rs:76,90,97`: the SHA-256 of S5's frozen projections, C-127/C-128), none on the allowlist
 (AGENTS.md: no digest tests except determinism checks that need them). The projections are git-tracked files of core's own
 counts; git holds their identity. The asserts are deleted; the check passes on s5b-core.
+
+## C-160 — A run's provider captures are kept between runs; a run fetches only the sessions core lacks (fix list X15; engine D-690)
+**State: BUILT (s6b-core, migration 0092; test `archive_api.rs::a_run_keeps_what_it_captured_and_the_next_reads_it_back_through_urls_core_signs`);
+verified on a real nightly-shaped run (below).** Every nightly and every day block downloaded the bulk option-EOD file and
+the closing options snapshot of each of its window's 224 sessions from an empty disk (C-151: the options step 31-86 min,
+~29 GB of option-EOD files a night, the snapshots ~11 GB and 35-54 min more, mostly the files of the night before), the
+repeated downloads Intrinio asked us to stop (their email of 2026-12-01). Decided by the coordinator (fix list X15) as an
+amendment of C-004/C-043 (bulk raw inputs stayed with the provider): what a run captured of the provider for its window is
+kept in the private bucket under one deletable prefix, `provider/intrinio/` (provider data: never in git; a provider switch
+deletes the prefix), and a later run restores it and asks the provider only for what core lacks.
+- **What:** per (kind, session, asset, root, method) one object, the engine's packing (a gzip tar, entries in byte order,
+  mode 0644, mtime 0): `option-eod`, a chain's acquisition context and its published capture pages, as the run that
+  captured them from the provider left them (bulk file or API); `close-quotes`, the chain's closing-quote file. `method`
+  is the engine's (the context's binding, with the bulk pages' rendering; the quote file's schema): a run restores only
+  the methods it reads. Key `provider/intrinio/<kind>/<session>/<asset>/<sha256>.tar.gz`, content-addressed.
+- **Store of record:** `core.provider_capture` (0092), one row per object with its SHA-256, MD5, size, the place its URL
+  was signed for, its state and the job, build and worker that offered it. The upload is C-052's: core signs a PUT for the
+  object's length, Content-MD5 and SHA-256 (600 s) and marks it KEPT only when its HEAD reads back those (`archive::verify`).
+  The first version KEPT for (kind, session, asset, root, method) is the one served: another is answered `kept` with the
+  first's SHA-256 (nothing sent), and one read back after another was kept is FAILED ("another version was kept first").
+  Core deletes nothing.
+- **Who:** a live lease of a run that fills inputs (DAY_BLOCK, REFCHECK, REPUBLISH), for an asset of its profile and any
+  session of the calendar (a window reaches 223 sessions before its day), before the day publishes: a run's captures go as
+  they are made, so a retried attempt downloads nothing again.
+- **Reading back:** `GET /worker/v1/provider-captures?kind&first&last` lists the KEPT objects of those sessions (at most 400)
+  for the lease's members, kept where core signs now, each with a GET URL signed for 1800 s (`Spaces::presign_get`); the
+  worker checks each object's size and SHA-256. URLs are credentials: never stored or logged.
+- **Routes:** `POST /worker/v1/provider-captures {kind, session, asset, root, method, bytes, sha256, md5}` → `{state: off |
+  kept (id, sha256) | upload (id, key, url, headers, expires_seconds)}`; `POST /worker/v1/provider-captures/{id}/done
+  {failed}` → `{id, kept, why}`. Off (no bucket settings): answered `off`, the worker fetches as before.
+- **Size:** measured on 2026-11-30 (droplet's retained captures): the 64 chains' pages ~122 MB a session raw, ~14 MB packed;
+  the quote files ~18 MB raw, ~5 MB packed. A window (224 sessions) ~4.3 GB in the bucket, read by each run that starts
+  empty instead of ~40 GB from the provider; the whole phase-1 range (2022-05-27 on, ~1,140 sessions) ~22 GB.
+- **Ordinary day:** no published value changes (a restored chain is admitted exactly as an empty-disk run admits the same
+  provider bytes). A nightly asks the provider for T's option-EOD file and T's snapshot only.
+- **Verified (2026-12-02, engine D-690):** a scratch core on this migration, the real bucket, TIP's window 2026-01-09..11-30:
+  tonight's run on an empty home restored 223 chains and 150 quote files and downloaded one option-EOD file (2026-11-30's)
+  and one snapshot, each granted by core (C-161, `core.replay_grant` 1 and 2); 225 chains and 151 quote files KEPT
+  (5.0 MB and 0.9 MB). The scratch objects stay in the bucket under `provider/intrinio/` (real provider data of TIP).
+
+## C-161 — The replay-file budget grants every bulk file a worker opens (fix list X16; engine D-691)
+**State: BUILT (engine D-691; core: the daily line's words), not verified on a real day (the second canary's day shows its
+option-EOD and snapshot grants in `core.replay_grant`).** C-140 granted replay files only. The same grant (`POST
+/worker/v1/budget/replay {object}`, one per file, against the trailing hour, the nightly first) now covers each bulk
+option-EOD day file (`object` its file name, `options_prices_eod_<date>.zip`) and each file of a closing options snapshot
+(`options snapshot <date> part <n>`): a relisting after an expired link is the same download and asks nothing; a retried
+fetch is a new download and asks again. Core needs no other change (the object is the worker's text); the progress
+channel's line reads "Bulk files downloaded <day> (replay, option EOD and snapshot): N files (k for the daily
+session) ...". **Consequence (stated, the setting is the owner's):** at C-140's 12 files a trailing hour a run that
+starts without kept captures (C-160) asks 224 option-EOD files and up to 224 snapshot files for its window (37 hours at
+12/h); a nightly with the window kept asks 2 (T's) beside its 3 tapes. `VYREON_CORE_REPLAY_FILES_PER_HOUR` sets it until
+Intrinio's answer.
