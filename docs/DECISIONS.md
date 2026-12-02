@@ -5337,3 +5337,18 @@ cadence, so #43 stays the owner's. #48 (D-390), #52 (D-412), #55 (D-404) and #68
 **Unsure, settled:** #6 and #35 by the owner (8d0b685); #36, #42, #56 above; #58 by the owner; #23's legal part (whether price
 and refund terms must be shown before a subscription: ROSCA, 15 U.S.C. §8403, or Alberta law; from memory) is not settled
 by any rule here: a question for the owner (a lawyer's check before the explainer takes payment).
+
+## C-182 — The droplet's continuity capture of 2026-11-30's daily bars: the disk event's reserve, not a capture fault (fix list X7; stream S8; 2026-12-02)
+*State: CAUSE PROVEN (read-only on the droplet); nothing to build in code. Verified when the droplet's next capture run (12:00 UTC,
+2026-12-02, disk at 64%) re-captures 2026-11-30's daily bars; not seen yet when this was written (09:50 UTC).*
+The droplet's `vyreon-capture` run of 2026-12-01 12:00 UTC captured 2026-11-30's daily bars for all 64 (each batch exit 0, e.g.
+SPY's `h5-acq/SPY/daily/2026-11-30`, two pages, `terminal_complete`); the planner then schedules each date's daily re-capture
+(`vyreon-inputs` "daily re-capture"), so "still missing" lists them until the re-capture lands. The re-captures of the
+2026-12-02 02:00 UTC run (attempts r1-r3, all 64) failed `daily transport:Capacity`. In the droplet's engine (3dcb790a)
+`Capacity` on a first page of 782 bytes can only be `transport.rs` `disk_admit`, which refuses a write unless the volume keeps
+max(5 GiB, a fifth of its capacity) free (about 62 GB of the 309 GB root disk). The disk was full: `journalctl` shows
+rsyslogd's "No space left on device" at 2026-12-02 01:12:39 UTC (the fix-pass streams' builds on the shared droplet, the
+event the stream brief names). The logs of 2026-11-30 and 2026-12-01 hold no `Capacity`. So the failures are that event's,
+not a provider or capture fault (the line's "not caused by the disk event" does not hold). Now 113 GB free. Two consequences,
+proposed as lines: builds on the shared droplet keep its root disk under 80% (the capture's own reserve), and the droplet's
+health check alerts on a capture `Capacity` failure or a root disk above 80% (an observability gap: only the coordinator saw it).
