@@ -5289,3 +5289,51 @@ record for them (HYPOTHESIS: read from `resolve_listing`, not tested on those se
 Nasdaq match from memory (not re-read). No BZX `9` reached the caches before September 2025 and no Arca `9` before 2023-09:
 a transfer then would show only as one market's `9` stopping and another's opening auctions starting, and no Arca member's
 `9` stopped.
+
+## C-181 — The rulings census applied: the engineering rulings recorded, the standards checked, the unsure settled (fix list W3; `~/claude-artifacts/rulings-census-2026-11-26.md`; stream S8; 2026-12-02)
+*State: RECORDED. The intent items are in PRODUCT_INTENT (both copies, engine `s8`); the change-control items are engine D-740;
+the MILESTONES section "Standing owner rulings" is cut to the KEEP rows and pointers by the coordinator (it is his file).*
+The census split the 71 standing rulings of core MILESTONES (2026-11-26). The owner's five decisions were applied then
+(8d0b685: #35, #6 "without asking", #41, #40 retired; #43 one audit per release; #58 recompute only where values change).
+**Already recorded elsewhere (the MILESTONES copy goes):** #3 C-078, #10 C-060, #45 and #46 D-396/D-397, #47 D-397, #50 D-305,
+#51 D-105, #59 C-054/C-058/C-059 (then C-119), #60 C-052, #69 C-073, #61 C-043. **Recorded here (each the owner's, dated in
+MILESTONES; state as given):**
+1. #16 (2026-11-16) No per-rule counters: the census reads outputs (the tallies), not rule-by-rule tracking. Built (the census).
+2. #18 (2026-11-21) Reporter is a job core runs on its node, started when the week is published and checked, reading core's
+   API inside the cluster. Decided, not built (Reporter is phase 2).
+3. #19 (2026-11-17/21) Core pushes pages to the web and the paid issue to beehiiv; the web only receives and serves, holds no
+   credential into core and never calls in ("the public web is the attack surface"). Reason: least privilege (Saltzer and
+   Schroeder, "The Protection of Information in Computer Systems", design principle (f), read 2026-12-02 on the authors' MIT
+   copy; the journal, Proc. IEEE 63(9), 1975, from memory). Decided, not built.
+4. #21 (2026-11-21) End state, amending C-002: two permanent machines, core (always-on node: database, core service,
+   scheduling, archive, Reporter) and web (serves what core pushes); workers on demand; the `vyreon-engine` droplet retires once
+   daily runs are live on the cluster, its perishable captures archived through core and its database carried in. Decided.
+5. #25 A publish-time number check in Reporter (every number in an issue equals the served value it cites): Reporter's
+   control implementing priority 1 for the issue. Decided, not built (Reporter).
+6. #30 CI as the home for agentic loops once there is revenue (agent loops cost API billing). Decided, deferred by its own
+   condition.
+7. #36 Optimization passes repeat while the measured gain pays for the effort ("reality judges"). Settled (was UNSURE on
+   timing): a speed-only change moves no value but is code, so during production it ships only as an operations fix through
+   the canary gate (AGENTS "Running the build"); otherwise it waits for the next fix pass.
+8. #42 "At most three agents at once on the laptop" was a working practice (ms1121 L222), not the owner's number: its basis
+   is the laptop's memory (11 GB shared with the owner's sessions; parallel work sized by resident memory, about 5-6 GB in all,
+   after the B0 OOM of 2026-10-24). Settled: a memory budget, not an agent count.
+9. #44 A finding claiming a wrong number gets its occurrence count in the published database before it can justify a
+   hand-over: now in `tools/audit/README.md` step 2 (this commit); the README's 2026-11-15 cut line marked superseded.
+10. #56 EVC01's "20-sample minimum" (MIN_PRIORS 20) is retired by D-572 (q90 from one prior, its count beside it); 189 of 252
+   is only BELOW_75_COMPLETE's boundary. Settled (was UNSURE).
+11. #57 "The 80% coverage target is a goal, not a rule" (2026-11-14) is superseded for phase 1 by the owner's 95% gate
+   (2026-11-29, PRODUCT_INTENT "Continuous by construction"): no PRODUCT_INTENT change.
+12. #58 settled by the owner (2026-11-26); core's implementation recorded on C-079 (fix list C4).
+13. #67 (2026-11-25) Amends C-050: Discord posts in plain language, no job, lease, build or decision codes; the red circle only
+   when the owner is needed. Built (d202eca, 2148bd0, f75d829).
+**Standards (#34, #39, #48, #49, #52, #55, #62, #68), checked 2026-12-02:** #39 and #62: Google, *Site Reliability
+Engineering* (2016), ch. 15 "Postmortem Culture: Learning from Failure" and ch. 6 "Monitoring Distributed Systems" ("Every
+page should be actionable."), read on sre.google. #49: BLS, CPI Questions and Answers: CPI-U and CPI-W "are final when
+issued" (read on bls.gov). #34: Fowler (with Kent Beck), *Refactoring*, 2nd ed., 2018: the book read on martinfowler.com; the
+"Two Hats" section's place in chapter 2 NOT re-read (cite the book, not the chapter). IEEE 1028-2008 is "IEEE Standard for
+Software Reviews and Audits" (inactive-reserved since 2019-11-07; read on standards.ieee.org): it defines review types, not a
+cadence, so #43 stays the owner's. #48 (D-390), #52 (D-412), #55 (D-404) and #68 (D-461) keep their homes and citations.
+**Unsure, settled:** #6 and #35 by the owner (8d0b685); #36, #42, #56 above; #58 by the owner; #23's legal part (whether price
+and refund terms must be shown before a subscription: ROSCA, 15 U.S.C. §8403, or Alberta law; from memory) is not settled
+by any rule here: a question for the owner (a lawyer's check before the explainer takes payment).
