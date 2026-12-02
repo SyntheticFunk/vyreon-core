@@ -5252,3 +5252,19 @@ session) ...". **Consequence (stated, the setting is the owner's):** at C-140's 
 starts without kept captures (C-160) asks 224 option-EOD files and up to 224 snapshot files for its window (37 hours at
 12/h); a nightly with the window kept asks 2 (T's) beside its 3 tapes. `VYREON_CORE_REPLAY_FILES_PER_HOUR` sets it until
 Intrinio's answer.
+
+## C-170 — Each member's listing exchange by date, sent in every claim (fix list X33; engine D-700; 2026-12-02)
+*State: BUILT (its commit), tested on the real case (ARKK); NOT VERIFIED ON A REAL DAY (proven when the phase-1 re-capture
+reads an ARKK Arca-era session under NYSE Arca).*
+The provider's security record states one listing exchange, its current one, and its daily pages repeat it for every past
+session: Intrinio moved ARKK from ARCX to BATS on 2026-11-24 for all of ARKK's history (P-25), though ARKK was NYSE
+Arca-listed to 2025-03-28 and Cboe BZX-listed from 2025-03-31. The engine's tape reader takes a Network-B session's listing
+market from that statement where the tape names none (D-412, D-472), so a re-captured Arca-era session could be read under
+BZX's auctions. A listing transfer is a dated fact of the security, as a ticker change is: `data/listings.json`
+(`VYREON-LISTINGS@1`, compiled into the binary as the OCC ledger is, C-055) states each member's transfers as dated spans with
+their evidence, and the claim carries the claim's members' spans as `listings` (`core_api::listings`). An asset it does not
+name is read under the provider's statement. ARKK's evidence: the ARK ETF Trust 497 supplement and MIAX circular RC-2025-20
+(cited from the 2026-11-21 tape-sample check, not re-read), Intrinio's `last_corporate_action` 2025-03-31, and the tape's own
+`9` senders in each era (engine D-472, E64c-S1). Test: `listings::tests::the_committed_record_states_arkks_transfer`.
+Other members' listing histories are not checked (proposed: a census of each Network-B member's `9` senders on the
+re-captured caches).

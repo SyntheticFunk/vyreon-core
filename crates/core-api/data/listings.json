@@ -1,0 +1,9 @@
+{
+ "schema": "VYREON-LISTINGS@1",
+ "assets": {
+  "ARKK": [
+   {"exchange_mic": "ARCX", "from": "2014-10-31", "to": "2025-03-28", "evidence": "NYSE Arca from its first session (Intrinio /securities/ARKK:US first_stock_price 2014-10-31) to its last session before the transfer to Cboe BZX: the ARK ETF Trust 497 supplement and MIAX circular RC-2025-20 (cited in ~/claude-artifacts/checks/2026-11-21-d412-tape-sample.md, not re-read 2026-12-02); Intrinio's page stated ARCX until 2026-11-24 (P-25); the tape's own Corrected Consolidated Close (`9`) came from NYSE Arca `P` on 179 ARKK sessions of that era (engine D-472)."},
+   {"exchange_mic": "BATS", "from": "2025-03-31", "evidence": "Cboe BZX from 2025-03-31: the ARK ETF Trust 497 supplement and MIAX circular RC-2025-20 (as above); Intrinio /securities/ARKK:US read 2026-12-02: listing_exchange_mic BATS, last_corporate_action 2025-03-31; the tape's `9` came from Cboe BZX `Z` on 303 of 419 ARKK caches of the era (engine fix list E64c-S1)."}
+  ]
+ }
+}
