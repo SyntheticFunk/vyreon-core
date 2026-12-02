@@ -442,7 +442,7 @@ pub async fn replay_files_line(client: &impl tokio_postgres::GenericClient, budg
     let (all, daily, hour): (i32, i32, i32) = (r.get(0), r.get(1), r.get(2));
     let files = |n: i32| if n == 1 { "1 file".to_owned() } else { format!("{n} files") };
     Ok(format!(
-        "Replay files downloaded {day}: {} ({} for the daily session); the most in one hour {hour} of the {} a trailing hour allows",
+        "Bulk files downloaded {day} (replay, option EOD and snapshot): {} ({} for the daily session); the most in one hour {hour} of the {} a trailing hour allows",
         files(all),
         daily,
         budget.replay_files_per_hour

@@ -210,6 +210,6 @@ async fn replay_files_are_granted_twelve_a_trailing_hour_the_nightly_first() {
     let today: String = client.query_one("SELECT to_char((now() AT TIME ZONE 'Etc/GMT+6')::date, 'YYYY-MM-DD')", &[]).await.unwrap().get(0);
     client.execute("UPDATE core.replay_grant SET granted_at = granted_at + interval '61 minutes' WHERE granted_at < now() - interval '1 hour'", &[]).await.unwrap();
     let line = budget::replay_files_line(&client, budget, &today).await.unwrap();
-    assert!(line.starts_with(&format!("Replay files downloaded {today}: 13 files (1 for the daily session)")), "{line}");
+    assert!(line.starts_with(&format!("Bulk files downloaded {today} (replay, option EOD and snapshot): 13 files (1 for the daily session)")), "{line}");
     scratch.drop().await;
 }
