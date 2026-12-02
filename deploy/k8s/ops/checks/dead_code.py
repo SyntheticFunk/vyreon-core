@@ -69,7 +69,9 @@ def production_rust(root):
                     continue
             if "/*" in line and "*/" not in line.split("/*", 1)[1]:
                 line, block = line.split("/*", 1)[0], True
-            code.append(strip_rust(line))
+            # a format string's inline arguments (`"{NAME} ..."`) use NAME
+            inline = re.findall(r"\{([A-Za-z_]\w*)(?=[:}])", code_part(line, False))
+            code.append(strip_rust(line) + (" " + " ".join(inline) if inline else ""))
         out[rel] = code
     return out
 
