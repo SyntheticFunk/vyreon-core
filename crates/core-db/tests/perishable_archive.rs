@@ -96,23 +96,36 @@ async fn a_published_days_perishables_are_requested_verified_kept_and_frozen() {
     // published until it says so; the worker archives after `day_done`
     refused(archive::request(&mut client, &s, &block.token, &request("act01-auto", "2025-12-10", TAPE_AAPL), early).await, "has published");
     work::day_done(&mut client, &block.token, "2025-12-10").await.unwrap();
-    // C-096: the census reads the published day as it is (the real slice's AAPL day)
+    // C-096: the census reads the published day as it is (the real slice's AAPL day): its five bodies state nothing
     let (read, lines) = core_db::census::withheld(&client, PROFILE, "2025-12-10", "2025-12-10", None).await.unwrap();
-    // (its five slots withhold nothing; the reasons' three grains were read on production's 2026-11-25, C-096)
     assert_eq!((read, lines.len()), (core_db::census::Read { days: 1, slots: 5 }, 0));
-    // C-097: the watch counts what each published revision withholds, once; the census then reads the counts
-    // and says the same; the day has no flag (its build has no earlier day to compare, nothing is withheld), and
-    // the run and the timings read its stored report
+    // C-097: the watch counts what each published revision withholds, once; the census then reads the counts. C-150 (fix
+    // list X3): the count reads the M0 bodies' product streams too, where their axes state what they withhold. Origin (real
+    // witness): AAPL 2025-12-10, M0-ANALYTICS' sixth group withheld on its six model coordinates (MODEL_INPUT_UNAVAILABLE)
+    // and M0-GAMMA-CHANGE's two of nine groups on their five (INCOMPATIBLE_COMMON_SUPPORT); both counted complete before.
+    // The day has no flag (its build has no earlier day to compare), and the run and the timings read its stored report
     let counted_at = watch::now(&client).await.unwrap();
     assert!(core_db::runview::count_uncounted(&mut client, PROFILE, &counted_at, None).await.unwrap());
     let counted: i64 = client.query_one("SELECT count(*) FROM core.withheld_counted", &[]).await.unwrap().get(0);
     let published: i64 = client.query_one("SELECT count(*) FROM vyreon.day_revision WHERE published_at IS NOT NULL", &[]).await.unwrap().get(0);
     assert_eq!((counted, counted > 0), (published, true));
     assert!(core_db::runview::count_uncounted(&mut client, PROFILE, &counted_at, None).await.unwrap(), "counted once");
-    assert_eq!(core_db::census::withheld(&client, PROFILE, "2025-12-10", "2025-12-10", None).await.unwrap(), (read, lines));
+    let (counted_read, lines) = core_db::census::withheld(&client, PROFILE, "2025-12-10", "2025-12-10", None).await.unwrap();
+    let said: Vec<(&str, &str, &str, i64)> = lines.iter().map(|l| (l.measurement_id.as_str(), l.grain.as_str(), l.reason.as_str(), l.count)).collect();
+    assert_eq!(
+        (counted_read, said),
+        (read, vec![("M0-GAMMA-CHANGE", "axis", "INCOMPATIBLE_COMMON_SUPPORT", 10), ("M0-ANALYTICS", "axis", "MODEL_INPUT_UNAVAILABLE", 6)])
+    );
+    // the census of the build reads the same per object (the bodies, and the streams' counts)
+    assert_eq!(core_db::census::withheld(&client, PROFILE, "2025-12-10", "2025-12-10", Some(&base_build)).await.unwrap().1, lines);
+    let card = core_db::coverage::scorecard(&client, PROFILE, Some(("2025-12-10", "2025-12-10")), None).await.unwrap();
+    // and the scorecard classes both readings ABSENT (each counted complete before)
+    let m0: Vec<(&str, i64, i64, i64)> =
+        card.sensors.iter().filter(|x| x.measurement_id.starts_with("M0-")).map(|x| (x.measurement_id.as_str(), x.readings, x.complete, x.absent)).collect();
+    assert_eq!(m0, [("M0-ANALYTICS", 1, 0, 1), ("M0-GAMMA-CHANGE", 1, 0, 1)]);
     assert_eq!(core_db::runview::day_flags(&client, base).await.unwrap(), (core_db::runview::DayFlags::default(), true));
     let run = core_db::runview::run(&client, PROFILE, &counted_at).await.unwrap();
-    assert_eq!((run.published, run.refusals, run.withheld.len()), (1, 0, 0));
+    assert_eq!((run.published, run.refusals, run.withheld.len()), (1, 0, 2));
     let timings = core_db::runview::timings(&client, PROFILE, None).await.unwrap();
     eprintln!("RUNVIEW {run:?} {timings:?}");
 

@@ -285,6 +285,10 @@ fixture intrinio-universe
   a81194c58d7d0b7d15ad3481cc04e48449341fbc87be627a42d5c0d9c8d62d54 754 intrinio-universe/security/XLY.json	GET /securities/XLY
   68a210b04cb8899361cdc17a61140ce8312bb0cc3bbf97e925d6b3a565586d14 733 intrinio-universe/security/XRT.json	GET /securities/XRT
 
+fixture m0-iv-change-AAPL-2025-09-23.events.gz
+  origin production read-only 2026-12-01: vyreon.measurement_stream events_gzip of M0-IV-CHANGE AAPL 2025-09-23, revision 347, build 760a8760+93486ee1fd46 (events_sha256 b59c3215); engine output, the stream as stored
+  12ab43a68e06f11e45ab3a38febd480913566b7576fa37d8fcd28d5994b5beb9 8106 m0-iv-change-AAPL-2025-09-23.events.gz
+
 fixture macro-bodies-d573.json
   origin added to git in b90d87d 2026-11-29 tests: C-107 on real bodies: the previous reading served is the latest published one before the session that states INDPRO's reference year (
   9815760b591e688d2455c438834e1a72f55f36fe84368c8c8832591da2b8a096 29881 macro-bodies-d573.json
