@@ -360,7 +360,7 @@ net at USD 29), covering running costs (~USD 1,300–1,550/month incl. a possibl
 Enterprise upgrade) plus the AI subscriptions that build it (~USD 400/month),
 with margin. At those costs 100 payers leave roughly USD 500–750/month: upside,
 not an income (Codex economics, `commercial-research/2026-10-05/13_*` §6). The Enterprise upgrade itself is a data-driven decision at that point.
-No unrealistic growth assumptions; the kill criteria in MILESTONES.md still bind.
+No unrealistic growth assumptions; the kill criteria (engine `docs/COMMERCE.md`, "Kill criteria") still bind.
 Facts and pricing (owner, 2026-11-16): Intrinio Startup is billed USD 333 a month
 for four months, USD 666 for four, then USD 999 for four. The paid price is not
 decided: it is set once real paid issues exist, by comparing them with similar
