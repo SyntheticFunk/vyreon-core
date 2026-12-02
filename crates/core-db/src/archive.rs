@@ -129,6 +129,12 @@ impl Spaces {
         action.sign_with_time(std::time::Duration::from_secs(expires.max(1) as u64), &timestamp(at)).to_string()
     }
 
+    /// C-160: a pre-signed GET URL for `key` at `at`, valid `expires` seconds. A credential.
+    pub fn presign_get(&self, key: &str, at: i64, expires: i32) -> String {
+        let action = rusty_s3::actions::GetObject::new(&self.bucket, Some(&self.credentials), key);
+        action.sign_with_time(std::time::Duration::from_secs(expires.max(1) as u64), &timestamp(at)).to_string()
+    }
+
     /// A pre-signed HEAD URL for `key` at `at`, valid `expires` seconds. A credential.
     pub fn presign_head(&self, key: &str, at: i64, expires: i32) -> String {
         let action = rusty_s3::actions::HeadObject::new(&self.bucket, Some(&self.credentials), key);
