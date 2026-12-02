@@ -269,6 +269,23 @@ computed again on the inputs it was first computed from, and a later fetch compa
 the kept one shows what the provider restated. Bulk inputs (option chains, snapshots,
 tapes) stay transient (D-306).
 
+## Standing product rulings (owner; moved here from core's MILESTONES on 2026-12-02, rulings census 2026-11-26)
+- **Launch (owner, 2026-11-14):** free and paid together where possible; free first if the paid product needs longer.
+- **Unattended (owner, 2026-11-16):** the weekly issue publishes every Sunday with no one touching the system.
+- **Verification shown (owner, 2026-11-18: "we definitely need to expose what we are doing in the marketing. Major
+  verification and checking areas should all be highlighted on vyreon-web eventually"):** the public site shows each
+  external check, its declared band, its latest result and its failures, in plain voice.
+- **The explainer (owner, 2026-11-21):** the paid product's explainer shows a real sample issue, the price, the refund
+  terms and the verification record. (Showing price and refund terms before a subscription may also be a legal duty in the
+  buyer's jurisdiction; which law applies is not established here: the owner's or a lawyer's check.)
+- **Readable and verifiable (owner, 2026-11-21: the aim is reports that are readable and verifiable, not "not looking like
+  AI", a framing that "is an absolute trap"):** explain freely, never invent a number (vyreon-reporter README "Owner
+  direction: readable and verifiable").
+- **Ads (owner, 2026-11-21; 2026-11-24: "ads is only a forcing function"):** paid ads only after free and paid are live,
+  and only to the paid product's explainer; search first.
+- **Availability (owner; recorded in core MILESTONES by 2026-11-21):** a weekly product on daily data; minutes of downtime are acceptable; no high
+  availability, replicas or SLOs.
+
 ## Reporter boundary
 
 Reporter is a separate machine and product component. It queries Engine through
