@@ -979,7 +979,7 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   reading the clock (AGENTS.md: "Write a time only after `date`"); at 18:35 MT the fix list had already been written, so
   the entry stamped 18:40 was earlier than its stamp, and the others' times are approximate. Order of the entries is right.
 
-- 2026-12-02 07:25 MT: THE OWNER'S CALLS ON THE CHECKSTOP LIST (asked early). (1) OCC ledger KEPT: "occ ledger was built to
+- 2026-12-02 07:21 MT: THE OWNER'S CALLS ON THE CHECKSTOP LIST (asked early). (1) OCC ledger KEPT: "occ ledger was built to
   handle weird shit. this is another case where we r losing decisions and the reason behind them. We use free providers
   everywhere such as SEC for external checks. Intrinio is the primary provider yes, but free ones like FRED are fine." E28b-2
   is withdrawn; core's occ-adjustments.json stays; E28's "OCC's figure kept beside as an observation" is restored (S13). The
