@@ -5611,8 +5611,8 @@ never constructed NOT-A-REASON); eight label enums NOT-A-REASON. Test: `checks/t
 files are tracked is no fixture. Test: `tools/test_fixtures.py` on core's two tracked scorecard projections.
 
 ## C-210 — A discovered root's terms kept and served; the discovery pass that seeds core before the build (fix list E28b-1; engine D-790; 2026-12-02)
-*State: BUILT (s13-core, migration 0098); the terms' round trip untested until the pass runs on production (the engine's
-side tested on BABA 2025-06-12's real slices); the pass NOT RUN (the operator's, after the release that carries 0098 and
+*State: BUILT (s13-core, migration 0098); the round trip tested on the engine's real BABA2 report (`worker_api` test); the engine's
+side tested on BABA 2025-06-12's real slices; the pass NOT RUN (the operator's, after the release that carries 0098 and
 engine D-790).*
 - **Kept and served.** A `root` discovery may state `shares` (above 0) and `cash` (0 or more), both or neither; no other kind
   states them (`discovered::parse` refuses the rest). `core.adjustment_discovered` and `core.adjustment_conflict` gain the
