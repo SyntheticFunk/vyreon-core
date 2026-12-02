@@ -27,6 +27,7 @@ from real_data import code_part, rust_test_lines, strip_rust  # noqa: E402  (the
 
 ITEM = re.compile(r"^\s*pub(?:\((?:crate|super)\))?\s+(?:unsafe\s+|async\s+|const\s+(?=fn))*(fn|struct|enum|trait|type|const|static)\s+(?:mut\s+)?([A-Za-z_]\w*)")
 IMPL = re.compile(r"^\s*impl\b")
+TEST_FEATURE = re.compile(r"^\s*#\[cfg\(any\(test, feature = \"[^\"]+\"\)\)\]")
 SKIP_DIRS = {".git", "target", "vendor", "node_modules", "__pycache__", ".venv", "fixtures"}
 # lists of every binary, not callers: the build record names each binary the image holds
 NOT_CALLERS = {os.path.join("crates", "vyreon-cli", "src", "build_id.rs")}
@@ -45,16 +46,28 @@ def production_rust(root):
     """{relative path: [code lines]} of the workspace's production Rust: comments, strings and test code removed."""
     out = {}
     crates = os.path.join(root, "crates")
+    # a module declared under a test cfg (`#[cfg(test)] mod x;`, or a test-only feature) is test code, its file whole
+    gated = set()
+    for path in walk(crates, (".rs",)):
+        with open(path, encoding="utf-8", errors="replace") as f:
+            lines = f.read().split("\n")
+        for i, line in enumerate(lines[:-1]):
+            m = re.match(r"^\s*(?:pub(?:\([a-z]+\))?\s+)?mod\s+(\w+)\s*;", lines[i + 1])
+            if m and (line.strip() == "#[cfg(test)]" or TEST_FEATURE.match(line)):
+                base = os.path.dirname(path) if os.path.basename(path) in ("lib.rs", "main.rs", "mod.rs") else path[:-3]
+                gated |= {os.path.join(base, m.group(1) + ".rs"), os.path.join(base, m.group(1), "mod.rs")}
     for path in walk(crates, (".rs",)):
         rel = os.path.relpath(path, root)
         parts = rel.split(os.sep)
-        if "tests" in parts or "benches" in parts or "examples" in parts:
+        if "tests" in parts or "benches" in parts or "examples" in parts or path in gated:
             continue
         if not ("src" in parts or parts[-1] == "build.rs"):
             continue
         with open(path, encoding="utf-8", errors="replace") as f:
             lines = f.read().split("\n")
-        test = rust_test_lines(rel, lines)
+        # an item compiled for tests or a test-only feature (`#[cfg(any(test, feature = ...))]`, a fixture other crates'
+        # tests turn on as a dev-dependency) is test code too
+        test = rust_test_lines(rel, [TEST_FEATURE.sub("#[cfg(test)]", x) for x in lines])
         code, block = [], False
         for i, line in enumerate(lines):
             if i in test:

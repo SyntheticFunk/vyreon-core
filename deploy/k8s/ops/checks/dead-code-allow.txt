@@ -1,0 +1,8 @@
+# Items dead_code.py lists that stay, each with its reason (`<path>:<name>  <reason>`), read by release.sh (N6).
+# The replay reader's sources are digested into every tape cache's method version (crates/h3-replay/build.rs
+# READER_SOURCES): an edit there forces a re-capture of every tape (~1,800 replay files), so their dead items go only
+# with the next change the reader needs (fix list N6, S7b 2026-12-02).
+crates/h3-calendar/src/lib.rs:third_friday_closed  replay reader source (READER_SOURCES)
+crates/h3-calendar/src/lib.rs:slot_history_sessions  replay reader source (READER_SOURCES)
+crates/h3-replay/src/archive.rs:read_quotes  replay reader source (READER_SOURCES)
+crates/h3-replay/src/session.rs:wants  replay reader source (READER_SOURCES)
