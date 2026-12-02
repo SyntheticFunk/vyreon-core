@@ -3,6 +3,11 @@
 # fixture <name>: one top-level entry of this directory; request/origin: what produced it; then each file:
 #   <sha256> <bytes> <path>[<TAB>GET <provider path>: the request that re-fetches it when Spaces has none]
 
+fixture canary-2024-07-09
+  origin vyreon-core canary FREE_REPORT_64 33eb278a+f3d75c96c2a2 760a8760+93486ee1fd46 --sql 2024-07-09, each statement run read-only on production (2026-12-01 ~23:00 MT); core's own counts, no provider data
+  561d76add57a191d56b2011bebf8382f9b4b7b0aa8fd840d48334b4b251e06c9 712831 canary-2024-07-09/33eb278a+f3d75c96c2a2.json
+  452a5fd5a2aed26aed0eb707e84604c5760025bc5112e13b21e166f122a5f0d6 727763 canary-2024-07-09/760a8760+93486ee1fd46.json
+
 fixture census-bodies-2026-11-25.json
   origin added to git in 74934f1 2026-11-26 tests: C-098 — the reserve at the ask, bounded counts, a refusal's words, the logs' not-packed report, a Saturday refused, the census on seve
   80fdc1191fd443b0480b2504b4e354579a164504344e927a948ce6bbef35eddc 118157 census-bodies-2026-11-25.json
