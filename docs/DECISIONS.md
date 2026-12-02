@@ -5609,3 +5609,44 @@ GROUND-OTHER-INSTRUMENT, INSUFFICIENT_SUPPORT GROUND-ABSENT, NONPOSITIVE_LOG_END
 never constructed NOT-A-REASON); eight label enums NOT-A-REASON. Test: `checks/test_guards.py` (VYREON_ENGINE_TREE).
 (2) X21: `tools/fixtures.py add` lists only the files git does not track (`git ls-files`); a top-level entry all of whose
 files are tracked is no fixture. Test: `tools/test_fixtures.py` on core's two tracked scorecard projections.
+
+## C-215 — Core reads each member's listing exchange from the provider daily and says a disagreement with its listing record (fix list X52; C-170, C-180; stream S13; 2026-12-02)
+*State: BUILT (core 35b3675, 857030e, ec60baf; migration 0100); tested on the real case (Intrinio's ARKK record of 2026-11-11,
+ARCX, against the record's open span BATS); the daily read itself NOT VERIFIED ON A REAL DAY (it runs once core is released
+with the key mounted).*
+Intrinio restated ARKK's listing exchange for its whole history on 2026-11-24 (P-25) and only an agent looking noticed (AGENTS
+"an observability gap becomes a notification"). Once a day (the first at start, so a release's record is compared at once)
+core reads each member's security record (`GET /securities/{security id}`, the provider's id of today's record, so a reused
+ticker is never read; `listing_exchange_mic`) and keeps the statement in `core.listing_reading` beside the open span of the
+build's `listings.json` (`core_api::listings::Provider`, `core_db::listing`). The watch's part `listings` opens
+LISTING_DISAGREES (alerts channel, the coordinator's, not "Needs you": the fix is a reviewed commit of evidence) for a member
+whose newest statement differs from its open span, or, for a member the record does not name, from the first statement kept
+(a transfer the record does not hold: the tape reader would read its re-captured sessions under the new exchange). It
+resolves when they agree. A read that failed is kept with why; when every member's newest read failed the part fails
+(WATCH_FAILING), so a missing or refused key is said. **The key:** core reads the workers' Intrinio key (`vyreon-worker`'s
+`intrinio-key` item, mounted optional in `20-core.yaml`, read at each request, sent as a bearer header, never logged); unset
+(`VYREON_CORE_INTRINIO_KEY_FILE`), nothing is read. This gives core's pod the provider key it did not hold (an access
+change, no new key): the owner's to confirm at the release. **Budget:** 64 requests a day, one a second, outside the leases'
+1,800 a minute (the provider's 2,000 leave 200 outside them, C-025). Verified by hand 2026-12-02 (3 requests): ARKK BATS,
+PLTR XNAS, WMT XNAS by bearer header on today's records, agreeing with the record. Test
+`listing_watch::a_statement_against_the_records_open_span_is_said`. Migration 0100 assumes 0098-0099 are S13's.
+
+## C-216 — Two images' published values compared: noise reported, every move tied to a decision (fix list X67; engine D-740; stream S13; 2026-12-02)
+*State: BUILT (core 64f0f5e, cac84d1), tested on production's real TIP 2024-07-09 under two builds; the census's run on it is
+the census's (plan 6.1, 6.5).*
+**An image is an engine build** (`core.engine_build`, the worker image's binary identity; D-740's "an image's differences"),
+and its published values on a day are its latest revision of each layer, PUBLISHED or SUPERSEDED, as the canary reads them
+(C-110). `vyreon-core image-diff <profile> <a> <b> --decisions <engine docs/DECISIONS.md>... [--explain <file>] <day>...`
+flattens each reading's body (and its product stream, event by event under its group's labels, read only when the events'
+digests differ) into leaves by path and compares them: a number (JSON, or the engine's 16-hex-digit IEEE 754 bit pattern)
+the same, float noise when |a − b| ≤ 1e-12·max(1, |a|, |b|) (D-740's "about 1e-12", absolute below 1; the largest reported),
+else MOVED; a state, reason, flag, unit or date the same or CHANGED; ADDED or REMOVED. Provenance is not compared: digests
+and ids, times of capture, and the method labels, which the line states once. A measurement with differences is tied to the
+decisions its label change names (ids new in the method or science version; entries of the records naming the new method
+version, or the part of a composite one that changed, exactly), else to the explanations file's entries (a value moved
+because its inputs did, its method unchanged: `[{"measurement", "decision", "why"}]`, each decision checked to exist), else
+UNEXPLAINED; the command fails while any is. On the test's real case (TIP 2024-07-09, 760a8760 -> 33eb278a, eng-s23's
+records): 71 readings, 34 float-noise leaves (largest 3.7e-13, M0-GAMMA's stream), 9 measurements unexplained, among them
+VS-Q01 (counts moved, label h2-q01-0.1.0 unchanged: tied by hand to D-575 in the test), M0-GAMMA (label unchanged),
+DLM-BETA@2.2.0 and INT-ACT-TV15@6 (bumps no entry of that record names). Labels bumped without a decision naming them are
+what the census will meet: a label bump should name its decision (proposed line).
