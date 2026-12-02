@@ -114,6 +114,7 @@ fn bucket() -> Bucket {
             let resigned = match (method.as_str(), date.len() == 16) {
                 ("PUT", true) => keyholder.presign_put(&key, &unsigned, unix(date), expires),
                 ("HEAD", true) if unsigned.is_empty() => keyholder.presign_head(&key, unix(date), expires),
+                ("GET", true) if unsigned.is_empty() => keyholder.presign_get(&key, unix(date), expires),
                 _ => String::new(),
             };
             let expected = resigned.split_once('?').map_or("", |(_, q)| q).to_owned();
@@ -148,6 +149,16 @@ fn bucket() -> Bucket {
                     }
                     o.lock().unwrap().insert(key, Object { body, sha256: headers.get("x-amz-meta-sha256").cloned().unwrap_or_default() });
                     reply(200, &format!("ETag: \"{}\"\r\n", hex(&md5)), "", 0);
+                }
+                "GET" => {
+                    let held = o.lock().unwrap().get(&key).map(|obj| obj.body.clone());
+                    match held {
+                        Some(body) => {
+                            let _ = write!(stream, "HTTP/1.1 200 X\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len());
+                            let _ = stream.write_all(&body);
+                        }
+                        None => reply(404, "", "", 0),
+                    }
                 }
                 "HEAD" => {
                     let held = o.lock().unwrap().get(&key).map(|obj| (format!("ETag: \"{}\"\r\nx-amz-meta-sha256: {}\r\n", hex(&Md5::digest(&obj.body)), obj.sha256), obj.body.len()));
@@ -317,6 +328,66 @@ async fn a_worker_archives_a_published_days_perishables_through_a_url_core_signs
     let states: Vec<(String, String)> =
         admin.query("SELECT category, state FROM core.perishable_archive ORDER BY archive_id", &[]).await.unwrap().iter().map(|r| (r.get(0), r.get(1))).collect();
     assert_eq!(states, [("act01-auto".to_owned(), "KEPT".to_owned()), ("exq01-events".to_owned(), "FAILED".to_owned())]);
+    drop(admin);
+    s.scratch.drop().await;
+}
+
+fn offered(session: &str, asset: &str, bytes: &[u8]) -> Value {
+    json!({"kind": "option-eod", "session": session, "asset": asset, "root": asset, "method": "INTRINIO-OPTION-EOD-STORED@3",
+           "bytes": bytes.len(), "sha256": sha256_hex(bytes), "md5": hex(&Md5::digest(bytes))})
+}
+
+// Origin (real failure): C-151, every nightly downloaded the window's 224 bulk option-EOD files from an empty disk (31-86 min, ~29 GB; Intrinio's email of 2026-12-01); the object is a real archive (perishable-act01-auto-2025-12-19.tar.zst), opaque to core
+#[tokio::test]
+#[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
+async fn a_run_keeps_what_it_captured_and_the_next_reads_it_back_through_urls_core_signs() {
+    let b = bucket();
+    let s = service("provider_capture_api", &b).await;
+    let object = std::fs::read(fixtures().join("perishable-act01-auto-2025-12-19.tar.zst")).unwrap();
+    let mut admin = s.scratch.client().await;
+    work::schedule(&mut admin, Kind::DayBlock, PROFILE, &s.base_build, "2025-12-10", "2025-12-10", 30).await.unwrap();
+    let claim: Value = s
+        .http
+        .post(format!("{}/worker/v1/claims", s.url))
+        .bearer_auth(WORKERS_TOKEN)
+        .json(&json!({"kind": "day-block", "engine_build": s.base_build, "worker": "day-1"}))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let token = claim["lease_token"].as_str().unwrap();
+    let get = |base: &str, query: &str| s.http.get(format!("{base}/worker/v1/provider-captures?{query}")).bearer_auth(token).send();
+    // off: answered so
+    assert_eq!(s.post(&s.off, "/provider-captures", token, offered("2025-12-09", "AAPL", &object)).await, (StatusCode::OK, json!({"state": "off"})));
+    // a session before the day (the window's), kept before the day is published: the run's captures go as they are made
+    let (status, grant) = s.post(&s.url, "/provider-captures", token, offered("2025-12-09", "AAPL", &object)).await;
+    assert_eq!((status, grant["state"].as_str()), (StatusCode::OK, Some("upload")), "{grant}");
+    let key = format!("provider/intrinio/option-eod/2025-12-09/AAPL/{}.tar.gz", sha256_hex(&object));
+    assert_eq!(grant["key"], key);
+    assert_eq!(upload(&s.http, &grant, &object).await, StatusCode::OK);
+    let id = grant["id"].as_i64().unwrap();
+    let (_, done) = s.post(&s.url, &format!("/provider-captures/{id}/done"), token, json!({"failed": null})).await;
+    assert_eq!(done, json!({"id": id, "kept": true, "why": null}));
+    // another version of the same chain is answered with the first: nothing sent
+    let other = TAPE_AAPL;
+    let (_, again) = s.post(&s.url, "/provider-captures", token, offered("2025-12-09", "AAPL", other)).await;
+    assert_eq!(again, json!({"state": "kept", "id": id, "sha256": sha256_hex(&object)}));
+    // not a member of the profile: refused
+    assert_eq!(s.post(&s.url, "/provider-captures", token, offered("2025-12-09", "NOT-A-MEMBER", &object)).await.0, StatusCode::UNPROCESSABLE_ENTITY);
+    // the next run lists the window and reads the object through the URL core signs, checked against its SHA-256
+    let listed: Value = get(&s.url, "kind=option-eod&first=2025-12-01&last=2025-12-10").await.unwrap().json().await.unwrap();
+    let kept = listed["kept"].as_array().unwrap();
+    assert_eq!(kept.len(), 1, "{listed}");
+    assert_eq!((kept[0]["session"].as_str(), kept[0]["asset"].as_str(), kept[0]["sha256"].as_str()), (Some("2025-12-09"), Some("AAPL"), Some(sha256_hex(&object).as_str())));
+    let read = s.http.get(kept[0]["url"].as_str().unwrap()).send().await.unwrap().bytes().await.unwrap();
+    assert_eq!(sha256_hex(&read), sha256_hex(&object));
+    let none: Value = get(&s.url, "kind=close-quotes&first=2025-12-01&last=2025-12-10").await.unwrap().json().await.unwrap();
+    assert_eq!(none, json!({"kept": []}));
+    // no URL is in core's database
+    let rows: String = admin.query_one("SELECT string_agg(row_to_json(p)::text, ' ') FROM core.provider_capture p", &[]).await.unwrap().get(0);
+    assert!(!rows.contains("X-Amz") && !rows.contains(SECRET) && !rows.contains(KEY_ID));
     drop(admin);
     s.scratch.drop().await;
 }
