@@ -15,9 +15,31 @@ pub enum Cache {
     Absent(String),
 }
 
+/// X11 (C-152; engine D-682): the file of a cache that holds the trades API's record of a live session
+/// (`h3_replay::trades_api::RECORD_FILE`, packed by `vyreon-cli` `tape_cache::FILES`), and the body file a capture withheld
+/// whole lacks (`derived/body.json`).
+pub const TRADES_API_RECORD: &str = "trades-api.json";
+pub const CAPTURE_BODY: &str = "derived/body.json";
+
+/// X11 (C-152): what a packed cache holds of the trades API: `recorded` (its record), `absent` (a capture's body without
+/// one) or `withheld_whole` (no body: a session withheld whole asks the API nothing); None when the archive does not read
+/// as the engine's gzip tar (core keeps a cache as sent, and judges nothing of it then). Only the entries' names are read.
+pub fn trades_api_of(packed: &[u8]) -> Option<&'static str> {
+    let mut tar = tar::Archive::new(flate2::read::GzDecoder::new(packed));
+    let (mut record, mut body) = (false, false);
+    for entry in tar.entries().ok()? {
+        let entry = entry.ok()?;
+        let name = entry.path().ok()?.to_string_lossy().into_owned();
+        record |= name == TRADES_API_RECORD;
+        body |= name == CAPTURE_BODY;
+    }
+    Some(if record { "recorded" } else if body { "absent" } else { "withheld_whole" })
+}
+
 /// Stores one asset-session's cache. Storing the same content again changes nothing (true is
-/// returned only when it was new); other content for the same key is refused.
-pub async fn put(client: &impl GenericClient, asset: &str, session: &str, method: &str, cache: &Cache) -> Result<bool, String> {
+/// returned only when it was new); other content for the same key is refused. `by`: the engine build of the tape job
+/// that stores it (C-152: kept with what the cache holds of the trades API, `trades_api_of`).
+pub async fn put(client: &impl GenericClient, asset: &str, session: &str, method: &str, cache: &Cache, by: Option<&str>) -> Result<bool, String> {
     if !core_contract::is_date(session) {
         return Err(format!("{session} is not a date written YYYY-MM-DD"));
     }
@@ -27,11 +49,12 @@ pub async fn put(client: &impl GenericClient, asset: &str, session: &str, method
         Cache::Absent(reason) if reason.trim().is_empty() => return Err("an absence needs its reason".into()),
         Cache::Absent(reason) => (None, None, Some(reason.as_str())),
     };
+    let trades_api = body.and_then(trades_api_of);
     let new = client
         .execute(
-            "INSERT INTO core.tape_cache (asset_key, session, method_version, body_sha256, body, absence)
-             VALUES ($1, $2::text::date, $3, $4, $5, $6) ON CONFLICT DO NOTHING",
-            &[&asset, &session, &method, &digest, &body, &absence],
+            "INSERT INTO core.tape_cache (asset_key, session, method_version, body_sha256, body, absence, stored_by, trades_api)
+             VALUES ($1, $2::text::date, $3, $4, $5, $6, $7, $8) ON CONFLICT DO NOTHING",
+            &[&asset, &session, &method, &digest, &body, &absence, &by, &trades_api],
         )
         .await
         .map_err(db)?;
@@ -658,4 +681,49 @@ pub async fn recapture(client: &mut Client, profile: &str, build: &str, first: O
     }
     tx.commit().await.map_err(db)?;
     Ok(Recaptured { first: from, last: to, jobs, kept })
+}
+
+/// X11 (C-152; engine D-682, plan line 5.15; AGENTS.md: an observability gap becomes a notification): the newest session
+/// whose tape caches were stored while the trades API held it (from its 20:00 ET end plus the delayed feed's 15 minutes to
+/// 7 calendar days after it, `h3_replay::trades_api::live`), by the tape job of a build registered after this check came
+/// in (migration 0091: an earlier build captures no record), with a capture's body and no record. Such an asset's
+/// volume publishes the tape's own, short of the official by P-04's 1-10% since 2026-11-06. Only the newest such session
+/// is judged (as `departure::bins_found`): the problem resolves when a later session's caches all carry their record.
+pub async fn trades_api_found(c: &impl GenericClient, profile: &str) -> Result<Vec<crate::watch::Found>, String> {
+    let rows = c
+        .query(
+            "WITH judged AS (
+                 SELECT t.session, t.asset_key, t.trades_api FROM core.tape_cache t JOIN core.engine_build b ON b.engine_build = t.stored_by
+                 WHERE t.trades_api IN ('recorded', 'absent')
+                   AND b.registered_at > (SELECT applied_at FROM core.schema_migration WHERE version = 91)
+                   AND t.stored_at >= (t.session::timestamp + interval '20 hours 15 minutes') AT TIME ZONE 'America/New_York'
+                   AND t.stored_at < (t.session + 8)::timestamp AT TIME ZONE 'America/New_York'),
+                  newest AS (SELECT max(session) AS session FROM judged)
+             SELECT j.session::text, count(*), (array_agg(j.asset_key ORDER BY j.asset_key) FILTER (WHERE j.trades_api = 'absent'))::text[],
+                    to_char(j.session + 7, 'YYYY-MM-DD')
+             FROM judged j JOIN newest n USING (session) GROUP BY 1, 4",
+            &[],
+        )
+        .await
+        .map_err(db)?;
+    let mut found = Vec::new();
+    for r in rows {
+        let (day, judged, absent, until): (String, i64, Option<Vec<String>>, String) = (r.get(0), r.get(1), r.get(2), r.get(3));
+        let Some(absent) = absent.filter(|a| !a.is_empty()) else { continue };
+        let more = if absent.len() > 6 { format!(" and {} more", absent.len() - 6) } else { String::new() };
+        found.push(crate::watch::Found {
+            kind: "TRADES_API_NOT_RECORDED",
+            key: format!("day {day}"),
+            summary: format!(
+                "Trades API not recorded for {} of {judged} assets' tape on {} ({}{more}); the API keeps that session until {}",
+                absent.len(),
+                crate::progress::span(&day, &day),
+                absent.iter().take(6).cloned().collect::<Vec<_>>().join(", "),
+                crate::progress::span(&until, &until)
+            ),
+            command: format!("vyreon-core faults {profile} {day} {day}"),
+            detail: None,
+        });
+    }
+    Ok(found)
 }

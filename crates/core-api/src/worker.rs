@@ -384,7 +384,7 @@ async fn tape_put(State(app): Shared, headers: HeaderMap, Path((session, asset))
         Some(_) => return Err(refused("an absence carries no body")),
         None => Cache::Body(body.to_vec()),
     };
-    let new = tape::put(&tx, &asset, &session, &q.method_version, &cache).await.map_err(refused)?;
+    let new = tape::put(&tx, &asset, &session, &q.method_version, &cache, Some(&lease.engine_build)).await.map_err(refused)?;
     tx.commit().await.map_err(|e| failed(e.to_string()))?;
     ok(json!({"new": new}))
 }

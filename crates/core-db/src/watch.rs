@@ -277,6 +277,8 @@ const SHARES: Part = Part { key: "hollow days", what: "check for days published 
 /// C-123 (release audit 2026-11-30, core R6): a discovered option adjustment reported with two figures.
 const ADJUSTMENTS: Part = Part { key: "adjustments", what: "check the discovered option adjustments for a figure reported two ways", kinds: &["ADJUSTMENT_CONFLICT"] };
 const TAPE_BINS: Part = Part { key: "tape bins", what: "check for tape bins missing beyond each asset's record", kinds: &["TAPE_BINS_DEPARTED", "TAPE_CAPTURE_LOW"] };
+/// C-152 (fix list X11; engine D-682): a live session's tape caches without the trades API's record.
+const TRADES_API: Part = Part { key: "trades api", what: "check that a live session's tape caches carry the trades API's record", kinds: &["TRADES_API_NOT_RECORDED"] };
 const STALLS: Part = Part { key: "stalls", what: "check for stalled work", kinds: &["STALLED"] };
 const CLAIMS: Part = Part { key: "claims", what: "check for workers leaving while work waits", kinds: &["CLAIMS_EMPTY"] };
 const DAILY: Part = Part { key: "daily", what: "check the daily runs", kinds: &["DAILY_STOPPED"] };
@@ -437,6 +439,7 @@ async fn current(c: &impl GenericClient, s: &Settings, now: &str, open: &[Open],
         .await?;
     checked.part(c, &SHARES, async { crate::departure::shares_found(c, &s.profile).await }).await?;
     checked.part(c, &TAPE_BINS, async { crate::departure::bins_found(c, &s.profile).await }).await?;
+    checked.part(c, &TRADES_API, async { crate::tape::trades_api_found(c, &s.profile).await }).await?;
     checked.part(c, &ADJUSTMENTS, async { crate::discovered::conflicts_found(c, &s.profile).await }).await?;
     checked
         .part(c, &STALLS, async {
@@ -1719,6 +1722,7 @@ pub fn consequence(kind: &str) -> (bool, &'static str, Option<&'static str>) {
         "SHARE_DEPARTED" => (true, "the day is published with those slots withheld and their cause stated; it is computed again once", None),
         "ADJUSTMENT_CONFLICT" => (true, "later blocks read the first figure kept; the other report is kept beside it", Some("rule which figure stands")),
         "TAPE_BINS_DEPARTED" => (true, "the readings of those assets' missing bins are absent that day, with their cause", None),
+        "TRADES_API_NOT_RECORDED" => (true, "those assets' interval volumes and trade counts publish the tape's own, short of the official volume since November 6, with no record of the trades API beside them", None),
         "TAPE_CAPTURE_LOW" => (true, "the day's tape counted less of those assets' official volume than usual; their readings are published on what the tape holds", None),
         "DAY_REFUSED" => (true, "that day stays unpublished (readers see it missing, with its cause); nothing more is tried on it", None),
         "STOP_RULE" => (true, "the owner's rule stops phase 1 for a fix and a restart, once the coordinator confirms it is the engine", None),
