@@ -66,8 +66,10 @@ pub const NOT_APPLICABLE_FACTS: [(&str, &str); 5] = [
 /// `axis_expiry`); where the label does not show it, it stays at the grain `axis` and is ABSENT. Read in the engine
 /// (eng-rel4): EXPIRED_BEFORE_T (`h3-m0-analytics/src/bin/probe_iv_change_full.rs` `unpaired_result`, an axis of T-5 whose
 /// expiry is before T) and EXPIRES_AT_THE_CLOSE (`iv_profile_groups.rs` `same_day_not_applicable`, D-096, an axis expiring
-/// on T). M0-IV-CHANGE's NO_PRIOR_HISTORY (an expiry listed after T-5) is not here: no dated table of expiry listings is
-/// held, and the engine states it from T-5's admitted chain, the day's data; it is ABSENT.
+/// on T). C-174 (fix list X19): M0-IV-CHANGE's NO_PRIOR_HISTORY (an expiry T-5's admitted chain did not list) is NOT
+/// APPLICABLE where the provider's record shows the expiry first listed after T-5: the kept chains of the asset (C-160)
+/// each state the expiries the provider delivered (engine D-720), and none on or before T-5 lists it while T-5's own chain
+/// is kept (`stream_census`, grain `axis_expiry`); else (a chain that dropped a listed expiry, or no record) ABSENT.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Expiry {
     Before,
@@ -125,7 +127,18 @@ pub const FILER_ABSENCE_CLASS: &str = "ABSENT";
 /// `science::quotient` but reads only the value, so a zero spot is stated NO_POSITIVE_GAMMA_CELLS: the engine never states
 /// it). INSUFFICIENT_ELIGIBLE and DEGENERATE_INPUT stay ABSENT: each is stated both for an undefined statistic (nothing
 /// eligible, a constant series) and for missing inputs, and the tally names no role, so a per-role decision is owed.
-pub const UNDEFINED_ON_THE_DAY_REASONS: [&str; 19] = [
+/// C-171 (fix list X45; engine D-652, E54.27, `h5-derived/src/lib.rs:2075`): SMILE_SLOPE_NOT_A_PROBABILITY, a 30-day
+/// probability whose smile slope −∂C/∂K lies outside [0, 1]: the digital's price is the slope discounted
+/// (Breeden-Litzenberger, 1978, from memory, not re-read), and static no-arbitrage bounds it in [0, 1]; a smile outside the
+/// bounds admits no probability on the day's prices, so the reading is undefined on the day (its slope in the detail).
+/// Not here, and so ABSENT (C-171): SPLIT_UNTRANSLATABLE and ROOT_UNTRANSLATABLE (engine D-162a, D-581, E58a: the ACT01
+/// family's cohort of T-5 cannot be followed through an adjustment in its window that has no image), a change of
+/// instrument the engine reads from the day's chain against the claim's ledger, with no dated outside table of which
+/// adjustments have no image (6.0 (d)); never stated on a real day yet. NO_QUALIFYING_COHORT stays here (C-108) whichever
+/// role states it. FIELD's level contexts state INSUFFICIENT_ELIGIBLE on their reference dates where NO_PRIOR_HISTORY was
+/// (X2, engine D-653: sessions before T on the panel, none eligible): the members' levels are withheld, an input
+/// missing, as the context itself states (D-509): ABSENT, as before.
+pub const UNDEFINED_ON_THE_DAY_REASONS: [&str; 20] = [
     "NO_QUALIFYING_COHORT",
     "ZERO_DENOMINATOR",
     "ZERO_TOTAL_VOLUME",
@@ -145,6 +158,7 @@ pub const UNDEFINED_ON_THE_DAY_REASONS: [&str; 19] = [
     "ZERO_PRIOR_OI_DENOMINATOR",
     "ZERO_BENCHMARK_VARIANCE",
     "FLAT_LEVEL_RANGE",
+    "SMILE_SLOPE_NOT_A_PROBABILITY",
 ];
 /// The census class of a piece stating one of `UNDEFINED_ON_THE_DAY_REASONS` (6.0's words).
 pub const UNDEFINED_ON_THE_DAY_CLASS: &str = "UNDEFINED ON THE DAY";

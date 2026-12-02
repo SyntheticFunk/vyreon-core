@@ -2221,6 +2221,8 @@ pub(crate) fn kind_words(kind: &str) -> &'static str {
         "ORDERED_PASS" => "ordered passes",
         "REFCHECK" => "reference-check re-runs",
         "REPUBLISH" => "republishes",
+        // C-173: an operator's seeding lease (`provider_capture::SEED`)
+        "SEED" => "seeding leases",
         _ => "tape jobs",
     }
 }

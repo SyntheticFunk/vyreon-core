@@ -5268,3 +5268,96 @@ name is read under the provider's statement. ARKK's evidence: the ARK ETF Trust 
 `9` senders in each era (engine D-472, E64c-S1). Test: `listings::tests::the_committed_record_states_arkks_transfer`.
 Other members' listing histories are not checked (proposed: a census of each Network-B member's `9` senders on the
 re-captured caches).
+
+## C-171 — The census classes the fix pass's new reasons and FIELD's array qualifiers; the API serves the new qualifiers as published (fix list X45, X46; 2026-12-02)
+*State: BUILT (core 92519b5); untested until a real day (no published body of eng-rel4 states SMILE_SLOPE_NOT_A_PROBABILITY
+or carries a FIELD array qualifier yet).*
+- **SMILE_SLOPE_NOT_A_PROBABILITY** (engine D-652, E54.27: a 30-day probability whose smile slope −∂C/∂K is outside [0, 1])
+  is UNDEFINED ON THE DAY (`coverage::UNDEFINED_ON_THE_DAY_REASONS`): the digital's price is the slope discounted
+  (Breeden-Litzenberger 1978, from memory, not re-read) and static no-arbitrage bounds it in [0, 1]; a smile outside the
+  bounds admits no probability on the day's prices. (Hypothesis for the owner's lens: the slope is a measured number, so
+  publishing it flagged instead of withholding is a science question for the engine; proposed as a line.)
+- **FIELD value arrays' qualifiers** (engine E41: `Array::qualify`, at the array, not per cell): one of
+  `INCOMPLETE_QUALIFIERS` (BELOW_75_COMPLETE) on a top-level or group array is stated at the grain `qualifier` (`private`
+  for a private visibility), as a coordinate's is (`census::stated`). Counted revisions keep their counts (none holds one).
+- **Unchanged, now named:** NO_QUALIFYING_COHORT stays UNDEFINED ON THE DAY (C-108) whichever role states it.
+  SPLIT_UNTRANSLATABLE and ROOT_UNTRANSLATABLE (E58a's NONE-plan reasons; D-162a, D-581) stay ABSENT: a change of
+  instrument the engine reads from the day's chain against the claim's ledger, with no dated outside table of which
+  adjustments have no image (6.0 (d)); never stated on a real day. X2's INSUFFICIENT_ELIGIBLE on a FIELD context's
+  reference dates (engine D-653) is ABSENT, as the NO_PRIOR_HISTORY it replaces was: the members' levels are withheld, an
+  input missing, as the context itself states (D-509; production's FIELD-SYNC01/FDSYNC01 contexts state it on 54 sparse
+  days 2024-09-04..2026-02-19, read-only 2026-12-02).
+- **X46, checked, no change needed:** `detail=coordinates` serves the coordinates view the engine's bundle carries,
+  stored verbatim (`publish::check_slot`, jsonb) and served as stored (`reader.rs`;
+  `reader_api::the_engines_coordinates_view_is_stored_and_served_as_published` on the real AAPL bundle). The engine's view
+  carries both new qualifiers: a UACT role is copied whole, its 30-minute cells' `qualifiers: [LOWER_BOUND]` with it
+  (`vyreon-coordinates` `project`, D-632); a FIELD array's `qualifiers` are copied onto its served role and its cells
+  verbatim (`project_field`, eng-rel4 `vyreon-coordinates/src/lib.rs:262`). M0-FIELD-ANALYTICS's groups are not served
+  (Reader::Other). Untested until a real day: no stored body of eng-rel4 has either.
+
+## C-172 — A release lets the running nightly publish (fix list X18; 2026-12-02)
+*State: BUILT (core 21c8b17 release.sh, e82ac21 test `drain::a_release_lets_the_running_nightly_publish` on the real case);
+the wait itself untested until a release meets a running nightly.*
+Verified first: C-077's drain covers a nightly's day block. The nightly is core's own priority-1 DAY_BLOCK (C-051) run by
+the `day-block-daily` ScaledJob (rollout gradual: an apply deletes no running Job); the hand-over's drain takes any live
+DAY_BLOCK of the old build that is not compare-only where the successor reads its days (`core.reads_days_of`), with no
+priority filter; release.sh's steps 9/12 keep a draining pod's Job by its worker name. The 2026-11-23 nightly (job 20563,
+7 h lost on 2026-11-24 21:02 UTC, before C-077) would have drained: `reads_days_of(1ae946f7, 5f637983)` is true, as for
+every one of the 20 hand-overs on record (read-only 2026-12-02). What C-077 does not cover: the nightly's tape capture
+(13 GB a tape, a re-download Intrinio asked us to stop), its history pass, and a day block whose days the successor does
+not read; a hand-over stops them. **Now:** release.sh step 5, with the queue paused (nothing of the nightly starts
+meanwhile; what has not started is handed over whole), first waits each minute while a live lease of the old build's
+priority-1 jobs is one the hand-over would stop (`nightly_stopped`, the drain's rule in SQL), up to
+VYREON_NIGHTLY_WAIT_MINUTES (360, the drain's bound); past it the release stops with the queue paused (resume `--from 5`).
+The test runs release.sh's own query against the real schema: the nightly queued by `daily::queue_due` for 2026-11-23,
+its tape lease named (waited for), its day block not (drained), published under the withdrawn build, its pass run by
+the successor.
+
+## C-173 — An operator's seeding lease keeps a home's provider captures (fix list X29; 2026-12-02)
+*State: BUILT (core 9940499; migration 0093); tested on a scratch core with the real bucket and the droplet's retained
+captures (below); production seeded by nobody yet (the command below is the owner's or the coordinator's to run).*
+`vyreon-inputs keep FIRST LAST` (engine D-690) offers a home's held chains and quote files to core under a lease; C-160
+allowed only a lease of a run that fills inputs (DAY_BLOCK, REFCHECK, REPUBLISH), which an operator seeding core does not
+hold. A job kind of its own, SEED: `vyreon-core captures seed <profile> <build> <who> [hours]` opens one LEASED (6 h, at
+most 24; the token alone on stdout, a credential), `captures seed-end <job>` closes it and says what it kept. It has no
+next session, so it is never queued, claimed, scaled, counted by KEDA, or handed over; an expired lease leaves it DONE
+(`work::requeue`). `provider_capture::may` admits it for the members of its profile. No engine change was needed for the
+route (the keep reads the lease from VYREON_KEPT_LEASE).
+- **Tested (2026-12-02):** a scratch core on the laptop (migrations to 0094) with the real bucket `vyreon-data`; on the
+  droplet the s5c build's `vyreon-inputs keep` over a scratch home of symlinks to the retained home's XLB and SPY option
+  directories, reaching core through `ssh -R`. XLB 2025-01-22..01-28: 5 chains and 5 quote files kept in 2.7 s, each chain
+  with its 6 delivered expiries (C-174); then 2026-11-20..11-30 for XLB and SPY: 12 and 12 in 2.9 s (SPY's chain 1.0 MB
+  packed from 9.4 MB, its quotes 0.40 MB from 1.4 MB). `seed-end`: 17 chains (6.5 MB) and 17 quote files (2.5 MB) kept
+  under the job; a keep after it is refused ("the lease is gone"). The 34 objects stay in the bucket under
+  `provider/intrinio/` (real provider data, content-addressed: a production seed of the same chains writes the same keys).
+- **The whole retained home** (`/srv/vyreon-home/h5-acq`, read-only 2026-12-02): 64 assets x 378 sessions
+  (2025-01-22..2026-11-30), 24,192 chains and 24,192 quote files. Raw per session 87-126 MB of chain pages and 12-18 MB of
+  quotes (2025-01-22, 2025-09-23, 2026-11-30); packed about 9-10x and 3.5x: about 15 MB a session, **about 5.8 GB in the
+  bucket** (45 GB read from the droplet's disk). At the measured 8 objects a second, **about 1.7 hours** for the 48,384
+  objects (an estimate: the sample was 34 objects; core's answers through a port-forward and tunnel, not measured whole).
+- **The command (the operator's, after the release that carries 0093/0094 and an engine with D-720):** on the laptop,
+  `kubectl -n vyreon port-forward svc/vyreon-core 18080:8080`; the token `kubectl -n vyreon exec -c core deploy/vyreon-core
+  -- vyreon-core captures seed FREE_REPORT_64 <released build> droplet-seed 6 > <file, mode 600>` (the job's number on
+  stderr), copied to the droplet; a home of symlinks (`/root/seed-home/h5-acq/<asset>/options ->
+  /srv/vyreon-home/h5-acq/<asset>/options` for the 64, so the keep's log goes there, not into the retained home); then
+  `ssh -R 18080:127.0.0.1:18080 vyreon-engine 'VYREON_CORE_URL=http://127.0.0.1:18080
+  VYREON_KEPT_LEASE=$(tr -d "\n" < <file>) <the release's vyreon-inputs> keep --home /root/seed-home 2025-01-22
+  2026-11-30'`; then `vyreon-core captures seed-end <job>` and the token file deleted. Run again, it offers what is kept
+  already for nothing ("kept already").
+
+## C-174 — M0-IV-CHANGE's newly listed expiries are NOT APPLICABLE by the provider's record of listed expiries (fix list X19; engine D-720; 2026-12-02)
+*State: BUILT (core e0bc143, migration 0094; engine s5c b510213d); tested on the real case (core 9f334f7,
+`stream_census::an_expiry_first_listed_after_the_reference_is_not_applicable`); not verified on a real day.*
+M0-IV-CHANGE states NO_PRIOR_HISTORY on an axis whose expiry T-5's admitted chain did not list; core counted every such
+axis ABSENT (C-150) for want of a dated record of listings, and on every day with a newly listed weekly that is most of
+the options assets (SPY 2026-11-30: 112 pieces on 8 expiries; AAPL 56 on 4). The dated record is the provider's own,
+kept by core: each kept option chain (C-160) now states the native expiries the provider delivered in it (engine D-720:
+the admission's `delivered_native_expiries`; `core.provider_capture.expiries`, set from an offer of the same bytes for a
+chain kept before). At count time (`stream_census::listed_by_reference`) an M0-IV-CHANGE reading's NO_PRIOR_HISTORY on an
+expiry no kept chain of the asset lists on or before T-5 (five calendar sessions back), with T-5's own chain kept with its
+expiries, is stated at the grain `axis_expiry` (NOT APPLICABLE: first listed after T-5, no change from T-5 exists). A
+listed expiry T-5's chain dropped (an earlier chain lists it) and a reading without T-5's record stay ABSENT. The record
+is the provider's chains across sessions, not the day's computation (as `core.option_listing`, C-057). The test reads
+production's SPY 2026-11-30 stream with the droplet's retained SPY chains (2025-01-22..2026-11-30): 2026-12-07 first
+listed 11-23, 2027-01-08 11-25, 2027-05-28 and 2028-03-17 11-30, all after T-5 (11-20): 96 pieces NOT APPLICABLE (16 more
+private), ABSENT again with T-5's chain removed. Revisions counted before keep their counts.

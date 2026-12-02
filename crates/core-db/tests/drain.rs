@@ -217,6 +217,64 @@ async fn a_release_lets_running_blocks_finish_their_day() {
     scratch.drop().await;
 }
 
+/// release.sh's query (C-172, step 5's `nightly_stopped`) of the nightly leases a hand-over from `old` to `new` would stop,
+/// as the script sends it.
+async fn nightly_stopped(client: &Client, old: &str, new: &str) -> Vec<(i64, String)> {
+    let script = include_str!("../../../deploy/k8s/ops/release.sh");
+    let body = script.split("nightly_stopped() {").nth(1).and_then(|b| b.split("\n}").next()).expect("release.sh's nightly_stopped");
+    let sql = body.split("sql \"").nth(1).and_then(|b| b.rsplit_once('"')).expect("its query").0;
+    let sql = sql.replace("\\\"", "\"").replace("$OLD", old).replace("$BUILD", new);
+    client.query(sql.as_str(), &[]).await.unwrap().iter().map(|r| (r.get(0), r.get(1))).collect()
+}
+
+/// X18 (C-172): the release of 2026-11-24 21:02 UTC withdrew build 5f637983 under the nightly of 2026-11-23 and ended its
+/// day block's lease (job 20563, granted 14:03): 7 hours of the day lost, computed again under the successor 1ae946f7,
+/// which read what 5f637983 published (`core.reads_days_of`). Now: the nightly queued by core itself (priority 1) for its
+/// own build; while its tape capture runs, release.sh's step 5 waits for it (the hand-over would stop it); its day block
+/// running under the daily worker drains: the hand-over carries the nightly's history pass and lets the block finish
+/// the day, which publishes under the old build; the successor's pass then runs on it.
+// Origin (real failure): 2026-11-24 21:02 UTC: a release cancelled the 2026-11-23 nightly's day block, job 20563 (7 h)
+#[tokio::test]
+#[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
+async fn a_release_lets_the_running_nightly_publish() {
+    const NIGHT: &str = "2026-11-23";
+    let (scratch, mut client) = ready("c172_nightly").await;
+    let old = registered(&mut client, "slice-5f637983").await;
+    admit(&client, &old).await;
+    let daily = core_db::daily::Daily { profile: PROFILE.into(), build: old.clone(), from: NIGHT.into() };
+    let queued = core_db::daily::queue_due(&mut client, &daily, "2026-11-24 14:00:00+00").await.unwrap();
+    assert_eq!(queued.iter().map(|q| (q.session.as_str(), q.jobs.len())).collect::<Vec<_>>(), [(NIGHT, 3)]);
+    let new = registered(&mut client, "slice-1ae946f7").await;
+
+    // its tape capture runs: the hand-over would stop it, so release.sh waits
+    let tape = work::claim_as(&mut client, Kind::Tape, &old, "tape-h2x4s-bsb64", HOUR, true).await.unwrap().unwrap();
+    assert_eq!(nightly_stopped(&client, &old, &new).await, [(tape.job_id, "TAPE".to_owned())]);
+    client.execute("UPDATE core.job SET state = 'DONE', next_session = NULL, finished_at = now() WHERE job_id = $1", &[&tape.job_id]).await.unwrap();
+    client.execute("UPDATE core.lease SET ended_at = now(), outcome = 'DONE' WHERE job_id = $1", &[&tape.job_id]).await.unwrap();
+
+    // its day block runs under the daily worker: the drain takes it, release.sh does not wait
+    let nightly = work::claim_as(&mut client, Kind::DayBlock, &old, "day-block-daily-pxpsn-grtjr", HOUR, true).await.unwrap().unwrap();
+    assert_eq!(nightly.sessions, [NIGHT]);
+    assert!(nightly_stopped(&client, &old, &new).await.is_empty());
+    let preview = build::hand_over(&mut client, &old, &new, "release of 2026-11-24", true, None).await.unwrap();
+    assert_eq!(preview.draining.iter().map(|d| (d.job, d.session.as_str())).collect::<Vec<_>>(), [(nightly.job_id, NIGHT)]);
+    let carried: Vec<(String, String)> = preview.carried.iter().map(|c| (c.kind.clone(), c.first.clone())).collect();
+    assert_eq!(carried, [("ORDERED_PASS".to_owned(), NIGHT.to_owned())]);
+    build::hand_over(&mut client, &old, &new, "release of 2026-11-24", false, Some(&preview.token)).await.unwrap();
+    admit(&client, &new).await;
+    assert_eq!(run_pass(&mut client, &new).await, None, "the nightly's pass waits for its day");
+
+    // the nightly finishes its day under the withdrawn build and publishes it; the successor's pass runs on it
+    publish_day(&mut client, &old, &nightly, NIGHT).await.unwrap();
+    assert!(work::day_done(&mut client, &nightly.token, NIGHT).await.unwrap());
+    work::finish(&mut client, &nightly.token).await.unwrap();
+    assert_eq!(job(&client, nightly.job_id).await.0, "DONE");
+    assert_eq!(run_pass(&mut client, &new).await.as_deref(), Some(NIGHT));
+    let published: i64 = count(&client, "SELECT count(*) FROM vyreon.day_revision WHERE represented_date = '2026-11-23' AND state = 'PUBLISHED'").await;
+    assert_eq!(published, 3, "base, day-local and history");
+    scratch.drop().await;
+}
+
 /// The progress headline counts a day published by any build once, against every session a backfill block was
 /// scheduled over (live, 2026-11-25: "17 of 599" with 18 published: 2024-08-15 was published by job 21821, whose
 /// remaining range a hand-over replaced, so it lay in no unfinished or done job).
