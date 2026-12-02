@@ -1,4 +1,4 @@
-Copied from vyreon-engine `docs/PRODUCT_INTENT.md` on the `worker` branch (2026-11-29, at d94ccf69; first copied at the `engine-v1` tag, 2026-11-10). The engine copy is canonical; references to `docs/DECISIONS.md` mean the engine's.
+Copied from vyreon-engine `docs/PRODUCT_INTENT.md` on the `worker` branch (2026-11-29, at d94ccf69; first copied at the `engine-v1` tag, 2026-11-10; the 2026-12-02 edits of the engine's branch `s8` applied here too). The engine copy is canonical; references to `docs/DECISIONS.md` mean the engine's.
 
 This document is the ultimate guide (owner, 2026-10-18): the standing rules at the top of
 `docs/DECISIONS.md` and every dated decision yield to it.
@@ -269,6 +269,23 @@ computed again on the inputs it was first computed from, and a later fetch compa
 the kept one shows what the provider restated. Bulk inputs (option chains, snapshots,
 tapes) stay transient (D-306).
 
+## Standing product rulings (owner; moved here from core's MILESTONES on 2026-12-02, rulings census 2026-11-26)
+- **Launch (owner, 2026-11-14):** free and paid together where possible; free first if the paid product needs longer.
+- **Unattended (owner, 2026-11-16):** the weekly issue publishes every Sunday with no one touching the system.
+- **Verification shown (owner, 2026-11-18: "we definitely need to expose what we are doing in the marketing. Major
+  verification and checking areas should all be highlighted on vyreon-web eventually"):** the public site shows each
+  external check, its declared band, its latest result and its failures, in plain voice.
+- **The explainer (owner, 2026-11-21):** the paid product's explainer shows a real sample issue, the price, the refund
+  terms and the verification record. (Showing price and refund terms before a subscription may also be a legal duty in the
+  buyer's jurisdiction; which law applies is not established here: the owner's or a lawyer's check.)
+- **Readable and verifiable (owner, 2026-11-21: the aim is reports that are readable and verifiable, not "not looking like
+  AI", a framing that "is an absolute trap"):** explain freely, never invent a number (vyreon-reporter README "Owner
+  direction: readable and verifiable").
+- **Ads (owner, 2026-11-21; 2026-11-24: "ads is only a forcing function"):** paid ads only after free and paid are live,
+  and only to the paid product's explainer; search first.
+- **Availability (owner; recorded in core MILESTONES by 2026-11-21):** a weekly product on daily data; minutes of downtime are acceptable; no high
+  availability, replicas or SLOs.
+
 ## Reporter boundary
 
 Reporter is a separate machine and product component. It queries Engine through
@@ -360,7 +377,7 @@ net at USD 29), covering running costs (~USD 1,300–1,550/month incl. a possibl
 Enterprise upgrade) plus the AI subscriptions that build it (~USD 400/month),
 with margin. At those costs 100 payers leave roughly USD 500–750/month: upside,
 not an income (Codex economics, `commercial-research/2026-10-05/13_*` §6). The Enterprise upgrade itself is a data-driven decision at that point.
-No unrealistic growth assumptions; the kill criteria in MILESTONES.md still bind.
+No unrealistic growth assumptions; the kill criteria (engine `docs/COMMERCE.md`, "Kill criteria") still bind.
 Facts and pricing (owner, 2026-11-16): Intrinio Startup is billed USD 333 a month
 for four months, USD 666 for four, then USD 999 for four. The paid price is not
 decided: it is set once real paid issues exist, by comparing them with similar

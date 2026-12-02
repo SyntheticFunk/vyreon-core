@@ -3561,6 +3561,7 @@ token, a reading with the bearer sent), the line's unit tests.
 
 ## C-079 Recompute after a method change is planned and scheduled by core (owner, 2026-11-24: automation debt 5)
 *Status (2026-11-29): the watch's recompute is "off" for phase 1 (C-094 1; `deploy/k8s/20-core.yaml` VYREON_CORE_RECOMPUTE), not "each minute" (plan line 5.12, from `checks/decision-audit/remaining-2026-11-28.md` 3.3 (c) row 11, PROVEN texts), rows 11 and 12.*
+*Status (2026-12-02, fix list C4): selecting days by method label is how core implements the owner's "recompute only where published values change" (2026-11-26, rulings census #58, replacing 2026-11-24's "OR a method version changes"). The engine's labels carry it (D-273 and #58): a change that moves a published value bumps its measurement's label, a change that moves none keeps the label ("a day whose values do not change keeps its older method label"), and where it cannot be told whether values move the label is bumped, so the day is recomputed. Core cannot see values before computing them; a label is the engine's statement that they move. The rule therefore holds only as far as label discipline does (each release's canary compares the outputs). The watch's recompute stays off for phase 1 (`VYREON_CORE_RECOMPUTE`, C-094 1), since phase 1 is one build from scratch; `core-db/src/recompute.rs:1-11`.*
 - **A build's methods** are what it publishes: every row carries its measurement's science and method
   version (engine D-273); the engine keeps no list of them, and the inventory has none. So core reads a
   build's own labels per layer from its newest ordinary revision of each (a day block's base and
@@ -4563,6 +4564,7 @@ counted before 0076 have no rows (none carries an observation role).
 
 ## C-113 — Core's log reconciled with its code and manifest (plan line 5.12)
 *Status (2026-11-30): on `main` by the release core-rel1 (plan line 5.1; merge 74c05eb of core-s16 into main); not deployed; not verified on a real day. Its "Not done here" is done: C-100 to C-103 reach `main` with this release.*
+*Status (2026-12-02, fix list C2b): the basis of `MAX_ENTRY_BYTES` (256 MiB, `core-contract/src/lib.rs:45`, read at `:282-286`). It is a memory bound for the reader, not a rule about data: the publish reads each bundle entry into memory, and the bound caps what one entry can make it allocate (the upload limit caps only the compressed bytes). Measured (production, read-only, 2026-12-02): the largest of the 62,204 product streams stored is NVDA 2024-07-12's M0-GAMMA, 49,805,311 bytes uncompressed (M0-GAMMA median 5.8 MB; M0-IV-PROFILE at most 7.9 MB); so the bound is about 5 times the largest real entry, not the "two orders of magnitude" the comment gives (that compares with the 2.3 MB typical entry of 2025-12-10). An entry above it refuses the bundle, so the day fails to publish loudly (the publish alert), which is the right failure for a reader's memory bound; no published value is judged by it. The comment's figure is to be corrected with the next edit of that file.*
 **State: records only (no code).** On `core-s16`. Status lines added, each citing its source: the supersessions the audit
 found without a line (`checks/decision-audit/remaining-2026-11-28.md` 3.3 (c) row 11: C-007, C-012, C-015, C-018, C-035, C-059,
 C-065, C-066, C-073, C-075, C-084, C-086, C-090; and the line 5.8/5.3 ones on C-063, C-064, C-097, C-100, C-103..C-108); the
@@ -5361,3 +5363,85 @@ is the provider's chains across sessions, not the day's computation (as `core.op
 production's SPY 2026-11-30 stream with the droplet's retained SPY chains (2025-01-22..2026-11-30): 2026-12-07 first
 listed 11-23, 2027-01-08 11-25, 2027-05-28 and 2028-03-17 11-30, all after T-5 (11-20): 96 pieces NOT APPLICABLE (16 more
 private), ABSENT again with T-5's chain removed. Revisions counted before keep their counts.
+
+## C-180 — The listing-transfer census: ARKK is Network B's only transfer since 2023-05; PLTR and WMT moved from NYSE to Nasdaq (fix list X53; C-170; stream S8; 2026-12-02)
+*State: SETTLED, PROVEN on production's tape caches (read-only). Nothing to build for the reader; recording PLTR's and WMT's
+transfers in `listings.json` as dated facts is proposed as a new line.*
+Read: every `VYREON-REPLAY-CONSOLIDATED@14` cache in `core.tape_cache` (55,998 rows, 2023-05-24..2026-11-27; 128 absent: all 64
+members on 2025-01-10 and 2025-01-13, Network A's HTTP 500; 10 two-tape sessions with no listing counts), each body's
+`listing_market_center`, `listing_market_stated`, `listing_market_basis` and `listing_corrected_close_senders` (engine
+`h3-replay/src/session.rs` `resolve_listing`). Network B has 40 members. On none did two markets send a `9` on one session,
+and none had a `9` from a market that does not list it. The 38 NYSE Arca members' basis-1 sender is Arca (P) on every
+session that names one (803 to 865 sessions each; the gaps are days without a `9` market-wide, 2023-10-26, 2024-09-12,
+2025-08-12, 2026-01-02, and scattered single days). INDA (Cboe BZX) has only BZX's `9` (from 2025-09-08) and BZX's opening
+auctions. ARKK: Arca's `9` to 2025-03-28 (last), BZX by its own opening auction from 2025-03-31 and BZX's `9` from 2025-09-04:
+the transfer C-170 records, and the only one on Network B. Off Network B the tape itself changed twice: PLTR from Network A
+(NYSE `9`, last 2024-11-25) to the UTP tape from 2024-11-26, WMT likewise (last NYSE 2025-12-08, UTP from 2025-12-09). On
+Network A and the UTP tape the plan names the listing market by the tape the session is on (D-412), so the reader needs no
+record for them (HYPOTHESIS: read from `resolve_listing`, not tested on those sessions). The public dates of both moves to
+Nasdaq match from memory (not re-read). No BZX `9` reached the caches before September 2025 and no Arca `9` before 2023-09:
+a transfer then would show only as one market's `9` stopping and another's opening auctions starting, and no Arca member's
+`9` stopped.
+
+## C-181 — The rulings census applied: the engineering rulings recorded, the standards checked, the unsure settled (fix list W3; `~/claude-artifacts/rulings-census-2026-11-26.md`; stream S8; 2026-12-02)
+*State: RECORDED. The intent items are in PRODUCT_INTENT (both copies, engine `s8`); the change-control items are engine D-740;
+the MILESTONES section "Standing owner rulings" is cut to the KEEP rows and pointers by the coordinator (it is his file).*
+The census split the 71 standing rulings of core MILESTONES (2026-11-26). The owner's five decisions were applied then
+(8d0b685: #35, #6 "without asking", #41, #40 retired; #43 one audit per release; #58 recompute only where values change).
+**Already recorded elsewhere (the MILESTONES copy goes):** #3 C-078, #10 C-060, #45 and #46 D-396/D-397, #47 D-397, #50 D-305,
+#51 D-105, #59 C-054/C-058/C-059 (then C-119), #60 C-052, #69 C-073, #61 C-043. **Recorded here (each the owner's, dated in
+MILESTONES; state as given):**
+1. #16 (2026-11-16) No per-rule counters: the census reads outputs (the tallies), not rule-by-rule tracking. Built (the census).
+2. #18 (2026-11-21) Reporter is a job core runs on its node, started when the week is published and checked, reading core's
+   API inside the cluster. Decided, not built (Reporter is phase 2).
+3. #19 (2026-11-17/21) Core pushes pages to the web and the paid issue to beehiiv; the web only receives and serves, holds no
+   credential into core and never calls in ("the public web is the attack surface"). Reason: least privilege (Saltzer and
+   Schroeder, "The Protection of Information in Computer Systems", design principle (f), read 2026-12-02 on the authors' MIT
+   copy; the journal, Proc. IEEE 63(9), 1975, from memory). Decided, not built.
+4. #21 (2026-11-21) End state, amending C-002: two permanent machines, core (always-on node: database, core service,
+   scheduling, archive, Reporter) and web (serves what core pushes); workers on demand; the `vyreon-engine` droplet retires once
+   daily runs are live on the cluster, its perishable captures archived through core and its database carried in. Decided.
+5. #25 A publish-time number check in Reporter (every number in an issue equals the served value it cites): Reporter's
+   control implementing priority 1 for the issue. Decided, not built (Reporter).
+6. #30 CI as the home for agentic loops once there is revenue (agent loops cost API billing). Decided, deferred by its own
+   condition.
+7. #36 Optimization passes repeat while the measured gain pays for the effort ("reality judges"). Settled (was UNSURE on
+   timing): a speed-only change moves no value but is code, so during production it ships only as an operations fix through
+   the canary gate (AGENTS "Running the build"); otherwise it waits for the next fix pass.
+8. #42 "At most three agents at once on the laptop" was a working practice (ms1121 L222), not the owner's number: its basis
+   is the laptop's memory (11 GB shared with the owner's sessions; parallel work sized by resident memory, about 5-6 GB in all,
+   after the B0 OOM of 2026-10-24). Settled: a memory budget, not an agent count.
+9. #44 A finding claiming a wrong number gets its occurrence count in the published database before it can justify a
+   hand-over: now in `tools/audit/README.md` step 2 (this commit); the README's 2026-11-15 cut line marked superseded.
+10. #56 EVC01's "20-sample minimum" (MIN_PRIORS 20) is retired by D-572 (q90 from one prior, its count beside it); 189 of 252
+   is only BELOW_75_COMPLETE's boundary. Settled (was UNSURE).
+11. #57 "The 80% coverage target is a goal, not a rule" (2026-11-14) is superseded for phase 1 by the owner's 95% gate
+   (2026-11-29, PRODUCT_INTENT "Continuous by construction"): no PRODUCT_INTENT change.
+12. #58 settled by the owner (2026-11-26); core's implementation recorded on C-079 (fix list C4).
+13. #67 (2026-11-25) Amends C-050: Discord posts in plain language, no job, lease, build or decision codes; the red circle only
+   when the owner is needed. Built (d202eca, 2148bd0, f75d829).
+**Standards (#34, #39, #48, #49, #52, #55, #62, #68), checked 2026-12-02:** #39 and #62: Google, *Site Reliability
+Engineering* (2016), ch. 15 "Postmortem Culture: Learning from Failure" and ch. 6 "Monitoring Distributed Systems" ("Every
+page should be actionable."), read on sre.google. #49: BLS, CPI Questions and Answers: CPI-U and CPI-W "are final when
+issued" (read on bls.gov). #34: Fowler (with Kent Beck), *Refactoring*, 2nd ed., 2018: the book read on martinfowler.com; the
+"Two Hats" section's place in chapter 2 NOT re-read (cite the book, not the chapter). IEEE 1028-2008 is "IEEE Standard for
+Software Reviews and Audits" (inactive-reserved since 2019-11-07; read on standards.ieee.org): it defines review types, not a
+cadence, so #43 stays the owner's. #48 (D-390), #52 (D-412), #55 (D-404) and #68 (D-461) keep their homes and citations.
+**Unsure, settled:** #6 and #35 by the owner (8d0b685); #36, #42, #56 above; #58 by the owner; #23's legal part (whether price
+and refund terms must be shown before a subscription: ROSCA, 15 U.S.C. §8403, or Alberta law; from memory) is not settled
+by any rule here: a question for the owner (a lawyer's check before the explainer takes payment).
+
+## C-182 — The droplet's continuity capture of 2026-11-30's daily bars: the disk event's reserve, not a capture fault (fix list X7; stream S8; 2026-12-02)
+*State: CAUSE PROVEN (read-only on the droplet); nothing to build in code. Verified when the droplet's next capture run (12:00 UTC,
+2026-12-02, disk at 64%) re-captures 2026-11-30's daily bars; not seen yet when this was written (09:50 UTC).*
+The droplet's `vyreon-capture` run of 2026-12-01 12:00 UTC captured 2026-11-30's daily bars for all 64 (each batch exit 0, e.g.
+SPY's `h5-acq/SPY/daily/2026-11-30`, two pages, `terminal_complete`); the planner then schedules each date's daily re-capture
+(`vyreon-inputs` "daily re-capture"), so "still missing" lists them until the re-capture lands. The re-captures of the
+2026-12-02 02:00 UTC run (attempts r1-r3, all 64) failed `daily transport:Capacity`. In the droplet's engine (3dcb790a)
+`Capacity` on a first page of 782 bytes can only be `transport.rs` `disk_admit`, which refuses a write unless the volume keeps
+max(5 GiB, a fifth of its capacity) free (about 62 GB of the 309 GB root disk). The disk was full: `journalctl` shows
+rsyslogd's "No space left on device" at 2026-12-02 01:12:39 UTC (the fix-pass streams' builds on the shared droplet, the
+event the stream brief names). The logs of 2026-11-30 and 2026-12-01 hold no `Capacity`. So the failures are that event's,
+not a provider or capture fault (the line's "not caused by the disk event" does not hold). Now 113 GB free. Two consequences,
+proposed as lines: builds on the shared droplet keep its root disk under 80% (the capture's own reserve), and the droplet's
+health check alerts on a capture `Capacity` failure or a root disk above 80% (an observability gap: only the coordinator saw it).

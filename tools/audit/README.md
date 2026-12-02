@@ -21,8 +21,10 @@ Everything the loop needs is in this directory, so a new session can run it with
    on each old finding and an attack on the new code.
 2. **Triage.** Each report goes to a fresh reader with `briefs/triage.md` (add the repository and the
    report's path at the end): every finding is REAL, NOT REAL, BY DECISION or UNCERTAIN, with
-   file:line. Triage files go under `triage/` beside the reports.
-3. **Cut line** (owner, 2026-11-15). A REAL finding **blocks the build** only if it would put a wrong
+   file:line. Triage files go under `triage/` beside the reports. A finding that claims a wrong number gets its occurrence
+   count in the published database before it can justify a hand-over (owner ruling, rulings census #44, 2026-11-26).
+3. **Cut line** (owner, 2026-11-15; superseded for this stage by "one audit per release ... EVERY real finding fixed",
+   owner 2026-11-24, step 6, and by the fix list's "nothing listed", owner 2026-12-01: kept as history). A REAL finding **blocks the build** only if it would put a wrong
    number in the database or could only be corrected by a full rebuild. The rest are listed in
    `docs/MILESTONES.md` under Open and fixed later by a scoped republish. The owner sees the triage
    at each audit: what blocks, what waits, with before and after numbers where a value moves.
