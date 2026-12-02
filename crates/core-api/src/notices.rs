@@ -97,14 +97,6 @@ async fn post(http: &reqwest::Client, webhook: &str, message: &str) -> Outcome {
     }
 }
 
-/// Sends what is unsent, oldest first, stopping at the first post not delivered so notices stay
-/// in order. One sender (one core, C-053). A post whose outcome is unknown is not sent again for
-/// `UNCONFIRMED_SECONDS`: at least once, the residual is a duplicate after a lost answer or a
-/// restart mid-send (Discord's webhook takes no idempotency key). Returns how many were sent.
-pub async fn send_unsent(app: &App, http: &reqwest::Client, webhook: &str) -> Result<usize, String> {
-    send_unsent_on(app, http, webhook, Channel::Alerts).await
-}
-
 /// `send_unsent` for one channel (C-065): each channel's posts in their own order, to its own
 /// webhook, so a progress post not delivered never holds back or repeats an alert. Progress posts
 /// older than `progress::STALE_HOURS` are dropped first (a backlog is history the log keeps).

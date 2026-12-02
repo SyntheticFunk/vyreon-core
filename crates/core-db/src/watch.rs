@@ -1352,12 +1352,6 @@ pub const WAIT_GRACE_MINUTES: f64 = 15.0;
 /// (measured 2026-11-24; later days about 37 minutes). 240 = that worst case and an hour's margin.
 pub const DOWNLOAD_STEP_MAX_MINUTES: f64 = 240.0;
 
-/// Whether a reported step is a download (`DOWNLOAD_STEP_MAX_MINUTES`).
-pub fn is_download_step(step: &str) -> bool {
-    let s = step.trim_start().to_ascii_lowercase();
-    s.starts_with("download") || s.starts_with("fill")
-}
-
 /// C-073 (live investigation, 2026-11-24: the daily run's worker heartbeated through an hour's
 /// deliberate EXQ01 cutoff wait, indistinguishable from a stall): a live lease whose worker reports
 /// its steps (`work::report_step`; a worker that never reported one, an image before it, is not
@@ -1710,16 +1704,6 @@ pub fn alert_for(kind: &str, summary: &str, _command: &str) -> String {
     }
     text.push_str(" The coordinator is on it.");
     text
-}
-
-/// `alert_for` as the alerts channel carries it (`notice::alert`: `plain::for_alert`).
-pub fn posted_alert(kind: &str, summary: &str, command: &str) -> String {
-    crate::plain::for_alert(&alert_for(kind, summary, command))
-}
-
-/// `resolved_text` as the alerts channel carries it.
-pub fn posted_resolved(summary: &str, age_seconds: i64) -> String {
-    crate::plain::for_alert(&resolved_text(summary, age_seconds))
 }
 
 pub fn resolved_text(summary: &str, age_seconds: i64) -> String {

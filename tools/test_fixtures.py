@@ -17,3 +17,15 @@ def test_a_tracked_file_is_no_fixture():
     assert tracked <= fixtures.tracked(d)
     assert all(os.path.isfile(os.path.join(d, t)) for t in tracked)
     assert not tracked & {r for _, rels in fixtures.entries(d) for r in rels}
+
+
+# Origin (real failure, fix list X86, found by S12 2026-12-02): `fixtures.py add` on an unfetched directory rewrote its
+# manifest from the files present and dropped every fixture not fetched; core's own manifest, none of its files present
+def test_add_on_an_unfetched_directory_keeps_every_entry(tmp_path, monkeypatch):
+    src = os.path.join(REPO, "crates/test-support/fixtures", fixtures.MANIFEST)
+    with open(src, encoding="utf-8") as f:
+        text = f.read()
+    (tmp_path / fixtures.MANIFEST).write_text(text, encoding="utf-8")
+    monkeypatch.setattr(fixtures, "settings", lambda: {"unused": True})
+    assert fixtures.add(str(tmp_path)) == 0
+    assert (tmp_path / fixtures.MANIFEST).read_text(encoding="utf-8") == text

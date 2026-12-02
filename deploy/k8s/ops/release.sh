@@ -54,7 +54,8 @@
 #      (`/opt/vyreon/build-warnings.txt`), refused above WARNINGS_ENGINE (N5a); and on `git archive <commit>` of
 #      VYREON_ENGINE_REPO, the real-data check (`checks/real_data.py`, T4a: IEEE special values in tests outside
 #      h1-numerics, random-number generators, a test without its origin line, a digest assert not on
-#      `checks/digest-allow.txt`, and the REPLACE count, refused once REFUSE_REPLACE=1) and the guard sweep
+#      `checks/digest-allow.txt`, and the REPLACE count, refused with REFUSE_REPLACE=1), the dead-code check
+#      (`checks/dead_code.py`, N6: a pub item or binary with no production caller) and the guard sweep
 #      (`checks/guards.py` against `checks/guard-census.tsv`, E56: every reason in the code has a ground)
 #   2  push the image to the registry
 #   3  `vyreon-core build register -` (the inventory on stdin)
@@ -115,12 +116,12 @@ SCALEDJOBS=(tape day-block day-block-daily ordered-pass refcheck republish)
 CHECKS=$HERE/checks
 CANARY_HOURS=${VYREON_CANARY_HOURS:-10}
 PROFILE=${VYREON_PROFILE:-FREE_REPORT_64}
-# T4a (owner 2026-12-01): the REPLACE count (tests still to rebuild on their real case) is reported, and refused once the
-# fix pass's test streams (S1-S4, S7) have finished: then this becomes 1
-REFUSE_REPLACE=0
-# N5a: the compiler warnings each image's build may carry, the counts its build recorded on 2026-12-01 (eng-rel4
-# 1ec95a6e, core main baabe44); a build that adds one is refused. S7's N5b brings both to 0, and these with them
-WARNINGS_ENGINE=3
+# T4a (owner 2026-12-01): the REPLACE count (tests still to rebuild on their real case) is refused since the fix pass's
+# test streams (S1-S4, S7) finished (S7b, 2026-12-02: 0 tags on the engine and core)
+REFUSE_REPLACE=1
+# N5a: the compiler warnings each image's build may carry; a build that adds one is refused. N5b (S7b, 2026-12-02)
+# brought both workspaces to 0
+WARNINGS_ENGINE=0
 WARNINGS_CORE=0
 
 # Every step the header documents is defined (C-077 audit fix 6cb40c2 dropped step 10, the queue resume, unnoticed:
@@ -370,6 +371,13 @@ source_checks() {
   python3 "$CHECKS/real_data.py" "$tree" --allow "$CHECKS/digest-allow.txt" "${flags[@]}" > "$DIR/real-data-$name.txt" \
     || fail "the real-data check refused $name (T4a): $(grep -E 'REFUSED' "$DIR/real-data-$name.txt" | sed 's/^ */; /' | tr -d '\n') (report $DIR/real-data-$name.txt)"
   say "   real-data check: passed; $(grep -E 'REPLACE pending' "$DIR/real-data-$name.txt" | sed 's/^ *//')"
+  # N6: no pub item or binary without a production caller (the engine's callers include core's tree, which runs its
+  # binaries); the kept ones are named with their reason in checks/dead-code-allow.txt
+  local callers=()
+  ((engine)) && callers=(--callers "$(cd "$K8S/../.." && pwd)")
+  python3 "$CHECKS/dead_code.py" "$tree" "${callers[@]}" --allow "$CHECKS/dead-code-allow.txt" > "$DIR/dead-code-$name.txt" \
+    || fail "the dead-code check refused $name (N6): $(head -2 "$DIR/dead-code-$name.txt" | tr -s ' ' | tr '\n' ';') (report $DIR/dead-code-$name.txt)"
+  say "   dead-code check: no pub item or binary without a production caller"
   ((engine)) || return 0
   python3 "$CHECKS/guards.py" "$tree" "$CHECKS/guard-census.tsv" > "$DIR/guards-$name.txt" \
     || fail "the guard sweep refused $name (E56): $(grep -E 'REFUSED' "$DIR/guards-$name.txt" | sed 's/^ */; /' | tr -d '\n') (report $DIR/guards-$name.txt)"

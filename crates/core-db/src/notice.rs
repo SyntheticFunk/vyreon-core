@@ -85,23 +85,6 @@ pub async fn queued(db_client: &impl GenericClient, key: &str) -> Result<bool, S
     Ok(db_client.query_opt("SELECT FROM core.notice WHERE once = $1", &[&key]).await.map_err(db)?.is_some())
 }
 
-/// The oldest posts for the owner's channel not sent yet.
-pub async fn unsent(db_client: &impl GenericClient, limit: i64) -> Result<Vec<(i64, String)>, String> {
-    unsent_on(db_client, limit, Channel::Alerts).await
-}
-
-/// The oldest posts for `channel` not sent yet.
-pub async fn unsent_on(db_client: &impl GenericClient, limit: i64, channel: Channel) -> Result<Vec<(i64, String)>, String> {
-    let rows = db_client
-        .query(
-            "SELECT notice_id, message FROM core.notice WHERE post AND sent_at IS NULL AND refused_at IS NULL AND channel = $2 ORDER BY notice_id LIMIT $1",
-            &[&limit, &channel.name()],
-        )
-        .await
-        .map_err(db)?;
-    Ok(rows.iter().map(|r| (r.get(0), r.get(1))).collect())
-}
-
 /// A post taken for sending: its id and its text.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Post {

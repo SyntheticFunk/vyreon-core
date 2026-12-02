@@ -282,29 +282,35 @@ def entries(directory):
 
 
 def add(directory, origin=None, requests=None):
-    """The manifest of `directory` from its untracked files (each top-level entry a fixture), every file uploaded once."""
+    """The manifest of `directory` from its untracked files (each top-level entry a fixture), every file uploaded once.
+    A file the manifest names that is not on disk (an unfetched directory) keeps its entry (fix list X86: `add` rewrote
+    the whole manifest from the files present and dropped every absent fixture); a fixture is removed from the manifest by
+    hand."""
     s = settings()
     if not s:
         raise SystemExit("no Spaces key: set VYREON_CORE_SPACES_KEY_FILE or _KEY_ID_FILE and _SECRET_FILE")
     path = os.path.join(directory, MANIFEST)
-    old = {name: (meta, {rel: req for _, _, rel, req in files}) for name, meta, files in (read_manifest(path) if os.path.exists(path) else [])}
+    old = {name: (meta, files) for name, meta, files in (read_manifest(path) if os.path.exists(path) else [])}
     requests = requests or {}
+    present = dict(entries(directory))
     fixtures = []
-    for entry, rels in entries(directory):
-        full = os.path.join(directory, entry)
-        meta, old_req = old.get(entry, ({}, {}))
+    for entry in sorted(set(old) | set(present)):
+        meta, old_files = old.get(entry, ({}, []))
         meta = dict(meta)
         if "request" not in meta and "origin" not in meta:
-            meta["origin"] = origin or git_origin(full)
-        files = []
-        for rel in rels:
+            meta["origin"] = origin or git_origin(os.path.join(directory, entry))
+        old_req = {rel: req for _, _, rel, req in old_files}
+        on_disk = {}
+        for rel in present.get(entry, []):
             p = os.path.join(directory, rel)
             sha = sha256_file(p)
             if not spaces_has(s, sha):
                 with open(p, "rb") as f:
                     spaces_put(s, sha, f.read())
-            files.append((sha, os.path.getsize(p), rel, requests.get(rel) or old_req.get(rel)))
-        fixtures.append((entry, meta, files))
+            on_disk[rel] = (sha, os.path.getsize(p), rel, requests.get(rel) or old_req.get(rel))
+        # the manifest's order kept: each named file as on disk, or its entry where it is absent; new files after
+        files = [on_disk.pop(f[2], f) for f in old_files if f[2] in on_disk or not os.path.exists(os.path.join(directory, f[2]))]
+        fixtures.append((entry, meta, files + list(on_disk.values())))
     write_manifest(path, fixtures)
     print(f"{path}: {len(fixtures)} fixtures, {sum(len(f[2]) for f in fixtures)} files")
     return 0

@@ -1352,16 +1352,6 @@ pub async fn heartbeat(client: &mut Client, token: &str, lease_seconds: f64) -> 
 /// C-073: the longest a declared wait may reach ahead of now.
 pub const WAIT_MAX_HOURS: f64 = 24.0;
 
-/// C-073: a worker's report of the step it is on and of any deliberate wait (`waiting_until`, an
-/// instant, with its `reason`; both or neither), kept per lease (`core.lease_step`). A step or a wait
-/// that differs from the last report starts its clock (`step_since`): the worker's own progress mark
-/// for the watch's NO_PROGRESS; the same report again only says the worker is alive. Refused: an empty
-/// or long text, one a credential pattern matches (never stored), a wait that is not an RFC 3339
-/// instant or is more than `WAIT_MAX_HOURS` ahead (one already over is kept).
-pub async fn report_step(client: &mut Client, token: &str, step: &str, waiting_until: Option<&str>, reason: Option<&str>) -> Result<(), LeaseError> {
-    report_step_with(client, token, step, waiting_until, reason, None).await
-}
-
 /// `report_step` with the step's `progress` (C-073 hotfix: "chains 41 of 64", "312 MB of 1.9 GB"; 1 to
 /// 200 characters): a report whose step, wait, reason or progress differs from the last is progress for
 /// NO_PROGRESS (`step_since`), so a long step that reports how far it is never alerts; the same report

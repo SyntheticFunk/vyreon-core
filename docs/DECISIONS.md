@@ -5679,3 +5679,35 @@ records): 71 readings, 34 float-noise leaves (largest 3.7e-13, M0-GAMMA's stream
 VS-Q01 (counts moved, label h2-q01-0.1.0 unchanged: tied by hand to D-575 in the test), M0-GAMMA (label unchanged),
 DLM-BETA@2.2.0 and INT-ACT-TV15@6 (bumps no entry of that record names). Labels bumped without a decision naming them are
 what the census will meet: a label bump should name its decision (proposed line).
+
+## C-220 — The census's classes for the M0 solver's states and M0-IV-CHANGE's undefined logs (fix list X88; engine D-731 (b), D-756, D-759; stream S7b; 2026-12-02)
+*State: BUILT (s7b-core 90f6d60), untested until a real day (production's tallies hold none of these reasons yet).*
+NO_TIME_VALUE (an option price at or below its exercise value: no volatility maps to it) and ZERO_LOG_DENOMINATOR
+(M0-IV-CHANGE's log ratio over a zero prior) are UNDEFINED ON THE DAY; M0-IV-CHANGE's LOG_OF_NON_POSITIVE and
+ZERO_DENOMINATOR were already. OUTSIDE_SOLVER_DOMAIN (since D-756 only a volatility outside the solver's bracket [0.001, 5])
+and NUMERICAL_NONCONVERGENCE (a volatility that exists, not settled) are the engine's own limits: the scorecard classes them
+ENGINE FAULT (`coverage::ENGINE_LIMITED_REASONS`), while `watch::ENGINE_REASONS`, the run's faults the alerts count, is
+unchanged. Both count against coverage either way; only the column changes.
+
+## C-221 — The dead-code check and the release's last two settings (fix list N5b, N6, T4a; stream S7b; 2026-12-02)
+*State: BUILT (s7b-core b565a66..512a9dd, 0638ebb); the engine and core lists empty on S7b's tips.*
+`deploy/k8s/ops/checks/dead_code.py` lists every pub item no production code uses (by whole word, comments, strings and
+test code aside: a crate's tests, a `#[cfg(test)]` item or module, a test-only feature, a crate other crates take only as a
+dev-dependency) and every binary no production file names (production Rust, deploy/, tools/, and for the engine core's
+tree, which runs its binaries; the build record's list of binaries is no caller). Its list is a lower bound (a name another
+item shares is not listed). Kept items are named with their reason in `checks/dead-code-allow.txt`: the replay reader's
+four (an edit re-captures every tape) and two numbers production's SQL states. release.sh runs it at step 1 beside the
+real-data check and refuses a non-empty list; REFUSE_REPLACE=1 (no REPLACE tag left) and WARNINGS_ENGINE=0 (both
+workspaces warning-free, all targets).
+
+## C-222 — fixtures.py add keeps what is not on disk (fix list X86; stream S7b; 2026-12-02)
+*State: BUILT (s7b-core b97ca8b, engine 3e50e8fe), test `test_add_on_an_unfetched_directory_keeps_every_entry` (core's own
+manifest, unfetched).* `add` rewrote a directory's manifest from the files present, so run on an unfetched directory it
+dropped every fixture not fetched (S12). A file the manifest names that is absent keeps its entry and its order; a fixture
+is removed from a manifest by hand.
+
+## C-223 — The census's explanations file (fix list X95; C-216, engine D-740, D-822; stream S7b; 2026-12-02)
+*State: BUILT (`docs/image-diff-explanations.json`), used by `vyreon-core image-diff --explain` at the census.* The values
+production's TIP 2024-07-09 showed moving under an unchanged label (VS-Q01, M0-GAMMA, DLM-IMPLIED-PROBABILITY: inputs
+requoted under D-575's overlay rules) are tied there; the labels that moved without an entry naming them are tied by engine
+D-822. A state file: the census adds what its own run meets.

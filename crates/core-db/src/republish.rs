@@ -7,7 +7,7 @@
 //! The planner decides, per range, whether the scope is cheaper recomputed alone (SCOPED) or as the
 //! whole day (FULL, a day block): the recompute set and what a worker's day needs for it come from
 //! the engine's plans in the build's inventory (`core.build_republish`: one per family and per
-//! measurement, united here exactly as the engine unites them, `vyreon_graph::compose`); the costs
+//! measurement, united here: each family's and each measurement's needs together); the costs
 //! from what core's stored run reports measured, else the inventory's reference measurements. The
 //! rule is the measured cost alone: SCOPED when its estimate for the range is below FULL's.
 use serde_json::Value;

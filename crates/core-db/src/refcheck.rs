@@ -596,22 +596,6 @@ pub async fn queue_reruns(c: &impl GenericClient, profile: &str, from: &str, hou
 /// try covers a transient provider or node fault; a check that fails twice is the owner's to see).
 pub const RERUN_ATTEMPTS: i32 = 2;
 
-/// C-073: the dump a re-run's worker gives the reference suite (`--dump`), of the revisions its job
-/// names, from what core holds published: a tar of `store.jsonl` (one line per slot: `profile`,
-/// `measurement_id`, `object_id`, `revision_id`, `slot_state`, `method_version`, `science_version`,
-/// `body_sha256`, `body_text`, `receipt`, `stream`), `revisions.jsonl` (the base, then the day-local
-/// revision on it, each `PUBLISHED` as the suite reads a day under check) and
-/// `streams/<measurement>.<object>.<events sha256>.jsonl.gz` (each stream's events as core keeps them,
-/// gzip), exactly the engine's `refcheck::write_dump` layout. Only under a live REFCHECK lease.
-pub async fn dump(client: &mut Client, token: &str, session: &str) -> Result<Vec<u8>, LeaseError> {
-    let path = std::env::temp_dir().join(format!("vyreon-dump-{}-{}.tar", std::process::id(), sha256_hex(token.as_bytes()).get(..16).unwrap_or("x")));
-    let result = dump_to(client, token, session, &path).await;
-    let bytes = result.and_then(|()| std::fs::read(&path).map_err(|e| LeaseError::Failed(e.to_string())));
-    let _ = std::fs::remove_file(&path);
-    let _ = std::fs::remove_file(path.with_extension("store"));
-    bytes
-}
-
 /// `dump`, written to the file `out` as it is read (release audit, Gemini's suspicion 1: a day's
 /// streams are hundreds of MB; read row by row and written to disk, never held whole in memory).
 /// `store.jsonl` is written beside it first (`out` with the extension `store`) and appended last
