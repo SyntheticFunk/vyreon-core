@@ -268,7 +268,6 @@ const WATCH_LOG: &str = "kubectl -n vyreon logs deploy/vyreon-core";
 const DEADLINES: Part = Part { key: "deadlines", what: "check the sessions' publishing deadlines", kinds: &["SESSION_LATE", "REPORT_AT_RISK"] };
 const QUEUE: Part = Part { key: "queue", what: "check whether the work queue is paused", kinds: &["QUEUE_PAUSED"] };
 const FAILED_JOBS: Part = Part { key: "failed jobs", what: "check for work that failed for the last time", kinds: &["JOB_FAILED"] };
-const REFUSED: Part = Part { key: "refused days", what: "check for days the input plan refused", kinds: &["DAY_REFUSED"] };
 const PROVIDER: Part = Part { key: "provider", what: "check the provider's errors", kinds: &["PROVIDER_AUTH", "PROVIDER_ERRORS", "PROVIDER_THROTTLED"] };
 /// C-103: a sensor withheld across assets from one session to the next (`coverage::dark`).
 const DARK: Part = Part { key: "dark sensors", what: "check for a sensor that went dark across assets", kinds: &["SENSOR_WENT_DARK"] };
@@ -302,10 +301,9 @@ const SPEND_LINE: Part = Part { key: "spend line", what: "queue the morning's sp
 const RECOMPUTE: Part = Part { key: "recompute", what: "plan the recompute of days a new build's methods changed", kinds: &[] };
 /// C-103: the read of which sensors went dark (`coverage::refresh_dark`), after the minute's counting.
 const DARK_READ: Part = Part { key: "dark read", what: "read which sensors went dark across assets", kinds: &[] };
-/// C-115 and C-116: the judging of the days' shares (which may queue a day again) and the refused days' one retry.
+/// C-115: the judging of the days' shares (which may queue a day again).
 const SHARES_JUDGE: Part = Part { key: "shares judge", what: "judge the published days' final-slot shares and queue a departing day again", kinds: &[] };
-const REFUSAL_RETRY: Part = Part { key: "refusal retry", what: "queue a held refused day again once", kinds: &[] };
-const TICK_PARTS: [&Part; 8] = [&CHECK, &DIGEST, &WEEKLY, &SPEND_LINE, &RECOMPUTE, &DARK_READ, &SHARES_JUDGE, &REFUSAL_RETRY];
+const TICK_PARTS: [&Part; 7] = [&CHECK, &DIGEST, &WEEKLY, &SPEND_LINE, &RECOMPUTE, &DARK_READ, &SHARES_JUDGE];
 
 /// (owner, 2026-11-25) a failure's cause in plain words: the engine's reason, not its stop message's
 /// framing ("day D: stop: D not published: <reason>" says "<reason>").
@@ -402,13 +400,6 @@ async fn current(c: &impl GenericClient, s: &Settings, now: &str, open: &[Open],
                 })
                 .into_iter()
                 .collect())
-        })
-        .await?;
-    checked
-        .part(c, &REFUSED, async {
-            let mut found = Vec::new();
-            refused_days(c, &mut found).await?;
-            Ok(found)
         })
         .await?;
     checked
@@ -1010,8 +1001,6 @@ async fn failed_jobs(c: &impl GenericClient, found: &mut Vec<Found>) -> Result<(
              LEFT JOIN LATERAL (SELECT l.lease_id FROM core.lease l WHERE l.job_id = j.job_id AND l.outcome IN ('FAILED', 'EXPIRED')
                                 ORDER BY l.lease_id DESC LIMIT 1) f ON true
              WHERE j.state = 'FAILED' AND j.kind <> 'REFCHECK'
-               -- C-075: a day held for the input plan's refusal is DAY_REFUSED's, one alert for one cause
-               AND NOT EXISTS (SELECT FROM core.day_refusal r WHERE r.job_id = j.job_id AND r.lease_id = f.lease_id AND r.held)
              ORDER BY j.job_id",
             &[],
         )
@@ -1038,40 +1027,6 @@ async fn failed_jobs(c: &impl GenericClient, found: &mut Vec<Found>) -> Result<(
         });
     }
     Ok(())
-}
-
-/// C-075 (an observability gap, 2026-11-24): a day the engine's input plan refused and core held
-/// (`work::fail`), until the day is published (a day-local revision of it published after the refusal):
-/// one problem per day, naming the refused inputs, the job and its build.
-async fn refused_days(c: &impl GenericClient, found: &mut Vec<Found>) -> Result<(), String> {
-    let rows = c
-        .query(
-            "SELECT DISTINCT ON (r.profile_id, r.session) r.session::text, r.job_id, r.engine_build, r.inputs, r.profile_id
-             FROM core.day_refusal r
-             WHERE r.held
-               AND NOT EXISTS (SELECT FROM vyreon.day_revision d
-                               WHERE d.represented_date = r.session AND d.profile_id = r.profile_id AND d.day_local
-                                 AND d.state = 'PUBLISHED' AND d.published_at > r.refused_at)
-             ORDER BY r.profile_id, r.session, r.refused_at DESC",
-            &[],
-        )
-        .await
-        .map_err(db)?;
-    for r in &rows {
-        let (day, job, build, inputs): (String, i64, String, String) = (r.get(0), r.get(1), r.get(2), r.get(3));
-        found.push(Found {
-            kind: "DAY_REFUSED",
-            key: format!("day {day}"),
-            summary: format!("Day {day} refused by the engine's input plan (job {job}, build {}): {}", short_build(&build), one_line(&inputs, 240)),
-            command: format!("vyreon-core evidence show {job}"),
-            detail: None,
-        });
-    }
-    Ok(())
-}
-
-fn short_build(build: &str) -> &str {
-    build.get(..8).unwrap_or(build)
 }
 
 /// (d) The provider failing, from the failure evidence's decisive text (its stop message and the
@@ -1724,7 +1679,6 @@ pub fn consequence(kind: &str) -> (bool, &'static str, Option<&'static str>) {
         "TAPE_BINS_DEPARTED" => (true, "the readings of those assets' missing bins are absent that day, with their cause", None),
         "TRADES_API_NOT_RECORDED" => (true, "those assets' interval volumes and trade counts publish the tape's own, short of the official volume since November 6, with no record of the trades API beside them", None),
         "TAPE_CAPTURE_LOW" => (true, "the day's tape counted less of those assets' official volume than usual; their readings are published on what the tape holds", None),
-        "DAY_REFUSED" => (true, "that day stays unpublished (readers see it missing, with its cause); nothing more is tried on it", None),
         "STOP_RULE" => (true, "the owner's rule stops phase 1 for a fix and a restart, once the coordinator confirms it is the engine", None),
         "SPEND" => (false, "the spend nears or passes the owner's ceiling", Some("decide whether to go on: raise the ceiling, or stop the workers")),
         _ => (false, "", None),
@@ -2748,7 +2702,6 @@ pub async fn tick_within(client: &mut Client, s: &Settings, now: &str, budget: D
                 let stopped = crate::backfill::stopped(&*client).await.unwrap_or(false);
                 if Instant::now() < until {
                     outcomes.push((&SHARES_JUDGE, crate::departure::judge_shares(client, &s.profile, stopped).await.map(|_| ())));
-                    outcomes.push((&REFUSAL_RETRY, crate::departure::retry_refused(client, &s.profile, now, stopped).await.map(|_| ())));
                 }
                 if let Some(r) = s.recompute.as_ref().filter(|_| !stopped) {
                     outcomes.push((&RECOMPUTE, crate::recompute::auto(client, &s.profile, r, s.spend.as_ref(), now).await.map(|_| ())));

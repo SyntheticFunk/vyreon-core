@@ -4,7 +4,7 @@
 //! lost: killed, evicted, its node gone, or core not answering) or FAILED (the worker's own stop) is said once
 //! (`core.lease_death`), within `SAY_WITHIN_HOURS`, all those of one minute in one post. Its cause is the pod's own
 //! status where core could read it (the service reads it from the Kubernetes API: `core_api::deaths`), else what the
-//! lease says. A day the input plan refused is DAY_REFUSED's; a cancellation or a withdrawal is no death. This
+//! lease says. A cancellation or a withdrawal is no death. This
 //! replaces C-089's nightly-only post: the nightly's stops are said the same way, named as the nightly.
 use crate::notice;
 use crate::watch::{ZONE, one_line, plain_cause};
@@ -55,7 +55,6 @@ pub async fn pending(c: &impl GenericClient) -> Result<Vec<Death>, String> {
                     j.state, to_char(l.ended_at AT TIME ZONE $1, 'HH24:MI')
              FROM core.lease l JOIN core.job j USING (job_id)
              WHERE l.outcome IN ('EXPIRED', 'FAILED') AND l.ended_at > now() - make_interval(secs => $2::float8 * 3600)
-               AND strpos(COALESCE(l.failure, ''), 'refused by the input plan') = 0
                AND NOT EXISTS (SELECT FROM core.lease_death x WHERE x.lease_id = l.lease_id)
              ORDER BY l.ended_at, l.lease_id",
             &[&ZONE, &SAY_WITHIN_HOURS],

@@ -5485,3 +5485,19 @@ goes: `pass` and `pass_all_roots` are reported verdicts. Rule 3's "our volume om
 to the engine's D-362/D-390 (adjusted roots counted, FLEX never reaching the engine); the bands are unchanged. Running it by hand
 is by design, not a missing automation (AGENTS "a step done by hand a second time"): a scheduled check would bring a second
 provider into core's machinery. PROVIDER_FAULTS P-05 and P-12 already say "run by hand today" (C8a, core c82b676).
+
+## C-193 — C-075's hold of a day the engine's input plan refused, and C-116's retry of it, retired (fix list X75; engine D-670; stream S12; 2026-12-02)
+*State: BUILT (`s12-core`; migration 0096). Ships with the engine release that carries D-670 (eng-rel4 from S4); not before it.*
+Engine D-670: no input refuses a day; the day publishes with the readers of what it lacks withheld (ENGINE_FAULT or
+PROVIDER_INPUT_MISSING), and the worker's stop message "refused by the input plan" is gone (eng-rel4 54329fe7: no emitter).
+So core's machinery for it is never reached and is deleted: `work::fail`'s call of `refused` and the function,
+`refusal_inputs`, `PLAN_REFUSED`; the watch's DAY_REFUSED part (`refused_days`) and failed_jobs' exclusion of a held refused
+day; `departure::retry_refused` with `REFUSAL_RETRY_HOURS` and its tick part; the exclusions of a refusal's lease from the
+deaths post (`deaths::pending`) and from the stop rule's failed days (`stoprule`); the progress post's wording of the notice;
+and the two `plain` assertions on that notice's text (the tests die with their reason). Migration 0096 drops `core.day_refusal`
+and `core.refusal_retry`, both empty on production (read-only 2026-12-02: no day ever held or retried; it refuses to drop a
+table holding rows). The DAY_REFUSED kind stays allowed in `core.problem`'s check (no row has it; restating the list is not
+worth a lock). **Between core's deploy and the engine's release** (if core went first) an old engine's refused day would be
+retried to its last attempt and said as JOB_FAILED, as any failed day: the release order keeps them together. Untested: no
+path is left to test; the evidence test `job_evidence::each_attempt_leaves_its_evidence_once_and_it_is_read_back_whole`
+keeps its real 2024-07-16 refusal account as the evidence it stores.

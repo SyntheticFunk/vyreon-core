@@ -364,9 +364,7 @@ mod tests {
             "Engine build withdrawn: replaced by the phase-1 image (withdraw a build when its image is replaced)."
         );
         assert_eq!(plain("Hand-over 26: fc36eefb → 2dde1132, 42 blocks moved"), "Hand-over: the old build → the new build, 42 blocks moved");
-        assert_eq!(for_alert("Day 2025-12-10 refused by the engine's input plan (job 30012, build 3d7567c8): close_quotes"), "Day Dec 10 refused by the engine's input plan: close_quotes");
-        // a parenthesis of its own still goes whole, a quantity stays
-        assert_eq!(plain("Day 2025-12-10 refused by the engine's input plan (build 3d7567c8+aa11bb22cc33): close_quotes"), "Day Dec 10 refused by the engine's input plan: close_quotes");
+        // a quantity stays
         assert_eq!(plain("8 builds ran 12 jobs: 3 failed"), "8 builds ran 12 jobs: 3 failed");
     }
 
@@ -381,7 +379,6 @@ mod tests {
         );
         // C-100: a build's name goes, the sentence keeps its subject and object
         assert_eq!(plain("Build 1ae946f7+715623e13454 withdrawn: handed over to build 3d7567c8+aa11bb22cc33"), "The build withdrawn: handed over to the build");
-        assert_eq!(plain("Day 2025-12-10 refused by the engine's input plan (build 3d7567c8+aa11bb22cc33): close_quotes"), "Day Dec 10 refused by the engine's input plan: close_quotes");
         assert_eq!(plain("jobs 4 5 6 cancelled for FREE_REPORT_64 in core.job"), "cancelled for the 64 in");
         assert_eq!(plain("   Queue resumed"), "   Queue resumed");
         // a command in backticks stays whole

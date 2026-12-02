@@ -1,8 +1,7 @@
 //! C-084: the owner's phase-1 stop rule (docs/MILESTONES.md, "PHASE-1 RUN RULE", 2026-11-25), the part core
 //! counts; C-090 (owner, 2026-11-26): it stops only for SYSTEMATIC breakage. For the newest running build:
 //!   * days not published after a failure: an attempt of the build failed on the day and the build has not
-//!     published it (a failed lease of its day block naming the day, after the build's admission; an
-//!     input-plan refusal is the provider's inputs, C-075's DAY_REFUSED, not counted). From the build's
+//!     published it (a failed lease of its day block naming the day, after the build's admission). From the build's
 //!     `SAMPLE_DAYS`th published day, past half of the days it attempted (published or not published after a
 //!     failure) raises STOP_RULE;
 //!   * days with a whole measurement faulted: on a published day, one measurement withheld for the engine's
@@ -124,7 +123,6 @@ const BAD_DAYS: &str = "
                max(l.failure) AS failure
         FROM core.lease l JOIN core.job j USING (job_id) JOIN core.engine_build e ON e.engine_build = j.engine_build
         WHERE j.kind = 'DAY_BLOCK' AND j.profile_id = $1 AND j.engine_build = $2 AND l.outcome = 'FAILED' AND l.granted_at >= e.admitted_at
-          AND strpos(COALESCE(l.failure, ''), 'refused by the input plan') = 0
         GROUP BY 1)
     SELECT f.day::text, 'unpublished', f.failure FROM failed f WHERE f.day IS NOT NULL AND f.day NOT IN (SELECT day FROM published)
     UNION ALL
