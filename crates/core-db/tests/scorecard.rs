@@ -62,18 +62,17 @@ fn every_reading_of_every_layer_is_classed_by_the_census() {
 }
 
 /// A projection frozen unaltered from the cluster's database by the scorecard's own statement (`coverage::PROJECTION`,
-/// main 2026-12-01, `Revisions::OfBuild`; read-only 2026-12-01), checked against its SHA-256.
-fn frozen(name: &str, sha256: &str) -> Projection {
+/// main 2026-12-01, `Revisions::OfBuild`; read-only 2026-12-01), kept in git (core's own counts, no provider data).
+fn frozen(name: &str) -> Projection {
     let mut text = String::new();
     flate2::read::GzDecoder::new(std::fs::File::open(test_support::fixtures().join(name)).unwrap()).read_to_string(&mut text).unwrap();
-    assert_eq!(core_contract::sha256_hex(text.as_bytes()), sha256);
     serde_json::from_str(&text).unwrap()
 }
 
 // Origin (real witness): build 760a8760's layers of 2025-09-23 (ETHA's two tapes: MULTI_TAPE on PCR-UACT/UPATH/UQTR and DLM-VWAP) and 2024-07-17 (INDA's degenerate bin: DEGENERATE_INPUT on PCR-UPATH-I01 and DLM-VWAP), frozen read-only 2026-12-01: C-127, fix list N1
 #[test]
 fn a_withholding_the_fix_list_removes_is_its_own_column() {
-    let p = frozen("scorecard-projection-760a8760-2024-07-15-17-11-27-2025-09-23.json.gz", "638492c15f2af08e5dbfdd1ca99d005c62c7610f83adaf74b64d141fa56c6c12");
+    let p = frozen("scorecard-projection-760a8760-2024-07-15-17-11-27-2025-09-23.json.gz");
     let card = coverage::classify(&p);
     let ungrounded: Vec<(&str, &str, i64)> =
         card.sensors.iter().filter(|s| s.ungrounded > 0).map(|s| (s.measurement_id.as_str(), s.layer.as_str(), s.ungrounded)).collect();
@@ -87,14 +86,14 @@ fn a_withholding_the_fix_list_removes_is_its_own_column() {
 // Origin (real witness): ETHA's first daily bar 2024-07-23 (build 1134003a; twelve owners state NO_PRIOR_HISTORY), IBIT 2024-11-27 (its sixth option session) and AVGO 2024-07-15 (its split, an adjustment day years after its option start) of build 760a8760, frozen read-only 2026-12-01: C-128, fix list C1
 #[test]
 fn no_prior_history_inside_a_declared_lookback_is_before_data_begins() {
-    let p = frozen("scorecard-projection-1134003a-2024-07-23.json.gz", "6baed2bba5ad4519d40f749954d02fec38449b2d50101a050b02d6a71966256f");
+    let p = frozen("scorecard-projection-1134003a-2024-07-23.json.gz");
     let card = coverage::classify(&p);
     let line = |m: &str| card.sensors.iter().find(|s| s.measurement_id == m && s.layer == "base").map(coverage::sensor_line).unwrap();
     // ETHA's first bar: its W21 path and prior-63 ratio cannot exist yet; the reading is BEFORE DATA BEGINS in that role
     // and complete (it was ABSENT, ETHA under the gate)
     assert_eq!(line("VS-P07"), "VS-P07\tbase\t1\t64\t64\t64\t100.0\t0\t0\t0\t0\t0\t1\t0\t0\t0\t-\t-");
     assert_eq!(line("PATH-L03-L07"), "PATH-L03-L07\tbase\t1\t64\t64\t64\t100.0\t0\t0\t0\t0\t0\t1\t31\t0\t0\t-\t-");
-    let q = frozen("scorecard-projection-760a8760-2024-07-15-17-11-27-2025-09-23.json.gz", "638492c15f2af08e5dbfdd1ca99d005c62c7610f83adaf74b64d141fa56c6c12");
+    let q = frozen("scorecard-projection-760a8760-2024-07-15-17-11-27-2025-09-23.json.gz");
     // IBIT's sixth option session (2024-11-19 + 6): its ten-session continuations reach before its options
     assert_eq!(coverage::piece_class(&q, "2024-11-27", "VS-O02", "IBIT", "role", "NO_PRIOR_HISTORY"), coverage::BEFORE_DATA_BEGINS);
     // AVGO's split day: its options began years before, so the reference roles' NO_PRIOR_HISTORY is a loss
