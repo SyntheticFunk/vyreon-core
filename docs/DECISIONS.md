@@ -5501,3 +5501,21 @@ worth a lock). **Between core's deploy and the engine's release** (if core went 
 retried to its last attempt and said as JOB_FAILED, as any failed day: the release order keeps them together. Untested: no
 path is left to test; the evidence test `job_evidence::each_attempt_leaves_its_evidence_once_and_it_is_read_back_whole`
 keeps its real 2024-07-16 refusal account as the evidence it stores.
+
+## C-194 — The droplet's disk and capture alert (fix list X54; C-182; stream S12; 2026-12-02)
+*State: BUILT (`deploy/droplet/health-alert.sh`, its systemd service and timer, `install-health-alert.sh`); NOT INSTALLED: adding a
+timer to the droplet is the owner's step (AGENTS: ask before persistent system changes on the droplet). Its Capacity branch
+checked on the real 2026-12-02 capture log; its disk branch untested until a real disk passes 80%.*
+C-182 found the 2026-12-02 02:00 UTC continuity capture failing every daily re-capture `transport:Capacity` because the
+fix-pass builds filled the droplet's root disk, and nothing said so (the droplet's notices are muted since 2026-11-17 and its
+`vyreon-health` timer is disabled; core cannot see the droplet). Core's watch cannot reach it, so the alert lives on the
+droplet as a script in core's repo, run every 15 minutes by its own timer: a filesystem of the capture (root, VYREON_HOME's,
+the volume) above 80% used is said once on the alert channel and its recovery once on the info channel (80%: the engine's
+transport refuses a write unless max(5 GiB, a fifth of the disk) is free, `transport.rs` `disk_admit`, so 80% is where the
+next capture fails); every capture log line `transport:Capacity` not said before is said, counted, with the first. It
+reads only; it frees nothing. **Checked** on the droplet from a scratch copy with `VYREON_NOTIFY_DRY` (nothing under /opt or
+systemd touched): on the real log of 2026-12-02 it says "193 capture(s) failed for lack of disk space ... First: daily
+2026-11-30 SPY" once, and nothing on the second run; the root disk at 65% says nothing. **To install (the owner):** from a
+checkout, `scp -r deploy/droplet vyreon-engine:/root/droplet-install && ssh vyreon-engine 'bash
+/root/droplet-install/install-health-alert.sh'`; its first run says the Capacity failures still in yesterday's and
+today's logs. Its notices are not muted (no drop-in): it is the alert C-182 asked for. It retires with the droplet (C-181 #21).
