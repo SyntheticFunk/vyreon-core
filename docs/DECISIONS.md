@@ -5447,7 +5447,7 @@ proposed as lines: builds on the shared droplet keep its root disk under 80% (th
 health check alerts on a capture `Capacity` failure or a root disk above 80% (an observability gap: only the coordinator saw it).
 
 ## C-190 — CDD-FND01's quarterly-only pieces go by the filer's dated regime, not by the sensor (fix list X64; X5; census 6.0 (d), (f); stream S12; 2026-12-02)
-*State: BUILT (code and test on `s12-core`; migration 0095); not verified on a real day's count (the next count of a published day).*
+*State: BUILT (code and test on `s12-core`; migration 0096); not verified on a real day's count (the next count of a published day).*
 FND01 states each base's `sequential_difference` NOT_APPLICABLE when it reads the filer as annual-only from the day's own
 filings (engine `h5-company/src/science/fnd.rs`, `ctx.sel.annual_filer`), and `NOT_APPLICABLE_FACTS`' CDD-FND01 row made every
 FND01 NOT_APPLICABLE outside the count, on any filer and day, so the dated regime never decided it (X5). Now the count states
@@ -5459,7 +5459,7 @@ session): Intrinio's filings list, read 2026-12-02 for 2021-01-01..2024-07-08, h
 2023-07-21, 2024-05-23) and TSM (2021-04-16, 2022-04-14, 2023-04-20, 2024-04-18), no 10-K or 10-Q; without it, production's
 pieces before 2024-07-09 (130 sessions each from 2022-06-06) would have turned ABSENT. This also makes CAPVAL01's float, the
 8-K anchor and the insider pieces of BABA and TSM NOT APPLICABLE before 2024-07-09, by the same fact. **What moves:** nothing
-on the stored counts (migration 0095 is additive; every such piece on production is BABA's or TSM's, 20-F on every stored
+on the stored counts (migration 0096 is additive; every such piece on production is BABA's or TSM's, 20-F on every stored
 session); for pre-2024-07-09 days, BABA's and TSM's CAPVAL01 float, 8-K anchor and insider pieces go ABSENT to NOT APPLICABLE
 on the next count. **Test:** `coverage::a_20f_filers_quarterly_pieces_are_not_applicable_by_its_regime` (BABA's published FND01
 of 2026-11-30, revision 466, frozen read-only; Spaces fixture `company-fnd01-BABA-2026-11-30-published.json`). A 10-K filer
@@ -5487,14 +5487,14 @@ is by design, not a missing automation (AGENTS "a step done by hand a second tim
 provider into core's machinery. PROVIDER_FAULTS P-05 and P-12 already say "run by hand today" (C8a, core c82b676).
 
 ## C-193 — C-075's hold of a day the engine's input plan refused, and C-116's retry of it, retired (fix list X75; engine D-670; stream S12; 2026-12-02)
-*State: BUILT (`s12-core`; migration 0096). Ships with the engine release that carries D-670 (eng-rel4 from S4); not before it.*
+*State: BUILT (`s12-core`; migration 0097). Ships with the engine release that carries D-670 (eng-rel4 from S4); not before it.*
 Engine D-670: no input refuses a day; the day publishes with the readers of what it lacks withheld (ENGINE_FAULT or
 PROVIDER_INPUT_MISSING), and the worker's stop message "refused by the input plan" is gone (eng-rel4 54329fe7: no emitter).
 So core's machinery for it is never reached and is deleted: `work::fail`'s call of `refused` and the function,
 `refusal_inputs`, `PLAN_REFUSED`; the watch's DAY_REFUSED part (`refused_days`) and failed_jobs' exclusion of a held refused
 day; `departure::retry_refused` with `REFUSAL_RETRY_HOURS` and its tick part; the exclusions of a refusal's lease from the
 deaths post (`deaths::pending`) and from the stop rule's failed days (`stoprule`); the progress post's wording of the notice;
-and the two `plain` assertions on that notice's text (the tests die with their reason). Migration 0096 drops `core.day_refusal`
+and the two `plain` assertions on that notice's text (the tests die with their reason). Migration 0097 drops `core.day_refusal`
 and `core.refusal_retry`, both empty on production (read-only 2026-12-02: no day ever held or retried; it refuses to drop a
 table holding rows). The DAY_REFUSED kind stays allowed in `core.problem`'s check (no row has it; restating the list is not
 worth a lock). **Between core's deploy and the engine's release** (if core went first) an old engine's refused day would be

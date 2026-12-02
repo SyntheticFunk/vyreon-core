@@ -9,4 +9,4 @@ SET LOCAL statement_timeout = '60s';
 
 ALTER TABLE core.withheld_tally DROP CONSTRAINT withheld_tally_grain_check;
 ALTER TABLE core.withheld_tally ADD CONSTRAINT withheld_tally_grain_check
-    CHECK (grain IN ('slot', 'role', 'coordinate', 'cell', 'array', 'qualifier', 'private', 'conditional', 'before', 'regime_8k', 'regime_6k', 'regime_10q', 'insider'));
+    CHECK (grain IN ('slot', 'role', 'coordinate', 'cell', 'array', 'qualifier', 'private', 'conditional', 'before', 'regime_8k', 'regime_6k', 'regime_10q', 'insider', 'undefined'));

@@ -294,7 +294,7 @@ pub const REGIME_ANCHORS: [(&str, &str, &str, &str); 2] = [
 /// quarterly-only piece of each base (`<base>.sequential_difference`) NOT_APPLICABLE when it reads the filer as annual-only
 /// from the day's own filings, and marks it so: its comparison is `CHANGE`, not legal, with the reason NOT_APPLICABLE (the
 /// banking template's NOT_APPLICABLE bases state their sequential difference with no comparison). The count states such a
-/// piece at a grain of its own (`census::stated`, migration 0095): (the sensor, the coordinate suffix, the grain, the regime
+/// piece at a grain of its own (`census::stated`, migration 0096): (the sensor, the coordinate suffix, the grain, the regime
 /// under which it does not apply). The scorecard reads it NOT APPLICABLE when the object's dated regime (`FILING_REGIMES`) is
 /// that form, and ABSENT when it is not or is not established, as the release anchors (`REGIME_ANCHORS`). Until this,
 /// `NOT_APPLICABLE_FACTS`' CDD-FND01 row made it NOT APPLICABLE on any filer on any day.
