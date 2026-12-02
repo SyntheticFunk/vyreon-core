@@ -181,7 +181,7 @@ async fn a_20f_filers_float_is_not_applicable_by_its_regime() {
     assert_eq!(stated.iter().map(|(r, _)| r.as_str()).collect::<Vec<_>>(), ["NOT_REPORTED_BY_FILER"], "{stated:?}");
     let card = coverage::scorecard(&client, PROFILE, None, None).await.unwrap();
     let capval = lines(&card).into_iter().find(|l| l.starts_with("CDD-CAPVAL01\t")).unwrap();
-    assert_eq!(capval, "CDD-CAPVAL01\tbase\t1\t1\t1\t1\t100.0\t0\t0\t0\t1\t0\t0\t0\t0\t-\t-");
+    assert_eq!(capval, "CDD-CAPVAL01\tbase\t1\t1\t1\t1\t100.0\t0\t0\t0\t0\t1\t0\t0\t0\t0\t-\t-");
     drop(client);
     scratch.drop().await;
 }
@@ -244,12 +244,12 @@ async fn a_continuation_ratio_over_a_zero_prior_change_is_conditional_by_its_rol
     assert_eq!(
         mine,
         [
-            "VS-O04\tbase\t1\t1\t1\t0\t0.0\t1\t1\t0\t0\t0\t0\t0\t1\tETHA 0.0%\tNO_PRIOR_HISTORY",
-            "VS-O02\tbase\t1\t2\t2\t1\t50.0\t1\t1\t0\t0\t0\t1\t0\t1\tETHA 0.0%\tNO_PRIOR_HISTORY",
-            "PATH-L01\tbase\t1\t1\t1\t1\t100.0\t0\t0\t0\t0\t0\t1\t0\t0\t-\t-",
-            "PATH-L03-L07\tbase\t1\t1\t1\t1\t100.0\t0\t0\t0\t0\t0\t1\t0\t0\t-\t-",
-            "VS-L01\tbase\t1\t1\t1\t1\t100.0\t0\t0\t0\t0\t0\t1\t0\t0\t-\t-",
-            "VS-P01\tbase\t1\t1\t1\t1\t100.0\t0\t0\t0\t0\t0\t1\t0\t0\t-\t-",
+            "VS-O04\tbase\t1\t1\t1\t0\t0.0\t1\t1\t0\t0\t0\t0\t0\t0\t1\tETHA 0.0%\tNO_PRIOR_HISTORY",
+            "VS-O02\tbase\t1\t2\t2\t1\t50.0\t1\t1\t0\t0\t0\t0\t1\t0\t1\tETHA 0.0%\tNO_PRIOR_HISTORY",
+            "PATH-L01\tbase\t1\t1\t1\t1\t100.0\t0\t0\t0\t0\t0\t0\t1\t0\t0\t-\t-",
+            "PATH-L03-L07\tbase\t1\t1\t1\t1\t100.0\t0\t0\t0\t0\t0\t0\t1\t0\t0\t-\t-",
+            "VS-L01\tbase\t1\t1\t1\t1\t100.0\t0\t0\t0\t0\t0\t0\t1\t0\t0\t-\t-",
+            "VS-P01\tbase\t1\t1\t1\t1\t100.0\t0\t0\t0\t0\t0\t0\t1\t0\t0\t-\t-",
         ]
     );
     drop(client);
@@ -288,7 +288,104 @@ async fn a_gamma_flip_without_a_sign_change_is_conditional_by_its_role() {
     assert_eq!(said, ["conditional NO_SIGN_CHANGE_WITHIN_20_PERCENT 2 META", "role GAMMA_REPRICING_FAILED 2 META"]);
     let card = coverage::scorecard(&client, PROFILE, None, None).await.unwrap();
     let line = lines(&card).into_iter().find(|l| l.starts_with("DLM-GREEK-EXPOSURE\t")).unwrap();
-    assert_eq!(line, "DLM-GREEK-EXPOSURE\tbase\t2\t1\t2\t1\t50.0\t1\t0\t0\t0\t0\t1\t0\t1\tMETA 50.0%\tGAMMA_REPRICING_FAILED");
+    assert_eq!(line, "DLM-GREEK-EXPOSURE\tbase\t2\t1\t2\t1\t50.0\t1\t0\t0\t0\t0\t0\t1\t0\t1\tMETA 50.0%\tGAMMA_REPRICING_FAILED");
+    drop(client);
+    scratch.drop().await;
+}
+
+/// The folder of a real slice kept out of git (owner, 2026-12-01: "we cant hard build intrinio data into our github"):
+/// `$VYREON_FIXTURES_STAGING/<path>`, its files listed with their SHA-256 in its `MANIFEST`. None (the test is skipped,
+/// saying so) when the variable is unset.
+fn staged(path: &str) -> Option<std::path::PathBuf> {
+    match std::env::var_os("VYREON_FIXTURES_STAGING") {
+        Some(root) => Some(std::path::Path::new(&root).join(path)),
+        None => {
+            eprintln!("skipped: set VYREON_FIXTURES_STAGING to the folder holding {path} (claude-artifacts/fixtures-staging)");
+            None
+        }
+    }
+}
+
+/// C-126 (fix list C1; census Table B, 6.0 (b)): Intrinio's option intervals carry no trade count before 2024-11-26, so
+/// SAI-ACT01's and SAI-ACT01-INTRADAY's count roles are BEFORE DATA BEGINS before it (their five-session changes until
+/// five sessions after it) and INT-ACT-TV15 is wholly; their volume and support roles stand. Witness: AAPL's real published
+/// bodies (build 760a8760) of 2024-09-25 (the count roles withheld MISSING_REQUIRED_INPUT) and of 2024-12-03 (the current
+/// count roles supported, the five-session changes still withheld), frozen unaltered (`fixtures-staging/s5/act-count-era`,
+/// their SHA-256 the stored digests), each stored on its own session.
+// Origin (real witness): AAPL's SAI-ACT01, SAI-ACT01-INTRADAY and INT-ACT-TV15 of 2024-09-25 and 2024-12-03 as published (revisions 431, 437; read-only 2026-12-01): C-126, fix list C1
+#[tokio::test]
+#[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
+async fn the_option_trade_counts_begin_on_2024_11_26() {
+    let Some(dir) = staged("s5/act-count-era") else { return };
+    let (scratch, mut client, _) = ready("coverage_trade_counts").await;
+    client.query_one("SELECT vyreon.ensure_months('2024-09-01', '2024-12-31')", &[]).await.unwrap();
+    let aapl = ["AAPL".to_owned()];
+    for (day, digests) in [
+        ("2024-09-25", [("SAI-ACT01", "ee33d171"), ("SAI-ACT01-INTRADAY", "8205c6f3"), ("INT-ACT-TV15", "5b4db413")].as_slice()),
+        ("2024-12-03", [("SAI-ACT01", "fc7eaa5a"), ("SAI-ACT01-INTRADAY", "4a45731b")].as_slice()),
+    ] {
+        publish(&mut client, "counts", day).await;
+        for (m, sha) in digests {
+            let text = std::fs::read_to_string(dir.join(format!("{m}-AAPL-{day}.json"))).unwrap();
+            assert!(core_contract::sha256_hex(text.as_bytes()).starts_with(sha), "{m} {day}");
+            store(&client, day, m, text.trim_end(), &aapl).await;
+        }
+    }
+    count(&mut client).await;
+    let card = coverage::scorecard(&client, PROFILE, None, None).await.unwrap();
+    let line = |m: &str| lines(&card).into_iter().find(|l| l.starts_with(&format!("{m}\t"))).unwrap();
+    // two readings each, both complete: the count roles before their start, nothing else withheld
+    assert_eq!(line("SAI-ACT01"), "SAI-ACT01\tbase\t2\t1\t2\t2\t100.0\t0\t0\t0\t0\t0\t2\t0\t0\t0\t-\t-");
+    assert_eq!(line("SAI-ACT01-INTRADAY"), "SAI-ACT01-INTRADAY\tbase\t2\t1\t2\t2\t100.0\t0\t0\t0\t0\t0\t2\t0\t0\t0\t-\t-");
+    // INT-ACT-TV15 reads counts only: its 2024-09-25 reading is outside the count whole
+    assert!(card.sensors.iter().all(|s| s.measurement_id != "INT-ACT-TV15" || (s.readings, s.before) == (0, 1)));
+    let grains: Vec<(String, String, String)> = client
+        .query("SELECT measurement_id, grain, reason FROM core.withheld_tally WHERE measurement_id LIKE 'SAI-ACT01%' GROUP BY 1, 2, 3 ORDER BY 1, 2, 3", &[])
+        .await
+        .unwrap()
+        .iter()
+        .map(|r| (r.get(0), r.get(1), r.get(2)))
+        .collect();
+    assert!(grains.iter().all(|(_, g, r)| g == "before" && r == "MISSING_REQUIRED_INPUT"), "{grains:?}");
+    drop(client);
+    scratch.drop().await;
+}
+
+/// C-129 (fix list B6; 6.0 (d), (f); engine D-573): CDD-EVENTS01 states the release anchor of the regime an issuer does not
+/// use NOT_APPLICABLE, read from the day's filings; core decides it by the dated regime (`coverage::FILING_REGIMES`): AAPL's
+/// 6-K anchor (a 10-K filer) and BABA's 8-K anchor (a 20-F filer) are NOT APPLICABLE. Witness: their real published bodies
+/// of 2024-07-09 (build 33eb278a, revision 460), frozen unaltered (`fixtures-staging/s5/events-regime-2024-07-09`), each
+/// stored under its own object on one session of both regimes' spans.
+// Origin (real witness): AAPL's and BABA's CDD-EVENTS01 of 2024-07-09 as published (build 33eb278a, read-only 2026-12-01): C-129 and C-130, fix list B6 and B7
+#[tokio::test]
+#[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
+async fn the_other_regimes_release_anchor_is_not_applicable_by_the_dated_regime() {
+    let Some(dir) = staged("s5/events-regime-2024-07-09") else { return };
+    let (scratch, mut client, _) = ready("coverage_events_regime").await;
+    // stored on the slice's session (ETHA is listed in it; the counts read a body's withholdings, never its date)
+    let (day, of) = ("2025-12-10", "2024-07-09");
+    publish(&mut client, "events-regime", day).await;
+    for (o, sha) in [("AAPL", "1affaeb8"), ("BABA", "f6e9a8a6")] {
+        let text = std::fs::read_to_string(dir.join(format!("CDD-EVENTS01-{o}-{of}.json"))).unwrap();
+        assert!(core_contract::sha256_hex(text.as_bytes()).starts_with(sha), "{o}");
+        store(&client, day, "CDD-EVENTS01", text.trim_end(), &[o.to_owned()]).await;
+    }
+    count(&mut client).await;
+    let grains: Vec<(String, String)> =
+        client.query("SELECT grain, reason FROM core.withheld_tally WHERE grain LIKE 'regime%' ORDER BY 1", &[]).await.unwrap().iter().map(|r| (r.get(0), r.get(1))).collect();
+    assert_eq!(grains, [("regime_6k".to_owned(), "NOT_APPLICABLE".to_owned()), ("regime_8k".to_owned(), "NOT_APPLICABLE".to_owned())]);
+    let card = coverage::scorecard(&client, PROFILE, None, None).await.unwrap();
+    // both readings incomplete for their expected earnings (ABSENT); the anchors NOT APPLICABLE, the split anchors conditional
+    let s = card.sensors.iter().find(|s| s.measurement_id == "CDD-EVENTS01").unwrap();
+    assert_eq!((s.readings, s.absent, s.not_applicable, s.conditional), (2, 2, 2, 2));
+    // C-130 (fix list B7): BABA's latest insider filing (EMPTY_DELIVERED_POPULATION) is NOT APPLICABLE before 2026-03-18, the
+    // day Section 16(a) began to apply to an FPI's directors and officers; counted from it
+    let insider: Vec<(String, String)> =
+        client.query("SELECT reason, objects::text FROM core.withheld_tally WHERE grain = 'insider'", &[]).await.unwrap().iter().map(|r| (r.get(0), r.get(1))).collect();
+    assert_eq!(insider, [("EMPTY_DELIVERED_POPULATION".to_owned(), "{BABA}".to_owned())]);
+    let p = coverage::Projection::default();
+    assert_eq!(coverage::piece_class(&p, "2026-03-17", "CDD-EVENTS01", "BABA", "insider", "EMPTY_DELIVERED_POPULATION"), coverage::NOT_APPLICABLE);
+    assert_eq!(coverage::piece_class(&p, "2026-03-18", "CDD-EVENTS01", "BABA", "insider", "EMPTY_DELIVERED_POPULATION"), coverage::ABSENT);
     drop(client);
     scratch.drop().await;
 }

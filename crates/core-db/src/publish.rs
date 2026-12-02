@@ -1205,12 +1205,8 @@ fn check_slot(slot: &core_contract::Slot, files: &SlotFiles) -> Result<Staged, S
 }
 
 async fn insert_scalars(tx: &Transaction<'_>, revision: i64, date: &str, scalars: &Scalars) -> Result<(u64, u64), Error> {
-    let finite = |rows: &[Scalar], what: &str| match rows.iter().find(|s| !s.value.is_finite()) {
-        Some(s) => refuse(format!("{what} {}/{}/{} is not a finite number", s.measurement_id, s.object_id, s.role_id)),
-        None => Ok(()),
-    };
-    finite(&scalars.reader_scalar, "reader scalar")?;
-    finite(&scalars.unusual_score, "unusual score")?;
+    // C-134 (fix list C2a): a scalar's value is finite by construction: the bundle's scalars.json is read with serde_json
+    // (`core_contract`), which reads no NaN or infinity (JSON has none; a number out of range is an error)
     let text = |rows: &[Scalar]| serde_json::to_string(rows).map_err(|e| Error::Failed(e.to_string()));
     let reader = tx
         .execute(

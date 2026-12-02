@@ -1310,7 +1310,9 @@ async fn serve() -> Result<(), String> {
     let app = core_api::App::new(pool, config);
     let listen: String = setting("VYREON_CORE_LISTEN", "0.0.0.0:8080".to_string())?;
     let listener = tokio::net::TcpListener::bind(&listen).await.map_err(|e| format!("{listen}: {e}"))?;
-    core_api::spawn_sweeper(app.clone());
+    // C-135 (fix list C3b): each background task's handle is kept; one that ends (a panic, or a loop that returned) is
+    // alerted and core stops, so Kubernetes starts it again with every task (before, it was seen only by the watch)
+    let mut tasks: Vec<(&'static str, tokio::task::JoinHandle<()>)> = vec![("the lease sweeper", core_api::spawn_sweeper(app.clone()))];
     // the webhook's file may be absent (the Secret not created yet): the posts then wait unsent
     let webhook = webhook_setting("VYREON_CORE_WEBHOOK_FILE", "the channel's posts are kept unsent");
     // C-065: the progress channel, optional; absent, nothing is composed or posted for it
@@ -1320,22 +1322,22 @@ async fn serve() -> Result<(), String> {
     let profile = settings.profile.clone();
     // C-068 round 2: the backup plugin's record, read from the Kubernetes API, is the backups' evidence
     if let Some(cluster) = set("VYREON_CORE_PG_CLUSTER") {
-        core_api::backups::spawn(app.clone(), core_api::backups::Kube::in_cluster(), cluster, std::time::Duration::from_secs(300));
+        tasks.push(("the backups' check", core_api::backups::spawn(app.clone(), core_api::backups::Kube::in_cluster(), cluster, std::time::Duration::from_secs(300))));
     }
     // C-078: DigitalOcean's billing, read every hour when the spend is watched (a token absent is said, never fatal)
     if settings.spend.is_some() {
         let token = set("VYREON_CORE_DO_TOKEN_FILE").map(std::path::PathBuf::from);
-        core_api::spend::spawn(app.clone(), core_api::spend::Billing::new(token, core_api::spend::API)?, core_api::spend::EVERY);
+        tasks.push(("the spend watch", core_api::spend::spawn(app.clone(), core_api::spend::Billing::new(token, core_api::spend::API)?, core_api::spend::EVERY)));
     }
     // C-091: workers' stops said with their causes (their pods' status, read in the cluster)
-    core_api::deaths::spawn(app.clone(), core_api::backups::Kube::in_cluster().ok(), std::time::Duration::from_secs(60));
-    core_api::notices::spawn_watch(app.clone(), settings, std::time::Duration::from_secs(60));
+    tasks.push(("the workers' stops", core_api::deaths::spawn(app.clone(), core_api::backups::Kube::in_cluster().ok(), std::time::Duration::from_secs(60))));
+    tasks.push(("the watch", core_api::notices::spawn_watch(app.clone(), settings, std::time::Duration::from_secs(60))));
     if let Some(webhook) = webhook {
-        core_api::notices::spawn_sender(app.clone(), webhook, std::time::Duration::from_secs(15));
+        tasks.push(("the alerts' sender", core_api::notices::spawn_sender(app.clone(), webhook, std::time::Duration::from_secs(15))));
     }
     if let Some(webhook) = progress {
-        core_api::notices::spawn_progress(app.clone(), profile, progress_label(), progress_phase()?, std::time::Duration::from_secs(60));
-        core_api::notices::spawn_sender_on(app.clone(), webhook, std::time::Duration::from_secs(15), notice::Channel::Progress);
+        tasks.push(("the progress report", core_api::notices::spawn_progress(app.clone(), profile, progress_label(), progress_phase()?, std::time::Duration::from_secs(60))));
+        tasks.push(("the progress sender", core_api::notices::spawn_sender_on(app.clone(), webhook, std::time::Duration::from_secs(15), notice::Channel::Progress)));
     }
     println!("vyreon-core listening on {listen} (the single-instance lock is held, C-053)");
     let mut ping = tokio::time::interval(std::time::Duration::from_secs(15));
@@ -1350,11 +1352,36 @@ async fn serve() -> Result<(), String> {
             }
         }
     };
+    let mut running = tokio::task::JoinSet::new();
+    for (name, handle) in tasks {
+        running.spawn(async move { (name, handle.await) });
+    }
     tokio::select! {
         served = axum::serve(listener, core_api::router(app)) => served.map_err(|e| e.to_string()),
         why = held => Err(format!("{why}: stopping, so that no second core serves beside this one (C-053)")),
         _ = &mut lost => Err("the connection holding the single-instance lock ended: stopping (C-053)".into()),
+        Some(Ok((name, ended))) = running.join_next() => Err(task_ended(name, ended).await),
     }
+}
+
+/// C-135 (fix list C3b): a background task of `serve` ended. Its end is queued for the owner's channel (the outbox: the
+/// alerts' sender of the core that starts next posts it, whichever task it was) and in the service log; core then stops
+/// and Kubernetes starts it again with every task. Returns why core stops.
+async fn task_ended(name: &str, ended: Result<(), tokio::task::JoinError>) -> String {
+    let how = match ended {
+        Ok(()) => "returned".to_owned(),
+        Err(e) if e.is_panic() => "panicked".to_owned(),
+        Err(e) => format!("was cancelled ({e})"),
+    };
+    let message = format!("Core stopped: {name} {how}; Kubernetes starts core again with every task.");
+    eprintln!("vyreon-core: {message}");
+    if let Err(e) = match connect().await {
+        Ok(client) => notice::alert(&client, &message).await,
+        Err(e) => Err(e),
+    } {
+        eprintln!("vyreon-core: the alert of {name}'s end was not queued: {e}");
+    }
+    format!("{name} {how}: stopping, so that it starts again (C-135)")
 }
 
 async fn engine_store_export(date: &str, dir: &str) -> Result<(), String> {

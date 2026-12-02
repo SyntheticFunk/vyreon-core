@@ -113,6 +113,8 @@ async fn a_tape_worker_a_day_worker_and_the_ordered_pass_do_a_day_over_http() {
     let tape: Value = s.claim("tape", &s.base_build, "tape-1").await.json().await.unwrap();
     let token = tape["lease_token"].as_str().unwrap();
     assert_eq!(tape["sessions"], json!(["2025-12-10"]));
+    // C-133 (fix list C10): the job's attempts, so the worker knows its last
+    assert_eq!(tape["max_attempts"], 3);
     assert_eq!(tape["sources"]["replay_tapes"], "2023-05-24");
     let (_, grant) = s.post("/budget", token, json!({"requests": 200})).await;
     assert_eq!((grant["requests"].as_i64(), grant["valid_seconds"].as_f64()), (Some(200), Some(30.0)));
@@ -210,6 +212,17 @@ async fn a_tape_worker_a_day_worker_and_the_ordered_pass_do_a_day_over_http() {
     let (header, scalars, files) = parts(BASE);
     let (status, published) = s.publish(token, &bundle("api-base", &header, &scalars, &files)).await;
     assert_eq!((status, published["slots"].as_i64(), published["streams"].as_i64()), (StatusCode::OK, Some(4), Some(2)), "{published}");
+    // C-132 (fix list C8b): the published day names the digest of the adjustments its claim served
+    let served = core_contract::sha256_hex(json!({"adjustments": day["adjustments"], "adjustments_discovered": day["adjustments_discovered"]}).to_string().as_bytes());
+    let named: Option<String> = admin
+        .query_one(
+            "SELECT l.adjustments_sha256 FROM core.lease_revision r JOIN core.lease l USING (lease_id) WHERE r.revision_id = $1",
+            &[&published["revision_id"].as_i64().unwrap()],
+        )
+        .await
+        .unwrap()
+        .get(0);
+    assert_eq!(named.as_deref(), Some(served.as_str()));
     assert_eq!(s.post("/lease/finish", token, json!({})).await.0, StatusCode::UNPROCESSABLE_ENTITY, "the worker has not said the day is done");
     // and the day's day-local revision on that base (C-031): the ordered pass reads the day only with it
     let (lh, ls, lf) = test_support::slice::day_local_parts(&s.base_build, "2025-12-10", published["revision_id"].as_i64().unwrap());

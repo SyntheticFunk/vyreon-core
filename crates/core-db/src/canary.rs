@@ -200,7 +200,7 @@ pub fn report(profile: &str, build: &Read, good: &Read, days: &[String], node_ho
         format!("  build: {}", side(build, &cb)),
         format!("  last good: {}", side(good, &cg)),
         "# by day".to_owned(),
-        "day\tbuild\tlayers\treadings\tcomplete\tcomplete_pct\tabsent\tundefined_on_the_day\tengine_fault\tnot_applicable\tbefore_data_begins\tconditional\tprivate_roles\trefcheck\tcontainer_peak_mib\tchild_peak_mib\tdownload_h\tcompute_h\tordered_pass_h\trefcheck_h\tcost".to_owned(),
+        "day\tbuild\tlayers\treadings\tcomplete\tcomplete_pct\tabsent\tundefined_on_the_day\tengine_fault\twithheld_without_a_ground\tnot_applicable\tbefore_data_begins\tconditional\tprivate_roles\trefcheck\tcontainer_peak_mib\tchild_peak_mib\tdownload_h\tcompute_h\tordered_pass_h\trefcheck_h\tcost".to_owned(),
     ];
     for day in days {
         for r in [build, good] {
@@ -226,7 +226,7 @@ pub fn report(profile: &str, build: &Read, good: &Read, days: &[String], node_ho
             });
             let secs = f.and_then(day_seconds);
             out.push(format!(
-                "{day}\t{}\t{}{pending_said}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+                "{day}\t{}\t{}{pending_said}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
                 r.build,
                 d.layers.join(","),
                 d.readings,
@@ -235,6 +235,7 @@ pub fn report(profile: &str, build: &Read, good: &Read, days: &[String], node_ho
                 d.absent,
                 d.undefined,
                 d.engine_fault,
+                d.ungrounded,
                 d.not_applicable,
                 d.before,
                 d.conditional,
