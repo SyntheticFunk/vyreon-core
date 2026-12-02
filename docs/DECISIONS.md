@@ -5445,3 +5445,61 @@ event the stream brief names). The logs of 2026-11-30 and 2026-12-01 hold no `Ca
 not a provider or capture fault (the line's "not caused by the disk event" does not hold). Now 113 GB free. Two consequences,
 proposed as lines: builds on the shared droplet keep its root disk under 80% (the capture's own reserve), and the droplet's
 health check alerts on a capture `Capacity` failure or a root disk above 80% (an observability gap: only the coordinator saw it).
+
+## C-205 — The census classes INSUFFICIENT_ELIGIBLE and DEGENERATE_INPUT per piece: only an arithmetically undefined result is UNDEFINED ON THE DAY (fix list B5; stream S7a; 2026-12-02)
+*State: BUILT (`coverage::UNDEFINED_ROLES`, `census::stated` grain `undefined`, migration 0095; test
+`too_few_eligible_references_stay_absent_beside_the_undefined_roles` on a real body of the kind kept ABSENT). The UNDEFINED
+kind is untested until a real day: no body in the store states a piece of the table (read-only 2026-12-02).*
+Each engine site stating either reason was read on eng-rel4 54329fe7 (lens: "undefined" only where the arithmetic has no value
+on the day's data; a count below a minimum because members were withheld is ABSENT). The engine codes are not split here
+(other streams edit those crates); core classes them per piece, the mechanism of C-121's conditional roles: the tally names no
+role, so the count states a piece of `UNDEFINED_ROLES` (the sensor, the piece id's suffix, the reason) at the grain `undefined`,
+and the scorecard reads that grain UNDEFINED ON THE DAY; the same reason anywhere else stays ABSENT. The table (every row
+DEGENERATE_INPUT):
+1. PATH-L01, every piece: a log return, change or continuation of validated positive bars that is not finite
+   (`h3-path/src/lib.rs:122`, `result.rs:705`).
+2. PATH-L02, every piece: the log range ratio not finite (`h3-path/src/lib.rs:156`, `Cause::NonFinite`).
+3. PATH-L03-L07, every piece: a five-session change of finite window metrics not finite (`h3-path/src/w21.rs:291`).
+4. VS-P01, every piece: a log return or continuation of finite positive closes not finite (`h3-p01/src/lib.rs:439, 481`).
+5. DLM-BETA `correlation_63`: a Pearson correlation whose asset returns have no variance (`h5-derived/src/technical.rs:231`).
+6. DLM-BETA `correlation_1y`: a correlation of a series without variance over the pair's sessions (`technical.rs:884-888`, or
+   FIELD-DEP01's own, row 7).
+7. FIELD-DEP01, every piece: a pair's Pearson or Spearman on two or more common rows, one series constant (`h5-field/src/dep.rs:82`,
+   `numerics.rs:156`).
+8. FIELD-MHDEP01, every piece: a pair's Pearson or beta on two or more common returns over a variance zero to its resolution
+   (`h5-field/src/intraday.rs:337`).
+Rows 1-4 are the non-finite results C-120 already classes UNDEFINED under NUMERICAL_DOMAIN and NON_FINITE_RESULT; rows 5-8 a zero
+variance, as FLAT_HISTORY and ZERO_BENCHMARK_VARIANCE. No INSUFFICIENT_ELIGIBLE is in the table: every site read states it for
+too few eligible members, an absent endpoint, or an empty set whose cause the piece does not tell (C-206). Census numbers on the
+store: none move (every counted piece stating either reason is ABSENT before and after; DEGENERATE_INPUT is stated only by E17's
+DLM-VWAP and PCR-UPATH-I01, WITHHELD WITHOUT A GROUND, C-127). Migration 0095 may collide with another stream's at merge.
+
+## C-206 — The sites whose INSUFFICIENT_ELIGIBLE or DEGENERATE_INPUT mixes "undefined" and "input missing" stay ABSENT; engine splits proposed (fix list B5; stream S7a; 2026-12-02)
+*State: DECIDED (core keeps them ABSENT, built in C-205 by their absence from the table); the engine splits are proposed as new
+fix-list lines, not built.*
+Where one piece states one reason for both meanings, core cannot tell them apart from the piece, so it stays ABSENT. Read on
+eng-rel4 54329fe7:
+1. VS-O03 and VS-O06 `oi_marginal.*` (`h3-o03/src/lib.rs:177`, `production.rs:250`; `h3-o06/src/production_result.rs:105`): a
+   population with no row of positive open interest: every row reporting 0 (a zero mass, undefined) or rows without a stated
+   open interest or not admitted (absent). Split: ZERO_ELIGIBLE_OI_MASS where every admitted row of the population states 0.
+2. VS-O01 `strike_gap.summary` (`h3-o01/src/lib.rs:236`): an expiry listing one strike (no consecutive pair) or one whose other
+   strike's row was not admitted (D-601). Split: a code of its own for the one listed strike.
+3. CDD-FND01 `yoy_difference.magnitude_percentile_all_prior_min12` (`h5-company/src/science/fnd.rs:2339`): no prior YoY pair in
+   the series (absent or before data) or priors present on another basis or not available before the filing. Split:
+   NO_PRIOR_HISTORY where nothing is considered; the rest named by its cause.
+4. SAI-PD01 `z1`/`z5`/`z21` and `max_abs_z` DEGENERATE_INPUT (`h3-pd01/src/production.rs:163-165`): a MAD zero to resolution over
+   two values or more (a flat history, undefined) or over the one value 125 withheld references left (below its own
+   PD01_MINIMUM of 2). Split: INSUFFICIENT_ELIGIBLE under two eligible.
+5. FIELD-SYNC01, FIELD-FDSYNC01, FIELD-RMT01 and FIELD-SUB01 DEGENERATE_INPUT (`h5-field/src/numerics.rs:285, 297, 349, 367, 409,
+   419`, `sub.rs:206-327`, `rmt.rs:292, 320`): one kernel error covers a constant column, a tied eigenvalue or a zero-norm vector
+   (undefined) and fewer than two rows or a complement under two members (too few). Split: the shortage under its own code.
+6. FIELD-GRP01 `within_median`, `group.within_median` (`h5-field/src/dep.rs:310, 322-323, 361, 405-406`): a one-member group (no
+   pair) or a group whose pairs were withheld.
+7. DLM-BETA `beta_1y` DEGENERATE_INPUT (`h5-derived/src/technical.rs:884-888`): on a constant asset over the pair's sessions beta
+   is cov/var(SPY) = 0, a value, as `beta_63` publishes it (`technical.rs:231`) and FIELD-MHDEP01's betas do; the engine
+   withholds it only because it forms beta from the correlation. Not a split: an engine defect (publish cov/var).
+8. SAI-G01's shares (E14, `h3-g01/src/result.rs:198-202, 340-424`), M0-PRINT-SIZE's summaries (`m0_print_present_result.rs:99`),
+   SAI-EXQ01, M0 distribution, VS-L01, VS-O04, VS-V02 and VS-V03-CURRENT's fits (rows or quotes too few), every CAP126 or
+   all-prior percentile (references withheld), VS-V03 five-session changes and FIELD level contexts (an endpoint or the
+   members withheld), INT-ACT-TV15 (counts null in a bin; its undefined case is already ZERO_DENOMINATOR, D-586): ABSENT by the
+   lens, no split needed.
