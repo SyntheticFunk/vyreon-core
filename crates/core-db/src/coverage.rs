@@ -304,7 +304,7 @@ pub const TAPE_SENSORS: [&str; 10] = [
 ];
 
 /// C-126 (fix list C1; census Table B row "SAI-ACT01, SAI-ACT01-INTRADAY, INT-ACT-TV15", PROVEN; 6.0 (b)): Intrinio's option
-/// intervals carry `trade_count: null` on every row before 2024-11-26 (`core.source_coverage` 'option_trade_counts'; engine
+/// intervals carry `trade_count: null` on every row before 2024-11-26 (`core.source_coverage` 'option_interval_trade_counts'; engine
 /// D-237, `h3-act01/src/lib.rs:116-132`, observed 2026-11-15 on SPY241220C00550000). INT-ACT-TV15 is a distance between
 /// count distributions only (`h3-act01/src/tv15.rs:694-712`): a reading of it before that date is BEFORE DATA BEGINS whole.
 /// SAI-ACT01's and SAI-ACT01-INTRADAY's count roles are dated by role (`ROLE_STARTS`); their volume and support roles stand.
@@ -320,10 +320,10 @@ pub const COUNT_SENSORS: [&str; 1] = ["INT-ACT-TV15"];
 /// 2024-09-25, supported from 2024-11-27; the five-session changes withheld through 2024-12-03 and supported by
 /// 2025-02-12; Table B's "both count endpoints 2024-12-04").
 pub const ROLE_STARTS: [(&str, &[&str], &str, i32); 4] = [
-    ("SAI-ACT01", &ACT01_COUNT_ROLES, "option_trade_counts", 0),
-    ("SAI-ACT01", &["five_session_cell_tv", "five_session_expiry_tv"], "option_trade_counts", 5),
-    ("SAI-ACT01-INTRADAY", &ACT01_INTRADAY_COUNT_ROLES, "option_trade_counts", 0),
-    ("SAI-ACT01-INTRADAY", &["five_session_cell_tv"], "option_trade_counts", 5),
+    ("SAI-ACT01", &ACT01_COUNT_ROLES, "option_interval_trade_counts", 0),
+    ("SAI-ACT01", &["five_session_cell_tv", "five_session_expiry_tv"], "option_interval_trade_counts", 5),
+    ("SAI-ACT01-INTRADAY", &ACT01_INTRADAY_COUNT_ROLES, "option_interval_trade_counts", 0),
+    ("SAI-ACT01-INTRADAY", &["five_session_cell_tv"], "option_interval_trade_counts", 5),
 ];
 const ACT01_COUNT_ROLES: [&str; 13] = [
     "call.log_moneyness.weighted_median_iqr",
@@ -640,7 +640,7 @@ WITH kept AS MATERIALIZED (
                COALESCE(r.represented_date < (SELECT first_date FROM core.source_coverage WHERE source = 'option_eod'), false) AS be,
                COALESCE(r.represented_date < (SELECT first_date FROM core.source_coverage WHERE source = 'option_prints'), false) AS bp,
                COALESCE(r.represented_date < (SELECT first_date FROM core.source_coverage WHERE source = 'replay_tapes'), false) AS bt,
-               COALESCE(r.represented_date < (SELECT first_date FROM core.source_coverage WHERE source = 'option_trade_counts'), false) AS bc
+               COALESCE(r.represented_date < (SELECT first_date FROM core.source_coverage WHERE source = 'option_interval_trade_counts'), false) AS bc
         FROM r LEFT JOIN lst l ON l.object_id = r.object_id LEFT JOIN core.option_listing o ON o.asset_key = r.object_id)
 SELECT json_build_object(
     'sessions', (SELECT count(DISTINCT represented_date) FROM kept WHERE counted),
@@ -836,7 +836,7 @@ pub fn starts_before(p: &Projection, day: &str, measurement: &str, object: &str)
             earlier(p.sources.get("option_eod")),
             earlier(p.sources.get("option_prints")),
             earlier(p.sources.get("replay_tapes")),
-            earlier(p.sources.get("option_trade_counts")),
+            earlier(p.sources.get("option_interval_trade_counts")),
         ],
     )
 }

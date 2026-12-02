@@ -153,6 +153,8 @@ const SESSION_ENTRY: &str = "jsonb_build_object(
         SELECT jsonb_agg(jsonb_build_object(
                    'revision_id', d.revision_id, 'profile_id', d.profile_id, 'profile_revision', d.profile_revision, 'engine_build', d.engine_build,
                    'published_at', d.published_at, 'snapshot_cutoff', d.snapshot_cutoff, 'base_revision', d.base_revision,
+                   'adjustments_sha256', (SELECT l.adjustments_sha256 FROM core.lease_revision lr JOIN core.lease l USING (lease_id)
+                                          WHERE lr.revision_id = d.revision_id),
                    'slot_count', (SELECT count(*) FROM vyreon.measurement m WHERE m.revision_id = d.revision_id AND m.represented_date = d.represented_date))
                    || CASE WHEN $3 THEN jsonb_build_object('listed_members', to_jsonb(d.listed_members), 'slots', (
                           SELECT jsonb_agg(jsonb_build_object('measurement_id', m.measurement_id, 'object_id', m.object_id, 'slot_state', m.slot_state,
