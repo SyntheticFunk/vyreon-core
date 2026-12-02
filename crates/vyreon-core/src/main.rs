@@ -1276,6 +1276,7 @@ async fn serve() -> Result<(), String> {
     budget.per_minute = setting("VYREON_CORE_INTRINIO_PER_MINUTE", budget.per_minute)?;
     budget.daily_reserve = setting("VYREON_CORE_INTRINIO_DAILY_RESERVE", budget.daily_reserve)?;
     budget.per_second = setting("VYREON_CORE_INTRINIO_PER_SECOND", budget.per_second)?;
+    budget.replay_files_per_hour = setting("VYREON_CORE_REPLAY_FILES_PER_HOUR", budget.replay_files_per_hour)?;
     let config = core_api::Config {
         worker_token_sha256: digest.to_ascii_lowercase(),
         spool: std::env::var_os("VYREON_CORE_SPOOL").map_or_else(std::env::temp_dir, Into::into),
@@ -1336,6 +1337,21 @@ async fn serve() -> Result<(), String> {
     if let Some(webhook) = progress {
         core_api::notices::spawn_progress(app.clone(), profile, progress_label(), progress_phase()?, std::time::Duration::from_secs(60));
         core_api::notices::spawn_sender_on(app.clone(), webhook, std::time::Duration::from_secs(15), notice::Channel::Progress);
+        // C-140: yesterday's replay files downloaded, once a day, from the grant table
+        let (app, budget) = (app.clone(), budget);
+        tokio::spawn(async move {
+            let mut tick = tokio::time::interval(std::time::Duration::from_secs(600));
+            loop {
+                tick.tick().await;
+                let queued = match app.pool.get().await {
+                    Ok(client) => core_db::budget::queue_replay_files_line(&**client, budget).await,
+                    Err(e) => Err(e.to_string()),
+                };
+                if let Err(e) = queued {
+                    eprintln!("vyreon-core: replay files line: {e}");
+                }
+            }
+        });
     }
     println!("vyreon-core listening on {listen} (the single-instance lock is held, C-053)");
     let mut ping = tokio::time::interval(std::time::Duration::from_secs(15));
