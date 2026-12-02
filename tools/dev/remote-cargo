@@ -5,7 +5,9 @@
 # (git ls-files -co --exclude-standard), so git-ignored secrets (api.txt, tokens, keys) never leave the laptop. Builds in
 # /root/build/<worktree-name> with its own target dir; touches nothing the host's own services use (/opt/vyreon, its
 # checkout). Host-wide build settings (e.g. the MKL library dir, LD_LIBRARY_PATH, a fixtures dir) go in
-# /root/build/env, per-worktree ones in /root/build/env-<name>; both are sourced if present. Prints cargo's output. Owner, 2026-11-29: "you have DO mcp, feel free to run stuff on the cloud".
+# /root/build/env, per-worktree ones in /root/build/env-<name>; both are sourced if present. N4: the test fixtures are not
+# in git; a worktree with tools/fixtures.py fetches them on the host first (VYREON_CORE_SPACES_* and VYREON_FIXTURE_CACHE
+# in the host's env files). Prints cargo's output. Owner, 2026-11-29: "you have DO mcp, feel free to run stuff on the cloud".
 set -euo pipefail
 wt=$(cd "${1:?worktree}" && pwd); shift; [ "${1:-}" = "--" ] && shift
 host=${VYREON_BUILD_HOST:-vyreon-engine}; name=$(basename "$wt"); dest=/root/build/$name
@@ -14,4 +16,4 @@ ssh "$host" "mkdir -p $dest /root/build/target-$name"
 # remove files deleted locally (tracked set changed)
 ( cd "$wt" && git ls-files -co --exclude-standard ) | sort > /tmp/rc-$$.list
 ssh "$host" "cd $dest && find . -type f -not -path './.git/*' | sed 's|^\./||' | sort" | comm -13 /tmp/rc-$$.list - | ssh "$host" "cd $dest && xargs -r -d '\n' rm -f --" ; rm -f /tmp/rc-$$.list
-ssh "$host" "cd $dest && export PATH=\$HOME/.cargo/bin:\$PATH CARGO_TARGET_DIR=/root/build/target-$name CARGO_BUILD_JOBS=\${CARGO_BUILD_JOBS:-6} && { [ -f /root/build/env ] && . /root/build/env; [ -f /root/build/env-$name ] && . /root/build/env-$name; true; } && cargo $(printf '%q ' "$@")"
+ssh "$host" "cd $dest && export PATH=\$HOME/.cargo/bin:\$PATH CARGO_TARGET_DIR=/root/build/target-$name CARGO_BUILD_JOBS=\${CARGO_BUILD_JOBS:-6} && { [ -f /root/build/env ] && . /root/build/env; [ -f /root/build/env-$name ] && . /root/build/env-$name; true; } && { [ ! -f tools/fixtures.py ] || python3 tools/fixtures.py fetch >&2 || echo 'remote-cargo: fixtures not all fetched (VYREON_CORE_SPACES_* in /root/build/env?)' >&2; } && cargo $(printf '%q ' "$@")"

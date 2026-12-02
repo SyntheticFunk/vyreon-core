@@ -138,6 +138,10 @@ spec:
             # minute; single leases had been spent within half a second. 0 switches it off.
             - name: VYREON_CORE_INTRINIO_PER_SECOND
               value: "30"
+            # C-140 (owner, 2026-12-01, after Intrinio's bulk-download warning): replay files granted in any trailing
+            # hour, over all workers; the nightly's asks go first. Intrinio's answer on their limits sets it.
+            - name: VYREON_CORE_REPLAY_FILES_PER_HOUR
+              value: "12"
             # The reference check (C-054): from this session a published day with no report is a
             # problem; phase 1's first session
             - name: VYREON_CORE_REFCHECK_FROM

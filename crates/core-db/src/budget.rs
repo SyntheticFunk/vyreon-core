@@ -33,11 +33,13 @@ pub struct Budget {
     pub daily_reserve: i32,
     /// C-099: the most requests granted in any rolling second, over all workers; 0 for no such bound.
     pub per_second: i32,
+    /// C-140: replay files granted in any trailing hour, over all workers (`VYREON_CORE_REPLAY_FILES_PER_HOUR`).
+    pub replay_files_per_hour: i32,
 }
 
 impl Default for Budget {
     fn default() -> Budget {
-        Budget { per_minute: 1800, lease_seconds: 30.0, max_lease: 600, daily_reserve: 0, per_second: 0 }
+        Budget { per_minute: 1800, lease_seconds: 30.0, max_lease: 600, daily_reserve: 0, per_second: 0, replay_files_per_hour: 12 }
     }
 }
 
@@ -355,6 +357,112 @@ pub async fn unreleased(client: &Client, hours: f64) -> Result<(i64, i64), Strin
         .await
         .map_err(db)?;
     Ok((r.get(0), r.get(1)))
+}
+
+/// C-140: a priority-1 (daily session) ask this recent holds every other asker of a replay file back. The worker
+/// asks again at least every `REPLAY_POLL_SECONDS` while it waits, so a live ask is never older than that.
+pub const REPLAY_ASK_SECONDS: f64 = 180.0;
+/// C-140: the longest wait core tells a replay asker, so its ask stays live (`REPLAY_ASK_SECONDS`).
+pub const REPLAY_POLL_SECONDS: f64 = 60.0;
+
+/// C-140 (owner, 2026-12-01, after Intrinio's bulk-download warning): what core answers a worker asking to open a
+/// replay file.
+#[derive(Debug, Clone, PartialEq)]
+pub enum ReplayGrant {
+    Granted { replay_grant_id: i64 },
+    /// Not now: ask again after this many seconds.
+    Wait { seconds: f64 },
+}
+
+/// C-140: grants `worker` (holding job `job_id`) one replay file, `object` (its tape and session), when fewer than
+/// `budget.replay_files_per_hour` were granted in the trailing hour and no daily-session worker (priority 1) is
+/// waiting for one while this one is not; else answers wait (the asker is recorded as waiting). Every grant is one
+/// download: a file resumed after its link expired asks nothing (the worker's side), so it is never granted twice.
+pub async fn replay_draw(client: &mut Client, budget: Budget, worker: &str, job_id: i64, object: &str) -> Result<ReplayGrant, String> {
+    let object = refusal_text(object, 100);
+    let tx = client.transaction().await.map_err(db)?;
+    tx.execute("SELECT pg_advisory_xact_lock(hashtextextended('core.replay_grant', 0))", &[]).await.map_err(db)?;
+    let priority: i16 = tx
+        .query_opt("SELECT priority FROM core.job WHERE job_id = $1", &[&job_id])
+        .await
+        .map_err(db)?
+        .ok_or_else(|| format!("no job {job_id}"))?
+        .get(0);
+    let r = tx
+        .query_one(
+            "SELECT count(*)::int, EXTRACT(EPOCH FROM min(granted_at) + interval '1 hour' - clock_timestamp())::float8,
+                    EXISTS (SELECT FROM core.replay_ask WHERE worker <> $1 AND priority > $2
+                            AND asked_at > clock_timestamp() - make_interval(secs => $3))
+             FROM core.replay_grant WHERE granted_at > clock_timestamp() - interval '1 hour'",
+            &[&worker, &priority, &REPLAY_ASK_SECONDS],
+        )
+        .await
+        .map_err(db)?;
+    let (in_hour, frees_in, ahead): (i32, Option<f64>, bool) = (r.get(0), r.get(1), r.get(2));
+    if in_hour >= budget.replay_files_per_hour || ahead {
+        tx.execute(
+            "INSERT INTO core.replay_ask (worker, priority, asked_at) VALUES ($1, $2, clock_timestamp())
+             ON CONFLICT (worker) DO UPDATE SET priority = EXCLUDED.priority, asked_at = EXCLUDED.asked_at",
+            &[&worker, &priority],
+        )
+        .await
+        .map_err(db)?;
+        tx.commit().await.map_err(db)?;
+        let seconds = if in_hour >= budget.replay_files_per_hour { frees_in.unwrap_or(REPLAY_POLL_SECONDS) } else { 10.0 };
+        return Ok(ReplayGrant::Wait { seconds: seconds.clamp(1.0, REPLAY_POLL_SECONDS) });
+    }
+    let id: i64 = tx
+        .query_one(
+            "INSERT INTO core.replay_grant (worker, job_id, object, priority) VALUES ($1, $2, $3, $4) RETURNING replay_grant_id",
+            &[&worker, &job_id, &object, &priority],
+        )
+        .await
+        .map_err(db)?
+        .get(0);
+    tx.execute("DELETE FROM core.replay_ask WHERE worker = $1", &[&worker]).await.map_err(db)?;
+    tx.commit().await.map_err(db)?;
+    Ok(ReplayGrant::Granted { replay_grant_id: id })
+}
+
+/// C-140: the progress channel's daily line of `day` (a date in the owner's zone, `watch::ZONE`), from the grant
+/// table: the replay files downloaded, the daily session's among them, and the most granted in one clock hour.
+pub async fn replay_files_line(client: &impl tokio_postgres::GenericClient, budget: Budget, day: &str) -> Result<String, String> {
+    let r = client
+        .query_one(
+            "WITH g AS (SELECT priority, date_trunc('hour', granted_at) AS hour FROM core.replay_grant
+                        WHERE granted_at >= $1::text::date::timestamp AT TIME ZONE $2
+                          AND granted_at < ($1::text::date + 1)::timestamp AT TIME ZONE $2)
+             SELECT count(*)::int, (count(*) FILTER (WHERE priority = 1))::int,
+                    COALESCE((SELECT max(n) FROM (SELECT count(*)::int AS n FROM g GROUP BY hour) h), 0)::int
+             FROM g",
+            &[&day, &crate::watch::ZONE],
+        )
+        .await
+        .map_err(db)?;
+    let (all, daily, hour): (i32, i32, i32) = (r.get(0), r.get(1), r.get(2));
+    let files = |n: i32| if n == 1 { "1 file".to_owned() } else { format!("{n} files") };
+    Ok(format!(
+        "Replay files downloaded {day}: {} ({} for the daily session); the most in one hour {hour} of the {} a trailing hour allows",
+        files(all),
+        daily,
+        budget.replay_files_per_hour
+    ))
+}
+
+/// C-140: queues yesterday's replay-files line (in the owner's zone) on the progress channel, once (its key holds
+/// the day). Returns whether it was queued now.
+pub async fn queue_replay_files_line(client: &impl tokio_postgres::GenericClient, budget: Budget) -> Result<bool, String> {
+    let day: String = client
+        .query_one("SELECT to_char((now() AT TIME ZONE $1)::date - 1, 'YYYY-MM-DD')", &[&crate::watch::ZONE])
+        .await
+        .map_err(db)?
+        .get(0);
+    let key = format!("replay-files-{day}");
+    if crate::notice::queued(client, &key).await? {
+        return Ok(false);
+    }
+    let line = replay_files_line(client, budget, &day).await?;
+    crate::notice::progress(client, &key, &line).await
 }
 
 #[cfg(test)]

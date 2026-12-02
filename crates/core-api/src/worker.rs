@@ -43,6 +43,7 @@
 //!   POST /budget                     {requests}                         -> {budget_lease_id, requests, valid_seconds}
 //!                                                                          or {requests: 0, retry_after_seconds}
 //!   POST /budget/{id}/release        {used: {category: requests}}       -> {counted}
+//!   POST /budget/replay              {object}                           -> {replay_grant_id} | {retry_after_seconds}
 //!   POST /budget/refusals            {category, endpoint, status, retry_after_seconds?, message?, headers?} -> {recorded}
 //!                                    (C-095: a refusal by the provider the worker met; the endpoint is its path)
 //!
@@ -111,7 +112,7 @@ use axum::routing::{get, post, put};
 use axum::{Json, Router};
 use core_contract::sha256_hex;
 use core_db::archive;
-use core_db::budget::{self, Grant};
+use core_db::budget::{self, Grant, ReplayGrant};
 use core_db::capture;
 use core_db::evidence;
 use core_db::tape::{self, Cache};
@@ -157,6 +158,7 @@ pub fn routes() -> Router<Arc<App>> {
         .route("/budget", post(budget_draw))
         .route("/budget/{id}/release", post(budget_release))
         .route("/budget/refusals", post(budget_refusal))
+        .route("/budget/replay", post(budget_replay))
 }
 
 fn ok(value: Value) -> Reply {
@@ -727,6 +729,21 @@ async fn budget_release(State(app): Shared, headers: HeaderMap, Path(id): Path<i
     let mut client = app.db().await?;
     let lease = caller(&client, &headers).await?;
     ok(json!({"counted": budget::release(&mut client, id, &lease.worker, &release.used).await.map_err(refused)?}))
+}
+
+#[derive(Deserialize)]
+struct ReplayAsk {
+    object: String,
+}
+
+/// C-140: the worker asks to open one replay file (`budget::replay_draw`).
+async fn budget_replay(State(app): Shared, headers: HeaderMap, Json(ask): Json<ReplayAsk>) -> Reply {
+    let mut client = app.db().await?;
+    let lease = caller(&client, &headers).await?;
+    match budget::replay_draw(&mut client, app.config.budget, &lease.worker, lease.job_id, &ask.object).await.map_err(refused)? {
+        ReplayGrant::Granted { replay_grant_id } => ok(json!({"replay_grant_id": replay_grant_id})),
+        ReplayGrant::Wait { seconds } => ok(json!({"retry_after_seconds": seconds})),
+    }
 }
 
 /// C-095: a refusal by the provider that the worker met.

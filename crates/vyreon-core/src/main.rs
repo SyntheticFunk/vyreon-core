@@ -64,7 +64,7 @@
 //!                                                     grain (slot, role, coordinate, cell, array) and stated reason (tab-separated)
 //!   vyreon-core history-census <bodies> <store-first>   C-106: BEFORE_DATA_BEGINS or ABSENT for each history reading
 //!                                     with nothing eligible in a day's derived bodies (engine D-572, H12), JSON lines
-//!   vyreon-core canary <profile> <build> <good-build> [--run | --sql | --from <b.json> <g.json>] <day>...
+//!   vyreon-core canary <profile> <build> <good-build> [--run | --sql | --from <b.json> <g.json>] [--verdict [--record]] <day>...
 //!                                                     C-111 (plan 5.7): the named days of a build against the last good
 //!                                                     build: the census's scorecard by day and by sensor, engine faults,
 //!                                                     the reference check, memory peak, download and compute time and the
@@ -421,10 +421,13 @@ async fn history_census(bodies: &str, store_first: &str) -> Result<(), String> {
 /// answers. The worker's list price VYREON_CORE_NODE_HOUR_USD prices the days, when set.
 async fn canary(profile: &str, build: &str, good: &str, rest: &[&str]) -> Result<(), String> {
     let (mut run, mut sql, mut from, mut days) = (false, false, None, Vec::new());
+    let (mut judge, mut keep) = (false, false);
     let mut it = rest.iter();
     while let Some(a) = it.next() {
         match *a {
             "--run" => run = true,
+            "--verdict" => judge = true,
+            "--record" => keep = true,
             "--sql" => sql = true,
             "--from" => from = Some((it.next().ok_or("--from needs two files")?.to_string(), it.next().ok_or("--from needs two files")?.to_string())),
             d if core_contract::is_date(d) => days.push(d.to_owned()),
@@ -456,8 +459,31 @@ async fn canary(profile: &str, build: &str, good: &str, rest: &[&str]) -> Result
             core_db::canary::read_both(&client, profile, build, good, &days).await?
         }
     };
-    for line in core_db::canary::report(profile, &b, &g, &days, price) {
+    let mut report = core_db::canary::report(profile, &b, &g, &days, price);
+    for line in &report {
         println!("{line}");
+    }
+    // C-141: the verdict (`--verdict`), recorded when it passed (`--record`: the build's backfill may then ramp); exit 1
+    // when refused, 3 while pending (release.sh waits on 3)
+    if judge || keep {
+        let (word, lines, code) = match core_db::canary::verdict(&b, &g, &days) {
+            core_db::canary::Verdict::Passed => ("PASSED", Vec::new(), 0),
+            core_db::canary::Verdict::Pending(l) => ("PENDING", l, 3),
+            core_db::canary::Verdict::Refused(l) => ("REFUSED", l, 1),
+        };
+        report.push(format!("# verdict: {word}"));
+        report.extend(lines.iter().map(|l| format!("  {l}")));
+        println!("# verdict: {word}");
+        for l in &lines {
+            println!("  {l}");
+        }
+        if code == 0 && keep {
+            core_db::canary::record(&connect().await?, build, good, &days, &report).await?;
+            println!("recorded: {build}'s canary passed");
+        }
+        if code != 0 {
+            std::process::exit(code);
+        }
     }
     Ok(())
 }
@@ -1276,6 +1302,7 @@ async fn serve() -> Result<(), String> {
     budget.per_minute = setting("VYREON_CORE_INTRINIO_PER_MINUTE", budget.per_minute)?;
     budget.daily_reserve = setting("VYREON_CORE_INTRINIO_DAILY_RESERVE", budget.daily_reserve)?;
     budget.per_second = setting("VYREON_CORE_INTRINIO_PER_SECOND", budget.per_second)?;
+    budget.replay_files_per_hour = setting("VYREON_CORE_REPLAY_FILES_PER_HOUR", budget.replay_files_per_hour)?;
     let config = core_api::Config {
         worker_token_sha256: digest.to_ascii_lowercase(),
         spool: std::env::var_os("VYREON_CORE_SPOOL").map_or_else(std::env::temp_dir, Into::into),
@@ -1338,6 +1365,21 @@ async fn serve() -> Result<(), String> {
     if let Some(webhook) = progress {
         tasks.push(("the progress report", core_api::notices::spawn_progress(app.clone(), profile, progress_label(), progress_phase()?, std::time::Duration::from_secs(60))));
         tasks.push(("the progress sender", core_api::notices::spawn_sender_on(app.clone(), webhook, std::time::Duration::from_secs(15), notice::Channel::Progress)));
+        // C-140: yesterday's replay files downloaded, once a day, from the grant table
+        let (app, budget) = (app.clone(), budget);
+        tasks.push(("the replay files line", tokio::spawn(async move {
+            let mut tick = tokio::time::interval(std::time::Duration::from_secs(600));
+            loop {
+                tick.tick().await;
+                let queued = match app.pool.get().await {
+                    Ok(client) => core_db::budget::queue_replay_files_line(&**client, budget).await,
+                    Err(e) => Err(e.to_string()),
+                };
+                if let Err(e) = queued {
+                    eprintln!("vyreon-core: replay files line: {e}");
+                }
+            }
+        })));
     }
     println!("vyreon-core listening on {listen} (the single-instance lock is held, C-053)");
     let mut ping = tokio::time::interval(std::time::Duration::from_secs(15));

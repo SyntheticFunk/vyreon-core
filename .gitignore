@@ -18,3 +18,6 @@ pg-backup-key-id.txt
 pg-backup-secret.txt
 keda-pg-password
 billing-readonly.txt
+# N4 (owner 2026-12-01): fixture bytes live in the private Spaces bucket; git keeps each directory's FIXTURES manifest
+crates/test-support/fixtures/*
+!crates/test-support/fixtures/FIXTURES

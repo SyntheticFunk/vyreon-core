@@ -164,3 +164,52 @@ async fn the_grants_of_a_second_are_bounded() {
     assert_eq!(granted(budget::draw(&mut client, off, "day-c", 600).await.unwrap()).1, 600);
     scratch.drop().await;
 }
+
+/// C-140 (owner, 2026-12-01 17:15 MT, after Intrinio's warning of the same day: 2,802 tape attempts over 883 sessions
+/// since 2026-11-17, most sessions downloaded 3-4 times). Replay files are granted 12 a trailing hour over all
+/// workers; the 13th asker waits until the hour's oldest grant ages out; while the daily session's worker waits for one,
+/// a backfill worker is held back and the nightly takes the next grant; the day's line counts the grants.
+// Origin (real failure): Intrinio's bulk-download warning of 2026-12-01 (2,802 tape attempts over 883 sessions)
+#[tokio::test]
+#[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
+async fn replay_files_are_granted_twelve_a_trailing_hour_the_nightly_first() {
+    let (scratch, mut client) = migrated("budget_replay").await;
+    let budget = Budget::default();
+    assert_eq!(budget.replay_files_per_hour, 12);
+    let fixtures = test_support::fixtures();
+    let calendar: Value = serde_json::from_str(test_support::CALENDAR).unwrap();
+    work::load_calendar(&mut client, &calendar).await.unwrap();
+    let doc = universe::read_responses(&fixtures.join("engine-v1-PROFILE.json"), &fixtures.join("intrinio-universe")).unwrap();
+    universe::store(&mut client, &doc).await.unwrap();
+    let b = build::register(&mut client, &inventories()[0]).await.unwrap().engine_build;
+    build::admit(&client, &b, &json!({"checklist": "replay budget test"})).await.unwrap();
+    work::schedule(&mut client, Kind::Tape, "FREE_REPORT_64", &b, "2025-12-10", "2025-12-11", 1).await.unwrap();
+    client.execute("UPDATE core.job SET priority = 1 WHERE first_session = '2025-12-11'", &[]).await.unwrap();
+    let nightly = work::claim_as(&mut client, Kind::Tape, &b, "tape-daily-1", 3600.0, true).await.unwrap().unwrap().job_id;
+    let backfill = work::claim(&mut client, Kind::Tape, &b, "tape-1", 3600.0).await.unwrap().unwrap().job_id;
+    let ask = |worker: &'static str, job: i64, object: String| (worker, job, object);
+    let mut asks = Vec::new();
+    for t in ["cta_a_delayed", "cta_b_delayed", "utp_delayed"] {
+        for d in ["2025-12-01", "2025-12-02", "2025-12-03", "2025-12-04"] {
+            asks.push(ask("tape-1", backfill, format!("{t} {d}")));
+        }
+    }
+    for (w, j, o) in &asks {
+        assert!(matches!(budget::replay_draw(&mut client, budget, w, *j, o).await.unwrap(), budget::ReplayGrant::Granted { .. }), "{o}");
+    }
+    // the hour's twelve granted: the nightly waits too, until the oldest is an hour old
+    match budget::replay_draw(&mut client, budget, "tape-daily-1", nightly, "utp_delayed 2025-12-11").await.unwrap() {
+        budget::ReplayGrant::Wait { seconds } => assert!((1.0..=budget::REPLAY_POLL_SECONDS).contains(&seconds), "{seconds}"),
+        other => panic!("{other:?}"),
+    }
+    client.execute("UPDATE core.replay_grant SET granted_at = granted_at - interval '61 minutes' WHERE replay_grant_id = (SELECT min(replay_grant_id) FROM core.replay_grant)", &[]).await.unwrap();
+    // one is free: the nightly waiting, the backfill is held back and the nightly takes it
+    assert!(matches!(budget::replay_draw(&mut client, budget, "tape-1", backfill, "utp_delayed 2025-12-05").await.unwrap(), budget::ReplayGrant::Wait { .. }));
+    assert!(matches!(budget::replay_draw(&mut client, budget, "tape-daily-1", nightly, "utp_delayed 2025-12-11").await.unwrap(), budget::ReplayGrant::Granted { .. }));
+    // the day's line, from the grant table (the thirteen of today in the owner's zone, one of them the nightly's)
+    let today: String = client.query_one("SELECT to_char((now() AT TIME ZONE 'Etc/GMT+6')::date, 'YYYY-MM-DD')", &[]).await.unwrap().get(0);
+    client.execute("UPDATE core.replay_grant SET granted_at = granted_at + interval '61 minutes' WHERE granted_at < now() - interval '1 hour'", &[]).await.unwrap();
+    let line = budget::replay_files_line(&client, budget, &today).await.unwrap();
+    assert!(line.starts_with(&format!("Replay files downloaded {today}: 13 files (1 for the daily session)")), "{line}");
+    scratch.drop().await;
+}

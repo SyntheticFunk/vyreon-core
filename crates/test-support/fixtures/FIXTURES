@@ -1,0 +1,338 @@
+# Fixtures of this directory, kept in the private Spaces bucket (fixtures/sha256/<sha256>), not in git (owner
+# 2026-12-01, fix list N4+T4b). `python3 tools/fixtures.py fetch` puts each file here, checked against its SHA-256.
+# fixture <name>: one top-level entry of this directory; request/origin: what produced it; then each file:
+#   <sha256> <bytes> <path>[<TAB>GET <provider path>: the request that re-fetches it when Spaces has none]
+
+fixture canary-2024-07-09
+  origin vyreon-core canary FREE_REPORT_64 33eb278a+f3d75c96c2a2 760a8760+93486ee1fd46 --sql 2024-07-09, each statement run read-only on production (2026-12-01 ~23:00 MT); core's own counts, no provider data
+  561d76add57a191d56b2011bebf8382f9b4b7b0aa8fd840d48334b4b251e06c9 712831 canary-2024-07-09/33eb278a+f3d75c96c2a2.json
+  452a5fd5a2aed26aed0eb707e84604c5760025bc5112e13b21e166f122a5f0d6 727763 canary-2024-07-09/760a8760+93486ee1fd46.json
+
+fixture census-bodies-2026-11-25.json
+  origin added to git in 74934f1 2026-11-26 tests: C-098 — the reserve at the ask, bounded counts, a refusal's words, the logs' not-packed report, a Saturday refused, the census on seve
+  80fdc1191fd443b0480b2504b4e354579a164504344e927a948ce6bbef35eddc 118157 census-bodies-2026-11-25.json
+
+fixture company-capval-TSM-2026-11-27-eng-s8.json
+  origin added to git in b90d87d 2026-11-29 tests: C-107 on real bodies: the previous reading served is the latest published one before the session that states INDPRO's reference year (
+  bad9cca2185e198c222921251a16df5e25e1cdf7d4863a3da9159ea624b8455a 42476 company-capval-TSM-2026-11-27-eng-s8.json
+
+fixture company-fnd01-AAPL-2022-06-13-control-failed.json
+  origin added to git in ce94519 2026-11-29 tests: C-117 on the engine's eng-s9 UACT bodies of 2024-07-09/07-17/09-18 (09-18: 8 of 26 bins, the digest line, 63 assets beyond their recor
+  958df82274cf68df1a3fa157f9c86c79e6f58183a96d4e7172056bb6fc54b632 25963 company-fnd01-AAPL-2022-06-13-control-failed.json
+
+fixture conditional-bodies-4129.json.gz
+  origin added to git in e62f2af 2026-11-30 tests: C-121 on real bodies: the first build's continuation ratios over a zero prior change (PATH-L03-L07 VTV, VS-P01 UUP, VS-L01 KRE, PATH-L
+  808c898a4467a488391f8ac29a9ddfc1841cbdd665e435d001f43f0c5285fc9d 31567 conditional-bodies-4129.json.gz
+
+fixture coordinates-2024-08-15-IBIT-M0-GAMMA-withheld-whole.json
+  origin added to git in da69898 2026-11-25 test: freeze release: prints retention at the open, tape recapture and the backfill gate, stop rule from the 20th day, a view's terminal stat
+  06f269d47527806ce87804026ba79a295fa2dc448f330cc3e3a11bbb3e47987d 119 coordinates-2024-08-15-IBIT-M0-GAMMA-withheld-whole.json
+
+fixture droplet-2025-12-10-aapl.json
+  origin added to git in 99a3366 2026-11-10 tests: shared harness and frozen data move to a test-support crate
+  00f504686487a46b1fced408377a4160fed08f3bb066892cf25cdd7bcbaa06c8 51386 droplet-2025-12-10-aapl.json
+
+fixture engine-bundle-2025-12-10-aapl.tar.gz
+  origin added to git in d39f574 2026-11-10 tests and docs: the engine's coordinates views served as published (C-030)
+  c9300cee5aa2295b991de06a3d8dd1ccead61ea2d8bad39d44bf65308dea2fb7 34444 engine-bundle-2025-12-10-aapl.tar.gz
+
+fixture engine-fault-body-2024-08-15-ARKK-PCR-UPATH-I01.json
+  origin added to git in 3fe652d 2026-11-25 migration+tests: engine faults by their stated reason (0062 drops the kept tallies to count again); real bodies: ARKK's ENGINE_FAULT roles, I
+  d3aa0f7b058b7eb44446c3e4d30eb244e903c6326dbd8d301106dd394f99a4b9 2652 engine-fault-body-2024-08-15-ARKK-PCR-UPATH-I01.json
+
+fixture engine-fault-body-2025-12-10-XLB-SAI-EXQ01.json
+  origin added to git in 892d316 2026-11-17 tests: the watch on real calendar, revision, body and evidence rows (C-050)
+  326760d7f43f640dfd66df0515d3c9d842d04f79647c4c0b596ff66486f10444 5800 engine-fault-body-2025-12-10-XLB-SAI-EXQ01.json
+
+fixture engine-republish-plans.json
+  origin added to git in ccea845 2026-11-24 C-074 tests: the byte-identity gate, cascade and failed attempt, planner, hand-over (real slice of 2025-12-10, the engine's real plans)
+  464b586f19fce69db559003ccd540abbadcec5f49dda86a473e3b3ff65d9b1e2 74207 engine-republish-plans.json
+
+fixture engine-v1-PROFILE.json
+  origin added to git in 99a3366 2026-11-10 tests: shared harness and frozen data move to a test-support crate
+  7c7040383a664add73d48fa01449e6f9a806ea247959b5007e9cdf1c7fc3c78e 4712 engine-v1-PROFILE.json
+
+fixture engine-v1-sessions.json
+  origin added to git in 99a3366 2026-11-10 tests: shared harness and frozen data move to a test-support crate
+  bedec18135115bfbd09aac46e732df2e52f2c82c1dce14de4a84866862e8ad28 29620 engine-v1-sessions.json
+
+fixture field-bodies-2024-07-09-r268.json
+  origin added to git in bf4b883 2026-11-29 tests: C-105 on the first build's real FIELD bodies of 2024-07-09 (revision 268)
+  ba99fcb7df99e57d8f9d1eabbc09231e3ddd376310e26bef063282c3629ae549 618757 field-bodies-2024-07-09-r268.json
+
+fixture first-build-760a8760-base-sessions.txt
+  origin added to git in b120e24 2026-11-29 tests: C-119 on the first build's 94 real base sessions (60 drawn over all 18 months, seed 20261130) and the real slice's day under the sampl
+  63059451f0efa1eca2ab5e379555223a73892e8b0b7d6fb45d9465ce7b45c3c6 1034 first-build-760a8760-base-sessions.txt
+
+fixture first-build-760a8760-built-order.txt
+  origin added to git in 9cb7710 2026-11-30 tests: C-122 on the first build 760a8760's 93 real built days in publication order (BUILT_ORDER read-only on the cluster): the stride of 50 s
+  fa3a61972ccd00d34ffa14a44f5f271c8002095ba93d72fe26fecbf664e6fc1a 1023 first-build-760a8760-built-order.txt
+
+fixture greek-exposure-flip-META-2026-09.json
+  origin added to git in f97255b 2026-11-30 test: META 2026-09-25/28 real bodies witness the gamma flip's conditional role (C-124)
+  75ba0184bfb61099c11824c28f6c4c91cbc4d01d293ca8a746b6db2d18a26ff5 16617 greek-exposure-flip-META-2026-09.json
+
+fixture history-census
+  origin added to git in 2e6196e 2026-11-29 tests: C-106 on the first build's real derived bodies of 2024-07-09..07-15: 683 BEFORE_DATA_BEGINS on the store's first day, IBIT's prior mea
+  7a211b1b5fbe311ce1d9eedb95bf5f9c8c57ef007723668f411de0cbec43a171 209107 history-census/derived-2024-07-09.jsonl.gz
+  785b7372529efc614b5959d6ebd6870b987047a9619898f6bda14ff44cbd4f32 209874 history-census/derived-2024-07-10.jsonl.gz
+  8fcaf145d05ba958494af4a3671197887de38d30a64dbaa3521efd1d87d745ba 212144 history-census/derived-2024-07-11.jsonl.gz
+  628d3c77251bfb8852dcd5213f1760337ea58475531e5ed75a38ac3a8a0fd729 213896 history-census/derived-2024-07-12.jsonl.gz
+  54c390d55f113ab73c78843dc2ff158716e0d6a29473299f9ccd7b335b3b3280 216664 history-census/derived-2024-07-15.jsonl.gz
+
+fixture input-capture-macro-2025-12-03.tar.gz
+  origin added to git in 5867822 2026-11-16 Tests: input captures with the engine's packing of the real macro capture of 2025-12-03 (C-043)
+  96709c90cdf997c5906db1a3251aa9417bc2913df3cd1e0c377d6970d8d4fca0 27359 input-capture-macro-2025-12-03.tar.gz
+
+fixture intrinio-universe
+  origin added to git in 99a3366 2026-11-10 tests: shared harness and frozen data move to a test-support crate
+  6f5b16081addac9cd977709fa4b863df4b493fb9467a8e986ad3acb0db5b48e8 295 intrinio-universe/manifest.json
+  c01312c9596f73673382c761db8967243964ef3007e6253f41b01c7383e61747 17 intrinio-universe/history-by-identifier/sec_4zrwRy.json	GET /securities/history-by-identifier/sec_4zrwRy
+  c5fbd278528bfbbfb59330b347e96a47e17c33b9de846d20f8fa8986ff4b66da 298 intrinio-universe/history-by-identifier/sec_Dg2OZX.json	GET /securities/history-by-identifier/sec_Dg2OZX
+  ef46b701fbfd745bd79e1690e3ab58f3d22c422b95f172e045c292bd2db415e2 284 intrinio-universe/history-by-identifier/sec_NgY1Ng.json	GET /securities/history-by-identifier/sec_NgY1Ng
+  22a1ea4bd08afa74ad467d8bdfc081017f39cdc292585ab9c0340632cea9d744 274 intrinio-universe/history-by-identifier/sec_RzmNEy.json	GET /securities/history-by-identifier/sec_RzmNEy
+  2f46825aba5fdc09983c4eb450d7171cf9976d375ea02f9a9f1e543a48e77484 317 intrinio-universe/history-by-identifier/sec_X658jg.json	GET /securities/history-by-identifier/sec_X658jg
+  c3f54647e781db654b0b7d9f294c2df1673b06166b03b38778e86bff55d6ae04 291 intrinio-universe/history-by-identifier/sec_XGZQ5g.json	GET /securities/history-by-identifier/sec_XGZQ5g
+  8058bc6cc4cee1a62443c753e62d660be089923bedb8bf6d5bf443256538ffe1 320 intrinio-universe/history-by-identifier/sec_XGrb5g.json	GET /securities/history-by-identifier/sec_XGrb5g
+  7c40f195f3ed5af2de6e44c5e0941637faae3f488f592e510fc1ee4292be74e9 281 intrinio-universe/history-by-identifier/sec_XLD61X.json	GET /securities/history-by-identifier/sec_XLD61X
+  7178490259cff91f859027c15ae14466007028d04b45bed6e972b26e506146f8 302 intrinio-universe/history-by-identifier/sec_XLR51y.json	GET /securities/history-by-identifier/sec_XLR51y
+  49953f061acc8a2e7c3b20fd0e59db349b178d496874c30c6820650b8279683d 307 intrinio-universe/history-by-identifier/sec_XLrMqy.json	GET /securities/history-by-identifier/sec_XLrMqy
+  4236699ec532b46ef55f0aad9b463b7e9f66166fd9d2f89fd67c2650ae9ff3cf 570 intrinio-universe/history-by-identifier/sec_XO82JO.json	GET /securities/history-by-identifier/sec_XO82JO
+  84411387ba99f56b2d75ed541777dd132dda42c71c8a314a0b4c94996e04bdf9 300 intrinio-universe/history-by-identifier/sec_XOVv2g.json	GET /securities/history-by-identifier/sec_XOVv2g
+  568e3d4ec8b59a213ed28a57ffd19d4085f27023f970d874163e4735b2b1a333 298 intrinio-universe/history-by-identifier/sec_XWkG8J.json	GET /securities/history-by-identifier/sec_XWkG8J
+  8a3e803b5baebd6dc1219fd666a8bf8a3474980ee881285caa78a3c8094e3102 293 intrinio-universe/history-by-identifier/sec_XaL6mg.json	GET /securities/history-by-identifier/sec_XaL6mg
+  ae48b9d73c78157928f7c8be3647ae2e4afda65f693965150f828f8ae68b75d7 281 intrinio-universe/history-by-identifier/sec_agjrgj.json	GET /securities/history-by-identifier/sec_agjrgj
+  eabe19cfe9b977acb88d4cb0357893c4fbb9a95000123b63cb92e6bd713cc31f 296 intrinio-universe/history-by-identifier/sec_g0wE8y.json	GET /securities/history-by-identifier/sec_g0wE8y
+  21787ac1eccdc1b227df304f4fcec93b113cee014a086a93a238a6f71ca1d230 293 intrinio-universe/history-by-identifier/sec_g2o3kX.json	GET /securities/history-by-identifier/sec_g2o3kX
+  6b6062568354b123c3c4582d46748d197a8dfc248e527f03e827af9bd1447ca7 292 intrinio-universe/history-by-identifier/sec_g2o4oX.json	GET /securities/history-by-identifier/sec_g2o4oX
+  5bfc9f75f2da44857865bf98f0195689baa015e4b2617a69a0f2ae72d34fe1e9 297 intrinio-universe/history-by-identifier/sec_g4aMqZ.json	GET /securities/history-by-identifier/sec_g4aMqZ
+  50c6df99346774cb2e84def9b97892d5900435b5e68bbd8189a57e6ce5fa6dd5 305 intrinio-universe/history-by-identifier/sec_g4q02X.json	GET /securities/history-by-identifier/sec_g4q02X
+  8debeea82a95700270ee8040c7111b3c6af2c40e9e91a8b2e787239a4da4b4ba 285 intrinio-universe/history-by-identifier/sec_gDaqnX.json	GET /securities/history-by-identifier/sec_gDaqnX
+  d84726ef72c70b6ce3bf1bdde42809387ea561c28499662bfa5b4606d93824e8 293 intrinio-universe/history-by-identifier/sec_gN8W2z.json	GET /securities/history-by-identifier/sec_gN8W2z
+  8e3b6e1951b6766fc338ddbdc5661e7f4961f5ee7f9128e091e1a23b672d4b9f 285 intrinio-universe/history-by-identifier/sec_gP66nz.json	GET /securities/history-by-identifier/sec_gP66nz
+  67efaa64c898c31a8d3fad559037a1859d2a2879565ae358b9a54b541b43b59d 302 intrinio-universe/history-by-identifier/sec_gP6LEz.json	GET /securities/history-by-identifier/sec_gP6LEz
+  41a77419842c22a9a4f4271ec1ab52aa001cd1d45ebcd71e306a43471a82da27 279 intrinio-universe/history-by-identifier/sec_gP6Qaz.json	GET /securities/history-by-identifier/sec_gP6Qaz
+  c8e1aa2bc9dfa25a0fdef4ed98ceb2c8d174df56ce19576fbf31e38bf1c9580b 304 intrinio-universe/history-by-identifier/sec_gPrYPz.json	GET /securities/history-by-identifier/sec_gPrYPz
+  05ccd0f91eb0d650d6941a0ced1eaec86a246df0d566edff122303a9722aa806 301 intrinio-universe/history-by-identifier/sec_gVOo5X.json	GET /securities/history-by-identifier/sec_gVOo5X
+  9f6f9771f7d2dfd7e3bb95560338ab96df6e6a63f3ed85ea9564dcb2215deb57 298 intrinio-universe/history-by-identifier/sec_gVOoOX.json	GET /securities/history-by-identifier/sec_gVOoOX
+  72e859bbe96a4fd2049edce9d691cd1c2bfcccc8ddeeb734c418f8013c683f23 313 intrinio-universe/history-by-identifier/sec_gVxbZ0.json	GET /securities/history-by-identifier/sec_gVxbZ0
+  2ff3a3ae6f6a374a440b06f38d1b9de8745ff81b52648936575061b016cb1604 300 intrinio-universe/history-by-identifier/sec_gYJqNX.json	GET /securities/history-by-identifier/sec_gYJqNX
+  ac4f233885f315610fae07dd6d1ccabb669dac7789cab4bf613cc3f94ac1ce48 285 intrinio-universe/history-by-identifier/sec_ge8Yqy.json	GET /securities/history-by-identifier/sec_ge8Yqy
+  31e900ba2d41f6fd00e07f4c0d6e53b65bb72cd9380ad0e666f2d66680288a76 294 intrinio-universe/history-by-identifier/sec_gjlvGz.json	GET /securities/history-by-identifier/sec_gjlvGz
+  8d7f9d919be9adabb6fb537390dee6f371ebd182eadf506ea33e51c769c2ddd1 329 intrinio-universe/history-by-identifier/sec_gkoW0O.json	GET /securities/history-by-identifier/sec_gkoW0O
+  a7354f7dd57377b978a4ccb043110a0b0894c63ff387c52ef1bef100341bc98c 296 intrinio-universe/history-by-identifier/sec_nzJVez.json	GET /securities/history-by-identifier/sec_nzJVez
+  b1b4f5a72d604aa6081f352e1e48ebbb41daf76d53b8beff81550b0d0af3a753 287 intrinio-universe/history-by-identifier/sec_ogDm2X.json	GET /securities/history-by-identifier/sec_ogDm2X
+  ffec6acfe167627caff28cea9dd96e71b615ceea9421b1a99c0fc380427166ee 294 intrinio-universe/history-by-identifier/sec_y1ERey.json	GET /securities/history-by-identifier/sec_y1ERey
+  300bb7b047563106e6fd3ceeafa433a78b2d2083cdead57b81bf669685ea8472 292 intrinio-universe/history-by-identifier/sec_y1m9bV.json	GET /securities/history-by-identifier/sec_y1m9bV
+  78b620051e3e8eafc7a6a7b8e6bd8ea5f9c5dcca4879bd99d0992a43df561496 282 intrinio-universe/history-by-identifier/sec_y1p2ez.json	GET /securities/history-by-identifier/sec_y1p2ez
+  c01312c9596f73673382c761db8967243964ef3007e6253f41b01c7383e61747 17 intrinio-universe/history-by-identifier/sec_y1pWvz.json	GET /securities/history-by-identifier/sec_y1pWvz
+  cb72a8c410a333b15d0ba617aa67cc9e124f73d2a3379a2465720c44f88049b4 295 intrinio-universe/history-by-identifier/sec_y3oP4y.json	GET /securities/history-by-identifier/sec_y3oP4y
+  62ee03751f6da20b38582584996a04375c3e54ec3a87a760ef465cad56555e23 285 intrinio-universe/history-by-identifier/sec_yRKRBg.json	GET /securities/history-by-identifier/sec_yRKRBg
+  878f1e8a9aa6cdc9fa0a14c8ae5680209ac6f07a335e4e87b80383024d6f178c 299 intrinio-universe/history-by-identifier/sec_ybW3bg.json	GET /securities/history-by-identifier/sec_ybW3bg
+  c01312c9596f73673382c761db8967243964ef3007e6253f41b01c7383e61747 17 intrinio-universe/history-by-identifier/sec_ybn87y.json	GET /securities/history-by-identifier/sec_ybn87y
+  3abc9c3129fcc3f69671ea9e03cac7e2b8778cf59d7b289f4ff929cf7e9f5feb 291 intrinio-universe/history-by-identifier/sec_ybnMAy.json	GET /securities/history-by-identifier/sec_ybnMAy
+  b2f17f381528beaf755bf2dae1b8c8759c612b0020074c010ff07c0ca347cf90 302 intrinio-universe/history-by-identifier/sec_yd9pag.json	GET /securities/history-by-identifier/sec_yd9pag
+  7bd826e617a1e20dc7203f55d9931f46549606c5f121c2ecc39afa2beb83f159 277 intrinio-universe/history-by-identifier/sec_ydPBJy.json	GET /securities/history-by-identifier/sec_ydPBJy
+  956cafb1600895db04c96696da897961758e1ece87a4290f442b6015ded78e99 283 intrinio-universe/history-by-identifier/sec_ylkQxz.json	GET /securities/history-by-identifier/sec_ylkQxz
+  4d0e5e368bcae274b1da0efebf6c35a6f547c20ecb0c438eab272f0bbd3e21a0 324 intrinio-universe/history-by-identifier/sec_ypOr9z.json	GET /securities/history-by-identifier/sec_ypOr9z
+  0586004853eb0a2b8b4a6e59cba2efd08a18b6d618fc8f9c8c26881d357d7ca7 298 intrinio-universe/history-by-identifier/sec_ypRP4X.json	GET /securities/history-by-identifier/sec_ypRP4X
+  33d04c35fb1be3165454baa8f69cb92eb1c0dbbd1301bdc694d7aeb43e2d5046 314 intrinio-universe/history-by-identifier/sec_ypRb4X.json	GET /securities/history-by-identifier/sec_ypRb4X
+  dd9c1296d32d0830f67a7ec3b3099b51673fb49ac2480f23aa7242df285bd155 803 intrinio-universe/history-by-identifier/sec_z88wbz.json	GET /securities/history-by-identifier/sec_z88wbz
+  55b0b8fa379129ada069bc901269ae24d2b1b6673c54b107c364ddcf18fb4d79 306 intrinio-universe/history-by-identifier/sec_zEbP6y.json	GET /securities/history-by-identifier/sec_zEbP6y
+  737dae7228d56c9596e31d9d1dcf9b704f8703160ff9e05f47bdd7faf7943337 313 intrinio-universe/history-by-identifier/sec_zEmN6z.json	GET /securities/history-by-identifier/sec_zEmN6z
+  c9dd8d81de9b1abc36abd1b9757bb70977a5a26998feefbc4b0715ad2484a3ad 303 intrinio-universe/history-by-identifier/sec_zEmxdz.json	GET /securities/history-by-identifier/sec_zEmxdz
+  2eef2b4c48fc14b8313689109cc6b7d830e71f3463b7ba38e44f7f37841ebdbf 300 intrinio-universe/history-by-identifier/sec_zJ1NVX.json	GET /securities/history-by-identifier/sec_zJ1NVX
+  e59c879928238de6f90c3ffa021ec3b49455b32014fe63ca0bdb7f0c5e51f3a7 291 intrinio-universe/history-by-identifier/sec_zJQjlp.json	GET /securities/history-by-identifier/sec_zJQjlp
+  196dcef15695622de24aad108993436e69a891b14201608d114d2fdeb2a7cd4f 276 intrinio-universe/history-by-identifier/sec_zMeldz.json	GET /securities/history-by-identifier/sec_zMeldz
+  5dd055b185d9f1a981f845b629316f7e5d17f0dbbdedd2e85110d4b96390a041 297 intrinio-universe/history-by-identifier/sec_zodwZy.json	GET /securities/history-by-identifier/sec_zodwZy
+  ff25c880f3e12f55b124a0389294c22cd30ec72c0e314c16bf7fe1608a59ad22 318 intrinio-universe/history-by-identifier/sec_zqR4ky.json	GET /securities/history-by-identifier/sec_zqR4ky
+  671db7f741459e251da8c832148db6d5b6d4fc4ebc157b1998412e6d8f746b1b 282 intrinio-universe/history-by-identifier/sec_zqdrkX.json	GET /securities/history-by-identifier/sec_zqdrkX
+  978b659ce433ee8a01a042eb03fed096f57eec68b2edd87d027a0778e0584259 271 intrinio-universe/history-by-identifier/sec_zrJMjz.json	GET /securities/history-by-identifier/sec_zrJMjz
+  701f1e88fb0a7e85dbdcf2b35412f3434a5fee382f8d2c45ac8b8e9019adc0c7 568 intrinio-universe/history-by-identifier/sec_zv2rEz.json	GET /securities/history-by-identifier/sec_zv2rEz
+  067b614952b8cfa2642bf6472d2b06481022c386d6248790518636df6a21e3ae 292 intrinio-universe/history-by-identifier/sec_zv2wpz.json	GET /securities/history-by-identifier/sec_zv2wpz
+  5c729afa1f88a0ad329836e3ae427eab4c73d1c445c2f6e774da14d4fa51f112 302 intrinio-universe/history-by-identifier/sec_zvNPNz.json	GET /securities/history-by-identifier/sec_zvNPNz
+  ae48b9d73c78157928f7c8be3647ae2e4afda65f693965150f828f8ae68b75d7 281 intrinio-universe/history-by-ticker/AAPL.json	GET /securities/history-by-ticker/AAPL
+  c5fbd278528bfbbfb59330b347e96a47e17c33b9de846d20f8fa8986ff4b66da 298 intrinio-universe/history-by-ticker/AMD.json	GET /securities/history-by-ticker/AMD
+  b1b4f5a72d604aa6081f352e1e48ebbb41daf76d53b8beff81550b0d0af3a753 287 intrinio-universe/history-by-ticker/AMZN.json	GET /securities/history-by-ticker/AMZN
+  e10d7da212acf17da8a48981640c14c7b2ae7e98a2c4c43af3b862e4dbb4f781 488 intrinio-universe/history-by-ticker/ARKK.json	GET /securities/history-by-ticker/ARKK
+  3db667c893939594f99ee6a2d37cd710c876f1536416fa64461882c826ac2add 533 intrinio-universe/history-by-ticker/AVGO.json	GET /securities/history-by-ticker/AVGO
+  aeace935a55cbfb0a75b76c8a1dbfedf0ed829f52a055254b18c2ba75fc359c8 1255 intrinio-universe/history-by-ticker/BABA.json	GET /securities/history-by-ticker/BABA
+  8b6053e1c2b29b1bbded51d25d2e1a7a1260646bcf8972604397a7e232f0c2c4 1328 intrinio-universe/history-by-ticker/COIN.json	GET /securities/history-by-ticker/COIN
+  c01312c9596f73673382c761db8967243964ef3007e6253f41b01c7383e61747 17 intrinio-universe/history-by-ticker/DBA.json	GET /securities/history-by-ticker/DBA
+  c3a08059ef85bc6db9a7e1aecbd6d3f2a0ef69700d0de79cb0e05ac5a725ba0e 564 intrinio-universe/history-by-ticker/DIA.json	GET /securities/history-by-ticker/DIA
+  288d8110b1bdda563ab669314a71cbe1e4fb8ad72bd581c55db6d0543fad1bea 304 intrinio-universe/history-by-ticker/EEM.json	GET /securities/history-by-ticker/EEM
+  196dcef15695622de24aad108993436e69a891b14201608d114d2fdeb2a7cd4f 276 intrinio-universe/history-by-ticker/EFA.json	GET /securities/history-by-ticker/EFA
+  f29c9b0918acc25dc9a3e4dac53f20c08701ecac1dd53b23cfba3d59ab725478 525 intrinio-universe/history-by-ticker/EMB.json	GET /securities/history-by-ticker/EMB
+  568e3d4ec8b59a213ed28a57ffd19d4085f27023f970d874163e4735b2b1a333 298 intrinio-universe/history-by-ticker/ETHA.json	GET /securities/history-by-ticker/ETHA
+  d84726ef72c70b6ce3bf1bdde42809387ea561c28499662bfa5b4606d93824e8 293 intrinio-universe/history-by-ticker/EWJ.json	GET /securities/history-by-ticker/EWJ
+  878f1e8a9aa6cdc9fa0a14c8ae5680209ac6f07a335e4e87b80383024d6f178c 299 intrinio-universe/history-by-ticker/EWY.json	GET /securities/history-by-ticker/EWY
+  ffec6acfe167627caff28cea9dd96e71b615ceea9421b1a99c0fc380427166ee 294 intrinio-universe/history-by-ticker/EWZ.json	GET /securities/history-by-ticker/EWZ
+  0586004853eb0a2b8b4a6e59cba2efd08a18b6d618fc8f9c8c26881d357d7ca7 298 intrinio-universe/history-by-ticker/FXI.json	GET /securities/history-by-ticker/FXI
+  978b659ce433ee8a01a042eb03fed096f57eec68b2edd87d027a0778e0584259 271 intrinio-universe/history-by-ticker/GLD.json	GET /securities/history-by-ticker/GLD
+  f36e6d8c0adf55ff44bbec08ec4034d3ea09da48a6b86dae0be07c5954853389 552 intrinio-universe/history-by-ticker/GOOGL.json	GET /securities/history-by-ticker/GOOGL
+  30e8484a1d71270c7da77c546a6a617fda1061145f211718408d30847e396a5c 523 intrinio-universe/history-by-ticker/HYG.json	GET /securities/history-by-ticker/HYG
+  0f35e6f9b5c96d2b516499221f3824e5d717e4384bdef15d3e42dd6cb976309f 600 intrinio-universe/history-by-ticker/IBIT.json	GET /securities/history-by-ticker/IBIT
+  55b0b8fa379129ada069bc901269ae24d2b1b6673c54b107c364ddcf18fb4d79 306 intrinio-universe/history-by-ticker/IEF.json	GET /securities/history-by-ticker/IEF
+  31e900ba2d41f6fd00e07f4c0d6e53b65bb72cd9380ad0e666f2d66680288a76 294 intrinio-universe/history-by-ticker/INDA.json	GET /securities/history-by-ticker/INDA
+  7178490259cff91f859027c15ae14466007028d04b45bed6e972b26e506146f8 302 intrinio-universe/history-by-ticker/IWM.json	GET /securities/history-by-ticker/IWM
+  eabe19cfe9b977acb88d4cb0357893c4fbb9a95000123b63cb92e6bd713cc31f 296 intrinio-universe/history-by-ticker/JPM.json	GET /securities/history-by-ticker/JPM
+  5c729afa1f88a0ad329836e3ae427eab4c73d1c445c2f6e774da14d4fa51f112 302 intrinio-universe/history-by-ticker/KRE.json	GET /securities/history-by-ticker/KRE
+  c3f54647e781db654b0b7d9f294c2df1673b06166b03b38778e86bff55d6ae04 291 intrinio-universe/history-by-ticker/LLY.json	GET /securities/history-by-ticker/LLY
+  a77509489f7a101597b357a3f773fd4ab6e6f466379e02296e7571a22d163eb7 529 intrinio-universe/history-by-ticker/LQD.json	GET /securities/history-by-ticker/LQD
+  b2f17f381528beaf755bf2dae1b8c8759c612b0020074c010ff07c0ca347cf90 302 intrinio-universe/history-by-ticker/MDY.json	GET /securities/history-by-ticker/MDY
+  65ce08bf3d94b21a05216936d16ce51418009c81d1ab6a4f1f7657e4a8a24556 566 intrinio-universe/history-by-ticker/META.json	GET /securities/history-by-ticker/META
+  8a3e803b5baebd6dc1219fd666a8bf8a3474980ee881285caa78a3c8094e3102 293 intrinio-universe/history-by-ticker/MSFT.json	GET /securities/history-by-ticker/MSFT
+  ac4f233885f315610fae07dd6d1ccabb669dac7789cab4bf613cc3f94ac1ce48 285 intrinio-universe/history-by-ticker/MSTR.json	GET /securities/history-by-ticker/MSTR
+  956cafb1600895db04c96696da897961758e1ece87a4290f442b6015ded78e99 283 intrinio-universe/history-by-ticker/NVDA.json	GET /securities/history-by-ticker/NVDA
+  5bfc9f75f2da44857865bf98f0195689baa015e4b2617a69a0f2ae72d34fe1e9 297 intrinio-universe/history-by-ticker/PLTR.json	GET /securities/history-by-ticker/PLTR
+  b12e735f5dc793176348c9b55ae750fca7a2bc955c76de23f7927afffd7aca61 297 intrinio-universe/history-by-ticker/QQQ.json	GET /securities/history-by-ticker/QQQ
+  53f8b7e4bc52c2714c5c5918ef63499195bd2c0022d25d32d727cb247f97412f 571 intrinio-universe/history-by-ticker/RSP.json	GET /securities/history-by-ticker/RSP
+  c01312c9596f73673382c761db8967243964ef3007e6253f41b01c7383e61747 17 intrinio-universe/history-by-ticker/SLV.json	GET /securities/history-by-ticker/SLV
+  c71ccb5321c0c7ddf2f1afafa381e51828d85fdf175c47664b579eac07956bb5 588 intrinio-universe/history-by-ticker/SMH.json	GET /securities/history-by-ticker/SMH
+  78b620051e3e8eafc7a6a7b8e6bd8ea5f9c5dcca4879bd99d0992a43df561496 282 intrinio-universe/history-by-ticker/SPY.json	GET /securities/history-by-ticker/SPY
+  067b614952b8cfa2642bf6472d2b06481022c386d6248790518636df6a21e3ae 292 intrinio-universe/history-by-ticker/TIP.json	GET /securities/history-by-ticker/TIP
+  fdc9d401a526f53e3f7e5737a589995d3674fe8f8cdf2aff0a9f2079c70b205a 510 intrinio-universe/history-by-ticker/TLT.json	GET /securities/history-by-ticker/TLT
+  7c40f195f3ed5af2de6e44c5e0941637faae3f488f592e510fc1ee4292be74e9 281 intrinio-universe/history-by-ticker/TSLA.json	GET /securities/history-by-ticker/TSLA
+  c8e1aa2bc9dfa25a0fdef4ed98ceb2c8d174df56ce19576fbf31e38bf1c9580b 304 intrinio-universe/history-by-ticker/TSM.json	GET /securities/history-by-ticker/TSM
+  62ee03751f6da20b38582584996a04375c3e54ec3a87a760ef465cad56555e23 285 intrinio-universe/history-by-ticker/UNG.json	GET /securities/history-by-ticker/UNG
+  3abc9c3129fcc3f69671ea9e03cac7e2b8778cf59d7b289f4ff929cf7e9f5feb 291 intrinio-universe/history-by-ticker/URA.json	GET /securities/history-by-ticker/URA
+  7bd826e617a1e20dc7203f55d9931f46549606c5f121c2ecc39afa2beb83f159 277 intrinio-universe/history-by-ticker/USO.json	GET /securities/history-by-ticker/USO
+  c01312c9596f73673382c761db8967243964ef3007e6253f41b01c7383e61747 17 intrinio-universe/history-by-ticker/UUP.json	GET /securities/history-by-ticker/UUP
+  41a77419842c22a9a4f4271ec1ab52aa001cd1d45ebcd71e306a43471a82da27 279 intrinio-universe/history-by-ticker/VGK.json	GET /securities/history-by-ticker/VGK
+  8e3b6e1951b6766fc338ddbdc5661e7f4961f5ee7f9128e091e1a23b672d4b9f 285 intrinio-universe/history-by-ticker/VTV.json	GET /securities/history-by-ticker/VTV
+  671db7f741459e251da8c832148db6d5b6d4fc4ebc157b1998412e6d8f746b1b 282 intrinio-universe/history-by-ticker/WMT.json	GET /securities/history-by-ticker/WMT
+  21787ac1eccdc1b227df304f4fcec93b113cee014a086a93a238a6f71ca1d230 293 intrinio-universe/history-by-ticker/XBI.json	GET /securities/history-by-ticker/XBI
+  9f6f9771f7d2dfd7e3bb95560338ab96df6e6a63f3ed85ea9564dcb2215deb57 298 intrinio-universe/history-by-ticker/XHB.json	GET /securities/history-by-ticker/XHB
+  84411387ba99f56b2d75ed541777dd132dda42c71c8a314a0b4c94996e04bdf9 300 intrinio-universe/history-by-ticker/XLB.json	GET /securities/history-by-ticker/XLB
+  8d7f9d919be9adabb6fb537390dee6f371ebd182eadf506ea33e51c769c2ddd1 329 intrinio-universe/history-by-ticker/XLC.json	GET /securities/history-by-ticker/XLC
+  5dd055b185d9f1a981f845b629316f7e5d17f0dbbdedd2e85110d4b96390a041 297 intrinio-universe/history-by-ticker/XLE.json	GET /securities/history-by-ticker/XLE
+  2eef2b4c48fc14b8313689109cc6b7d830e71f3463b7ba38e44f7f37841ebdbf 300 intrinio-universe/history-by-ticker/XLF.json	GET /securities/history-by-ticker/XLF
+  05ccd0f91eb0d650d6941a0ced1eaec86a246df0d566edff122303a9722aa806 301 intrinio-universe/history-by-ticker/XLI.json	GET /securities/history-by-ticker/XLI
+  2f46825aba5fdc09983c4eb450d7171cf9976d375ea02f9a9f1e543a48e77484 317 intrinio-universe/history-by-ticker/XLK.json	GET /securities/history-by-ticker/XLK
+  49953f061acc8a2e7c3b20fd0e59db349b178d496874c30c6820650b8279683d 307 intrinio-universe/history-by-ticker/XLP.json	GET /securities/history-by-ticker/XLP
+  c9dd8d81de9b1abc36abd1b9757bb70977a5a26998feefbc4b0715ad2484a3ad 303 intrinio-universe/history-by-ticker/XLRE.json	GET /securities/history-by-ticker/XLRE
+  2ff3a3ae6f6a374a440b06f38d1b9de8745ff81b52648936575061b016cb1604 300 intrinio-universe/history-by-ticker/XLU.json	GET /securities/history-by-ticker/XLU
+  67efaa64c898c31a8d3fad559037a1859d2a2879565ae358b9a54b541b43b59d 302 intrinio-universe/history-by-ticker/XLV.json	GET /securities/history-by-ticker/XLV
+  737dae7228d56c9596e31d9d1dcf9b704f8703160ff9e05f47bdd7faf7943337 313 intrinio-universe/history-by-ticker/XLY.json	GET /securities/history-by-ticker/XLY
+  6b6062568354b123c3c4582d46748d197a8dfc248e527f03e827af9bd1447ca7 292 intrinio-universe/history-by-ticker/XRT.json	GET /securities/history-by-ticker/XRT
+  b0a6d455adf460245e1117f72f2273860d4e6b234ae7a9df4080a05fdc6cf7ac 30 intrinio-universe/option-first-chain/ETHA-2025-04-10.json
+  69f553cc9214adf0dc7563af692ef94ee3c7380a2b8c93e95c9974c3ecbf5852 107095 intrinio-universe/option-first-chain/ETHA-2025-04-11.json
+  895d76f70c4e21dfc4d891fb2b1bef6a61a48bf5dbe4dd51054ca2dbba27b539 40 intrinio-universe/option-first-chain/IBIT-2024-11-18.json
+  5f6d75b9106ea2e76f3c654e6c5a6252860920caf7bdc5ce71dc5c5dcc9aad00 2117 intrinio-universe/option-first-chain/IBIT-2024-11-19.json
+  81b61cfc101cb38625db4985e0a38bb74fb4ac2f2875b6a04acbe9f3f0af635b 1625 intrinio-universe/option-first-chain/README.md
+  365dbbc7354e2b4a2d6e599535105d11a9d60883c5c1e01d2730b2912bc58ec1 721 intrinio-universe/security/AAPL.json	GET /securities/AAPL
+  76bd5609791d88be735a622f014085960d41140fb1719671acac9bdc6c86b5f3 725 intrinio-universe/security/AMD.json	GET /securities/AMD
+  3f4cd17e7c845e7df01a7fe937dfd18c152e62bc3f8ca4e6e1abccf669af8ced 727 intrinio-universe/security/AMZN.json	GET /securities/AMZN
+  4d6458762e65d24e53007cfce0d8768b50a75d9dd3b3756e77638a41ca372c0f 719 intrinio-universe/security/ARKK.json	GET /securities/ARKK
+  b072f3d56eefba4a0d8407ba34f35ecc34e13b2874d9eb084094b9e2371a489e 730 intrinio-universe/security/AVGO.json	GET /securities/AVGO
+  93e26155b31bf6860920881c6d0ae14f331f2d8a258512755455dd0c8050e822 724 intrinio-universe/security/BABA.json	GET /securities/BABA
+  6cbf4c4575a1d5a104c9bd8eddd9c45a26a731add7b248d4c6380dcccee6c2dd 734 intrinio-universe/security/COIN.json	GET /securities/COIN
+  066287f5d2c216ca6f9fa43c264b0bb3d687382562c69fc77a500274a423cc39 723 intrinio-universe/security/DBA.json	GET /securities/DBA
+  33eb6637fe7331e78f1035f036ba486f2ef5dbe96e5def076d762a4219dc4da5 766 intrinio-universe/security/DIA.json	GET /securities/DIA
+  6edbc4f0c365f37022d7bf0fd1f671ed585158e09842740b26f80f2cfc8605e9 751 intrinio-universe/security/EEM.json	GET /securities/EEM
+  a035a17e0ff15d0c33dfea7130fa8f42eea772d96ea3a3ca4345f634d3f7b7e0 717 intrinio-universe/security/EFA.json	GET /securities/EFA
+  ffe5040c9826d829a5cf7432fb51bce73aa5baad12342ee563a0812f192e6c15 745 intrinio-universe/security/EMB.json	GET /securities/EMB
+  8168189367f361b1b64ed90c35aeec00a1afe954c6ce431352ca8d52261a769d 715 intrinio-universe/security/ETHA.json	GET /securities/ETHA
+  b8f39b3a3faae89027452d8517dcfb6c222996f36416ca2cda0e03b12fe68c1d 734 intrinio-universe/security/EWJ.json	GET /securities/EWJ
+  35eae7e11fbaf5dc1ebedf373b0eeac62d498085b1cff4cc1c57d1dabd8bb7c6 740 intrinio-universe/security/EWY.json	GET /securities/EWY
+  591462fb523db6257275d016aa55a8b065a274565df68179ec70e25e238bcd6b 735 intrinio-universe/security/EWZ.json	GET /securities/EWZ
+  13d541b4251eb2192785b5714a24c75803045406449ec715e6194e5f1aa60146 739 intrinio-universe/security/FXI.json	GET /securities/FXI
+  50698b16bfb65448d63e6bb017a85156e7e54ddcdf7c34146b8ac48d3591d8d0 710 intrinio-universe/security/GLD.json	GET /securities/GLD
+  d0aba82d8ee40fb2a002f66f99d9f214507711b871c8e780fc21a95df3f09ea4 750 intrinio-universe/security/GOOGL.json	GET /securities/GOOGL
+  ba44ca20978550dea40d5e0a11f07217335d1b5afc73dac5e6c9d124aeda2ec0 759 intrinio-universe/security/HYG.json	GET /securities/HYG
+  02bda4b76f1c7dd7b8568d913a07983f2708ed4055f747d473d78a862c4fc125 722 intrinio-universe/security/IBIT.json	GET /securities/IBIT
+  37799f27a8daa0edba9c420e752c5f769c8a89e884873008a6e03597acee581a 731 intrinio-universe/security/IEF.json	GET /securities/IEF
+  fa657ff48f74b1be847b448dfb4dda0a8d51e09ee05e6c6462bd595cceef809a 738 intrinio-universe/security/INDA.json	GET /securities/INDA
+  21c67ac966a88890bf3c2440d41f8d6f0e8fb64a7aacd61b06ef3b3b469376c9 743 intrinio-universe/security/IWM.json	GET /securities/IWM
+  e5842eda36a35d6191049db3cb348431ab50bd67c8c5adf433585c537e112adf 738 intrinio-universe/security/JPM.json	GET /securities/JPM
+  790a505f806c158e0c7fe62159b2c0dad89993a6e173301b867a8a3ab7c0820e 749 intrinio-universe/security/KRE.json	GET /securities/KRE
+  24a0c2a9bbec194f43f752e28dcb55c24b6c197ba7eeb24193d3d34ef4b3e233 728 intrinio-universe/security/LLY.json	GET /securities/LLY
+  b2581b67921840285270db05bbf71ef0cadcaa5b4520050d572f4331ab0844f7 765 intrinio-universe/security/LQD.json	GET /securities/LQD
+  5251de47ec30c455fb466a189f390b080a03b0b4b87ff1bea7ddfcf50ccad0da 743 intrinio-universe/security/MDY.json	GET /securities/MDY
+  68db6b70c773b7d3df051d7a962665615ccb0a7c00008f16362769a83174ab2c 727 intrinio-universe/security/META.json	GET /securities/META
+  238acbca454af6289586709387d35cb6741a96f8cb39409471d2cc03bc28920f 733 intrinio-universe/security/MSFT.json	GET /securities/MSFT
+  71e5b1d03f3ef6e7b6b37bb38de793d6f287949c0b175bd9c6b7af734630c92a 741 intrinio-universe/security/MSTR.json	GET /securities/MSTR
+  02d512e6cf7f69ce3d1bcda6246b45b662087327d9b06ad90afaf58a58778dde 723 intrinio-universe/security/NVDA.json	GET /securities/NVDA
+  5b59627e0c0065e564bcf5005bf31563f805f21e318908f5978c3490082cfc2e 724 intrinio-universe/security/PLTR.json	GET /securities/PLTR
+  76d4a6315513fecb3728eede4b583db73f6f8de8a587f716e21e45262dbeb6dc 722 intrinio-universe/security/QQQ.json	GET /securities/QQQ
+  f26c41ab35981d4070f36e4bcffee059fd03f5f06e546b5155ba7dd71dde3fd7 735 intrinio-universe/security/RSP.json	GET /securities/RSP
+  abee702de5ad62804adca48fad765114d43539d38ebd66b11586aed2ecb0db9e 722 intrinio-universe/security/SLV.json	GET /securities/SLV
+  ddea0d0c6663bfd8af90e142c45a3025c5e393a4037b6fe9c9f6f0f496912608 720 intrinio-universe/security/SMH.json	GET /securities/SMH
+  ca6f8837a618bf8e840ad8bfef5102d231a08eb02b36685c02a70d169b036bb2 723 intrinio-universe/security/SPY.json	GET /securities/SPY
+  77f04fec756279f7b4bca41375037c5ea5814736ae450c192407498c5ab0261c 733 intrinio-universe/security/TIP.json	GET /securities/TIP
+  fb8f828773a497e469e6f0e80c40bde18aa78b0aa5c6b75cb464256ca0eaac6c 736 intrinio-universe/security/TLT.json	GET /securities/TLT
+  131f362fa67db92160507450694821cd0ee3e3b9eb6a1c7f5862a46e61c7f3de 721 intrinio-universe/security/TSLA.json	GET /securities/TSLA
+  885b26045a03efa66c0f72e414b07e7f8a51fbd141db0aaf47ea835eba7bd20e 735 intrinio-universe/security/TSM.json	GET /securities/TSM
+  c7727e6a2ccac828d39683e2951394c9f6a67dfb6289c804a0dfe9b5772f2d3e 716 intrinio-universe/security/UNG.json	GET /securities/UNG
+  a79b1b6860f9456bf99382ca74c5bf01babdf037c0a39e4cd80dc0a5c505b818 732 intrinio-universe/security/URA.json	GET /securities/URA
+  7ce126e59dd58c25a8ffa00906db472d4f1e71f3050c915c50b956dbca5ccd61 702 intrinio-universe/security/USO.json	GET /securities/USO
+  2924986a23f7e48a184eea6a9be922c5c0af36bbb73b03272ba3b2eb245f4e9c 735 intrinio-universe/security/UUP.json	GET /securities/UUP
+  cd0854f48ae9bb51bb1b3637b7a09cd9867da8b9764385f3d963bff68de31516 720 intrinio-universe/security/VGK.json	GET /securities/VGK
+  7386e797dde44e51b97f9db135254b184c6c2bb00efc3e19a949abdccd1a278e 726 intrinio-universe/security/VTV.json	GET /securities/VTV
+  cb6362758927a5e75b75717ec1257cb275f4fe107b776baf00d4c81e2ad026ac 708 intrinio-universe/security/WMT.json	GET /securities/WMT
+  48d374720b7231e0bcb36d244a26eb625e6d92c73c1a606057603e926d4e0310 734 intrinio-universe/security/XBI.json	GET /securities/XBI
+  0444091f1b4c9336755c7ae15fc2e4c3251dc8bcbf8718df956b784043fb4e98 739 intrinio-universe/security/XHB.json	GET /securities/XHB
+  02341050619850988b19887c3dff1df0c3e065921760c1e012aa9a0a29f2e94e 741 intrinio-universe/security/XLB.json	GET /securities/XLB
+  f4820e9b6285c9839fda748e4cb4afb4b6f571041fca667f35a46f4de9d5dcd9 772 intrinio-universe/security/XLC.json	GET /securities/XLC
+  eaf6444a6d792022efdccb29f0e7e6bd4eae8fce9a1e8c742888238f33289c44 738 intrinio-universe/security/XLE.json	GET /securities/XLE
+  904ea7f93f294c5051c3cd3fa04279c797c5474ba2f3e66150d7ef665fedde77 741 intrinio-universe/security/XLF.json	GET /securities/XLF
+  758b90cf1c35fa8f5b230fade190ccd9a66368c4e486df54a9e94422742a9577 742 intrinio-universe/security/XLI.json	GET /securities/XLI
+  41da6c3cef223daa6312eab9f2b7ecf063b02f18b616b583e255f9a4399f0c11 758 intrinio-universe/security/XLK.json	GET /securities/XLK
+  6a673bc806d6a58bfc3c87a321bc45e789c78c1fd50eccbbbe4616285d4f4fe4 748 intrinio-universe/security/XLP.json	GET /securities/XLP
+  57562d915a34f8c33885ffa63cfc408af3eddf8aab8a172e71fe71e46a46c360 747 intrinio-universe/security/XLRE.json	GET /securities/XLRE
+  0cd1f98ef48dec98c280b3ef7f14e4d23b2a20279a58769818aeaa72d316ca11 741 intrinio-universe/security/XLU.json	GET /securities/XLU
+  67e87fe7f3fee437cd846d4f791e71de7719c87aea3c6e501a4dca22f07cde85 743 intrinio-universe/security/XLV.json	GET /securities/XLV
+  a81194c58d7d0b7d15ad3481cc04e48449341fbc87be627a42d5c0d9c8d62d54 754 intrinio-universe/security/XLY.json	GET /securities/XLY
+  68a210b04cb8899361cdc17a61140ce8312bb0cc3bbf97e925d6b3a565586d14 733 intrinio-universe/security/XRT.json	GET /securities/XRT
+
+fixture macro-bodies-d573.json
+  origin added to git in b90d87d 2026-11-29 tests: C-107 on real bodies: the previous reading served is the latest published one before the session that states INDPRO's reference year (
+  9815760b591e688d2455c438834e1a72f55f36fe84368c8c8832591da2b8a096 29881 macro-bodies-d573.json
+
+fixture perishable-act01-auto-2025-12-19.tar.zst
+  origin added to git in 8d45fd9 2026-11-17 tests: perishable archive in the database and over HTTP against a simulated S3 endpoint (C-052)
+  4ef2e74513ada5566703f33149542eee0c18423f181079e4b3625766054429fd 3879 perishable-act01-auto-2025-12-19.tar.zst
+
+fixture provider-absence-body-2024-08-15-IBIT-M0-GAMMA.json
+  origin added to git in 3fe652d 2026-11-25 migration+tests: engine faults by their stated reason (0062 drops the kept tallies to count again); real bodies: ARKK's ENGINE_FAULT roles, I
+  89ca9c13a1eeb9206afe82d3e59d041496ba7a8971eb19367515867d942ac121 785 provider-absence-body-2024-08-15-IBIT-M0-GAMMA.json
+
+fixture refcheck-report-2025-12-16-b0-slim.json.gz
+  origin added to git in 8b717d0 2026-11-18 tests: the reference check's reports on a real B0-census report and the real 2025-12-10 slice (C-054)
+  e9a482e616000dd8c110d0c041fcfd26ea3158444af8265d3b1e198f7f6476bd 53814 refcheck-report-2025-12-16-b0-slim.json.gz
+
+fixture refcheck-rerun-2024-07-10-unread-slim.json.gz
+  origin added to git in 5804c6d 2026-11-25 test: C-080 core's served dump read by the reference suite's own loader; report 33's real document kept NOT_RUN; release.sh --core stubbed (i
+  fb33585245be03903a53f99a0e7276920aa8976c49a01a86cf5bbebcd00b5351 6370 refcheck-rerun-2024-07-10-unread-slim.json.gz
+
+fixture scorecard-projection-760a8760-2024-07-09-10-2026-11-27.json.gz
+  origin added to git in a9094fb 2026-11-29 tests: C-110 on the first build's real counts (760a8760, the three layers of 2024-07-09, 2024-07-10 and 2026-11-27, frozen from the scorecard
+  6c72e7a1a36bc62ee942ce66473a7a84ce006222c4cdac600b5024456a6603e9 48327 scorecard-projection-760a8760-2024-07-09-10-2026-11-27.json.gz
+
+fixture tape-cache-AAPL-2025-12-01-method6.tar.gz
+  origin added to git in e3b4990 2026-11-30 tests: 4.12.6 prune core-db: 190 deleted, 3 merged, 2 replaced, origins written (68: 64 by script, 4 by hand)
+  26c12a78c68933c98df2d20f54fbe6cec014dccf4e248d729fd5b68bd54e4ba1 21611 tape-cache-AAPL-2025-12-01-method6.tar.gz
+
+fixture tape-cache-AAPL-2025-12-10.tar.gz
+  origin added to git in 99a3366 2026-11-10 tests: shared harness and frozen data move to a test-support crate
+  745ce9cdbec4fc3e9b584500565cb71f2cbcc42825b81a98bfe65a0d94762127 21367 tape-cache-AAPL-2025-12-10.tar.gz
+
+fixture tape-check-AAPL-2025-12-01-fail.json
+  origin added to git in 1212654 2026-11-20 core tests: real tape check and verdict documents (D-102)
+  cdbfefd2613950beecedd43c761e362ee25c33c99f6447365d6baa94ca52d9d7 3177 tape-check-AAPL-2025-12-01-fail.json
+
+fixture tape-check-AAPL-2025-12-01-pass.json
+  origin added to git in 1212654 2026-11-20 core tests: real tape check and verdict documents (D-102)
+  da0527f44e3e763cd453a7fcac12e305865384790fd764e7d589fc160639e70c 3074 tape-check-AAPL-2025-12-01-pass.json
+
+fixture uact-bodies-2025-04-11-SPY-observations.json
+  origin added to git in 6bcb7f6 2026-11-28 tests: an absent observation leaves a reading complete, BELOW_75_COMPLETE does not, THIN_INPUT does nothing (C-104)
+  23333d313b5b7b4115eaf203b456b79f71164a1fa0cb6f602a6bae7bc9de4e9c 23319 uact-bodies-2025-04-11-SPY-observations.json
+
+fixture uact-bodies-eng-s9-2024-07-09-07-17-09-18.jsonl.gz
+  origin added to git in ce94519 2026-11-29 tests: C-117 on the engine's eng-s9 UACT bodies of 2024-07-09/07-17/09-18 (09-18: 8 of 26 bins, the digest line, 63 assets beyond their recor
+  8c1c73a0637688e9047ddca24748fc9abcbd99e84cf6498041c9f103d11ada25 101401 uact-bodies-eng-s9-2024-07-09-07-17-09-18.jsonl.gz
+
+fixture worker-fill-log-2024-07-16-refused.txt
+  origin added to git in 57f0fd5 2026-11-16 tests: failure evidence with a real refused day's worker log (C-049)
+  cf31b81acc77709cbd22e0f2872d117558fb36499c6fda99f6b662816da9b3c0 21037 worker-fill-log-2024-07-16-refused.txt

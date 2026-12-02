@@ -5,12 +5,20 @@ The database, API, job queue and cluster around the Vyreon engine. See `AGENTS.m
 ## Development
 
 ```bash
+python3 tools/fixtures.py fetch # the test fixtures, from the private Spaces bucket (VYREON_CORE_SPACES_*; N4)
 cargo test                      # unit tests
 docker run -d --name vyreon-core-test --memory 1536m -e POSTGRES_PASSWORD=test -p 127.0.0.1:55432:5432 postgres:16
 VYREON_CORE_TEST_PG="host=127.0.0.1 port=55432 user=postgres password=test dbname=postgres" \
 VYREON_REFERENCE_SUITE=<engine checkout>/tools/reference \
   cargo test -- --ignored       # database tests; each creates and drops its own database
 ```
+
+The fixtures (frozen provider responses and slices) are not in git (owner, 2026-12-01): each fixture directory keeps a
+manifest, `FIXTURES` (each fixture's request or origin, each file's SHA-256), and the bytes live in the bucket under
+`fixtures/sha256/<sha256>`. `tools/fixtures.py fetch` puts them in place, checked; a file missing from the bucket is
+fetched again from the provider when its line names the request. A new fixture: put its files in the directory, then
+`tools/fixtures.py add <dir>` uploads them and writes the manifest; commit the manifest only. The key: as core's archive
+(`VYREON_CORE_SPACES_KEY_ID_FILE` and `_SECRET_FILE`, or `VYREON_CORE_SPACES_KEY_FILE` holding the id then the secret).
 
 `VYREON_REFERENCE_SUITE` is the engine's reference suite: a re-run's dump, as core serves it, is read
 by the suite's own loader (C-080).

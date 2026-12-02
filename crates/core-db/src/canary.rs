@@ -287,6 +287,69 @@ pub fn report(profile: &str, build: &Read, good: &Read, days: &[String], node_ho
     out
 }
 
+/// C-141 (fix list C5; AGENTS.md "Running the build": the canary "is compared with the last good build (engine faults,
+/// reference result, memory peak, time)"; owner 2026-12-01: "1 small single day block just to make sure everything is
+/// working"): the canary's verdict on `build` against `good` over `days`. `Pending`: a day is not yet published by the
+/// build, not yet counted, or its reference check has not completed. `Refused`: a day's reference check found failures
+/// its rulings do not explain, or a sensor has more engine-fault readings than the last good build on the same days
+/// (each named). `Passed` otherwise. Memory and time are reported (`report`), not judged.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Verdict {
+    Pending(Vec<String>),
+    Refused(Vec<String>),
+    Passed,
+}
+
+pub fn verdict(build: &Read, good: &Read, days: &[String]) -> Verdict {
+    let (mut pending, mut refused) = (Vec::new(), Vec::new());
+    let by_day = coverage::by_day(&build.projection);
+    for day in days {
+        let layers = by_day.iter().find(|d| &d.day == day).map(|d| d.layers.clone()).unwrap_or_default();
+        if !["base", "day-local"].iter().all(|l| layers.iter().any(|x| x == l)) {
+            pending.push(format!("{day}: not published by {} (layers {})", build.build, if layers.is_empty() { "none".into() } else { layers.join(",") }));
+        }
+        if build.projection.uncounted_layers.iter().any(|(d, _)| d == day) {
+            pending.push(format!("{day}: published, not counted yet"));
+        }
+        match build.facts.iter().find(|f| &f.day == day).and_then(|f| f.refcheck_outcome.as_deref().map(|o| (o, f))) {
+            Some(("COMPLETED", f)) if f.refcheck_unexplained.unwrap_or(0) > 0 => {
+                refused.push(format!("{day}: the reference check found {} failures its rulings do not explain", opt(&f.refcheck_unexplained)))
+            }
+            Some(("COMPLETED", _)) => {}
+            Some((other, _)) => pending.push(format!("{day}: the reference check is {other}")),
+            None => pending.push(format!("{day}: no reference check yet")),
+        }
+    }
+    let (cb, cg) = (coverage::classify(&build.projection), coverage::classify(&good.projection));
+    let good_faults: BTreeMap<(&str, &str), i64> = cg.sensors.iter().map(|s| ((s.measurement_id.as_str(), s.layer.as_str()), s.engine_fault)).collect();
+    for s in &cb.sensors {
+        let was = good_faults.get(&(s.measurement_id.as_str(), s.layer.as_str())).copied().unwrap_or(0);
+        if s.engine_fault > was {
+            refused.push(format!("{} ({}): {} engine-fault readings, the last good build {was}", s.measurement_id, s.layer, s.engine_fault));
+        }
+    }
+    if !refused.is_empty() {
+        Verdict::Refused(refused)
+    } else if !pending.is_empty() {
+        Verdict::Pending(pending)
+    } else {
+        Verdict::Passed
+    }
+}
+
+/// C-141: records a passed canary of `build` (against `good`, on `days`), which `core.build_proven` reads: until one is
+/// recorded the build's backfill runs one day block at a time (C-086), however many of its days publish.
+pub async fn record(client: &impl GenericClient, build: &str, good: &str, days: &[String], report: &[String]) -> Result<(), String> {
+    client
+        .execute(
+            "INSERT INTO core.build_canary (engine_build, good_build, days, report) VALUES ($1, $2, $3, $4)",
+            &[&build, &good, &days, &report.join("\n")],
+        )
+        .await
+        .map_err(db)?;
+    crate::notice::log(client, &format!("Engine build {build}: its canary passed on {} against {good}; its backfill may ramp.", days.join(", "))).await
+}
+
 /// C-111: queues each of `days` as a one-day day block of `build` (`work::schedule`, as `vyreon-core schedule` does),
 /// in date order. The scaler starts what the request budget allows (scaling goes only through core). Returns how many
 /// jobs were queued.
