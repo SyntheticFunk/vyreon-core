@@ -4963,3 +4963,66 @@ migration 0085):
   kept and the post is sent again, as before; the service log says so. 429 waits as Discord says, as before.
 - A set-aside post is no longer listed as unsent (`unsent_on`).
 No test: no real refusal has occurred; the path is stated untested until one does.
+
+## C-140 — Replay files are granted by core, 12 a trailing hour, the nightly first (fix list B1; engine D-680)
+*Status: BUILT (s6-core 0b1ffc5, 0dde746, migration 0087; engine s6 fd2cb422), NOT VERIFIED ON A REAL DAY (shown at the
+second canary by one tape verify job under a low cap).*
+Owner, 2026-12-01 17:15 MT, after Intrinio's bulk-download warning of the same day (2,802 tape attempts over 883 sessions
+since 2026-11-17): "a per-file request budget set to like 12/hr", not rules on method changes. The request budget's
+shape (C-025, C-076): `POST /worker/v1/budget/replay {object}` (`budget::replay_draw`) grants one replay file when fewer
+than `VYREON_CORE_REPLAY_FILES_PER_HOUR` (12 until Intrinio's answer on their limits sets it) were granted in the
+trailing hour over all workers, else answers wait (at most 60 s, so a waiting ask stays live); while a worker of the
+daily session (priority 1) waits for one, every other asker waits too, and the nightly takes the next grant. Each grant
+is one file downloaded: the engine asks once per file before its first byte (`fetch::stream`), and a relisting after the
+presigned link expired is the same download and asks nothing; every path that opens a replay file goes through it (tape
+jobs, day blocks' own captures, verify and republish: the one opener, `fetch::stream`, refuses without a gate in the
+worker image). `core.replay_grant` is the record; the progress channel gets yesterday's line ("Replay files downloaded
+<day>: N files (k for the daily session); the most in one hour h of the 12"), once a day, from it. Test: the twelve, the
+wait, the nightly first and the day's line (`budget_tape::replay_files_are_granted_twelve_a_trailing_hour_the_nightly_first`,
+origin Intrinio's warning).
+
+## C-141 — The canary's verdict is recorded, and a build ramps only after it (fix list C5; C-014 (b), C-111)
+*Status: BUILT (s6-core 4b2c589, migration 0088; release.sh step 13 f8a8eb9), NOT VERIFIED ON A REAL DAY (the
+verdict read on production's real 2024-07-09 reads, read-only; never recorded).*
+C-014 (b)'s admission read only a non-empty evidence object, and release.sh had no canary step (AGENTS.md: "every merge
+into the engine's release line computes one real day on one node before it can ship"). Now `vyreon-core canary ...
+--verdict [--record]` judges C-111's report: PENDING until each canary day is published by the build (base and
+day-local), counted, and its reference check completed; REFUSED when a day's reference check has failures its rulings do
+not explain, or a sensor has more engine-fault readings than the last good build on the same days (each named); PASSED
+otherwise (memory and time are reported, not judged). A pass is recorded (`core.build_canary`), and `core.build_proven`
+(C-086) requires it: until the canary passed, the build's backfill runs one day block at a time, however many of its days
+publish. release.sh's step 13 runs it (C-142). Test: `canary::the_canary_waits_for_its_reference_check_and_refuses_
+unexplained_failures` on the real reads of 33eb278a and 760a8760 on 2024-07-09 (fixture `canary-2024-07-09`).
+
+## C-142 — release.sh's checks: pins, real data, guards, warnings, and the canary (fix list B3, T4a, E56, N5a, C5)
+*Status: BUILT (s6-core f8a8eb9), dry-run to step 1 on the released image vyreon-worker:33eb278a (refused: the image has no
+pin check, as it should); a full dry run waits for an image of the fix pass.*
+Step 1 of a worker release refuses the image on: (1) the pin check run from the image (`h3-asset pin-check`, engine
+D-681); (2) more compiler warnings than `WARNINGS_ENGINE` (3, eng-rel4's count) in the image's
+`/opt/vyreon/build-warnings.txt` (the engine's Dockerfile writes it; core's likewise, `WARNINGS_CORE` 0; S7's N5b brings
+both to 0); (3) on `git archive <commit>` of `VYREON_ENGINE_REPO`, the real-data check (`checks/real_data.py`: IEEE 754
+special values in tests outside h1-numerics, random-number generators and their constants, a test without an origin line,
+a digest assert not on `checks/digest-allow.txt` (the 27 of 2026-12-01); the REPLACE count is reported, and refused once
+`REFUSE_REPLACE=1`, when S1-S4 and S7 have finished); (4) the 4.12.7 guard sweep (`checks/guards.py` against
+`checks/guard-census.tsv`: every SCREAMING_SNAKE literal of production code has a row, and a reason in the code classed
+FIX refuses until its fix lands). The census was reconciled with eng-rel4 on 2026-12-01 (678 rows; 16 FIX rows refuse
+today, each naming its fix-list line or "NO FIX-LIST LINE"). A core release checks its image's warnings and runs the
+real-data check on its commit. Step 13: the canary (`--canary <days>` required): S5's `refcheck-mode.sh canary`, the days
+queued, the verdict polled every 5 minutes up to `VYREON_CANARY_HOURS` and recorded (C-141), then `refcheck-mode.sh build`.
+Proven: the real-data check passes on core's tree and refuses a scratch copy with one `f64::NAN` in a test; today it
+refuses eng-rel4 (13 IEEE values, 1 LCG: lines T5-S1 and others), as it should until those land.
+
+## C-143 — Fixtures leave git: manifests in git, bytes in the private Spaces bucket (fix list N4+T4b)
+*Status: BUILT (s6-core 4605964, 59ba48d; engine s6), verified: a deleted fixture fetched back from Spaces to its
+hash, and one re-fetched from the provider's API to the same hash.*
+Owner, 2026-12-01: "we cant hard build intrinio data into our github". Each fixture directory keeps `FIXTURES` (each
+fixture's provider request or origin, each file's SHA-256 and size); the bytes are `fixtures/sha256/<sha256>` in the bucket
+`vyreon-data` (the archive's key). `tools/fixtures.py fetch` puts them in place: a local cache (`VYREON_FIXTURE_CACHE`),
+else Spaces, else the provider request a file's line names, each checked against its SHA-256 (a provider re-fetch whose
+bytes differ, as a live security's history does as its last price date moves, is refused: Spaces is the copy). `add`
+uploads and writes the manifest. Core's 233 files (test-support) left the tree; git history keeps the old bytes (owner:
+rewritten only at a provider switch, or if a repository goes public). The core image's seeds are fixtures: fetch before
+`docker build`. `tools/dev/remote-cargo` fetches on the build host. Verified 2026-12-01: `tape-check-AAPL-2025-12-01-
+pass.json` deleted and fetched from Spaces (same hash); `intrinio-universe/history-by-identifier/sec_4zrwRy.json` deleted
+and re-fetched from `GET /securities/history-by-identifier/sec_4zrwRy` with Spaces off (same hash; 11 live securities'
+histories differed, as expected).
