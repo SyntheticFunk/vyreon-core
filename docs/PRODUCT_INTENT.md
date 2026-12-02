@@ -1,4 +1,4 @@
-Copied from vyreon-engine `docs/PRODUCT_INTENT.md` on the `worker` branch (2026-11-29, at d94ccf69; first copied at the `engine-v1` tag, 2026-11-10). The engine copy is canonical; references to `docs/DECISIONS.md` mean the engine's.
+Copied from vyreon-engine `docs/PRODUCT_INTENT.md` on the `worker` branch (2026-11-29, at d94ccf69; first copied at the `engine-v1` tag, 2026-11-10; the 2026-12-02 edits of the engine's branch `s8` applied here too). The engine copy is canonical; references to `docs/DECISIONS.md` mean the engine's.
 
 This document is the ultimate guide (owner, 2026-10-18): the standing rules at the top of
 `docs/DECISIONS.md` and every dated decision yield to it.
