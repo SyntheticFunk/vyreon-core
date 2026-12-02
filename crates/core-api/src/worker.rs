@@ -41,7 +41,7 @@
 //!                                                                          sessions A..B for the lease's members -> {state: off} |
 //!                                                                          {kept: [{id, session, asset, root, method, sha256, bytes,
 //!                                                                          url}]}, each url a GET signed for `GET_SECONDS`
-//!   POST /provider-captures          {kind, session, asset, root, method, bytes, sha256, md5}   one object the run captured
+//!   POST /provider-captures          {kind, session, asset, root, method, bytes, sha256, md5[, expiries]}   one object the run captured
 //!                                                                          -> {state: off | kept (id, sha256) | upload (id, key,
 //!                                                                          url, headers, expires_seconds)}
 //!   POST /provider-captures/{id}/done {failed: null | why}              the upload is done (or failed) -> {kept, why}
@@ -739,6 +739,8 @@ struct ProviderCaptureRequest {
     bytes: i64,
     sha256: String,
     md5: String,
+    #[serde(default)]
+    expiries: Option<Vec<String>>,
 }
 
 async fn provider_capture_request(State(app): Shared, headers: HeaderMap, Json(r): Json<ProviderCaptureRequest>) -> Reply {
@@ -748,7 +750,7 @@ async fn provider_capture_request(State(app): Shared, headers: HeaderMap, Json(r
         return ok(json!({"state": "off"}));
     };
     let now = core_db::watch::now(&**client).await.map_err(failed)?;
-    let r = provider_capture::Request { kind: r.kind, session: r.session, asset: r.asset, root: r.root, method: r.method, bytes: r.bytes, sha256: r.sha256, md5: r.md5 };
+    let r = provider_capture::Request { kind: r.kind, session: r.session, asset: r.asset, root: r.root, method: r.method, bytes: r.bytes, sha256: r.sha256, md5: r.md5, expiries: r.expiries };
     ok(provider_capture::request(&mut client, spaces, bearer(&headers)?, &r, &now).await?.reply())
 }
 

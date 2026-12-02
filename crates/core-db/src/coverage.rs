@@ -66,8 +66,10 @@ pub const NOT_APPLICABLE_FACTS: [(&str, &str); 5] = [
 /// `axis_expiry`); where the label does not show it, it stays at the grain `axis` and is ABSENT. Read in the engine
 /// (eng-rel4): EXPIRED_BEFORE_T (`h3-m0-analytics/src/bin/probe_iv_change_full.rs` `unpaired_result`, an axis of T-5 whose
 /// expiry is before T) and EXPIRES_AT_THE_CLOSE (`iv_profile_groups.rs` `same_day_not_applicable`, D-096, an axis expiring
-/// on T). M0-IV-CHANGE's NO_PRIOR_HISTORY (an expiry listed after T-5) is not here: no dated table of expiry listings is
-/// held, and the engine states it from T-5's admitted chain, the day's data; it is ABSENT.
+/// on T). C-174 (fix list X19): M0-IV-CHANGE's NO_PRIOR_HISTORY (an expiry T-5's admitted chain did not list) is NOT
+/// APPLICABLE where the provider's record shows the expiry first listed after T-5: the kept chains of the asset (C-160)
+/// each state the expiries the provider delivered (engine D-720), and none on or before T-5 lists it while T-5's own chain
+/// is kept (`stream_census`, grain `axis_expiry`); else (a chain that dropped a listed expiry, or no record) ABSENT.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Expiry {
     Before,

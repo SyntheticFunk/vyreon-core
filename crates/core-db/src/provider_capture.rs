@@ -54,7 +54,12 @@ pub struct Request {
     pub bytes: i64,
     pub sha256: String,
     pub md5: String,
+    /// C-174 (fix list X19; engine D-720): an option chain's delivered native expiries, as its admission recorded them.
+    pub expiries: Option<Vec<String>>,
 }
+
+/// The most expiries an option chain's offer may name (SPY's chains list about 35).
+pub const MAX_EXPIRIES: usize = 1000;
 
 /// Core's answer: kept already (this or the first version), or where to PUT it.
 #[derive(Clone, PartialEq, Eq)]
@@ -103,6 +108,11 @@ fn check(r: &Request) -> Result<(), LeaseError> {
     if !is_hex(&r.sha256, 64) || !is_hex(&r.md5, 32) {
         return refuse("sha256 and md5 are lowercase hex digests".into());
     }
+    if let Some(e) = &r.expiries {
+        if r.kind != "option-eod" || e.len() > MAX_EXPIRIES || !e.iter().all(|d| core_contract::is_date(d)) {
+            return refuse(format!("expiries are an option chain's, at most {MAX_EXPIRIES} dates written YYYY-MM-DD"));
+        }
+    }
     Ok(())
 }
 
@@ -144,6 +154,13 @@ pub async fn request(client: &mut Client, spaces: &Spaces, token: &str, r: &Requ
         .await
         .map_err(failed)?;
     if let Some(row) = served {
+        // C-174: a chain kept before its offers named expiries gets them from an offer of the same bytes
+        tx.execute(
+            "UPDATE core.provider_capture SET expiries = $2::text[]::date[] WHERE provider_capture_id = $1 AND expiries IS NULL AND sha256 = $3 AND $2::text[] IS NOT NULL",
+            &[&row.get::<_, i64>(0), &r.expiries, &r.sha256],
+        )
+        .await
+        .map_err(failed)?;
         tx.commit().await.map_err(failed)?;
         return Ok(Answer::Kept { id: row.get(0), sha256: row.get(1) });
     }
@@ -151,13 +168,14 @@ pub async fn request(client: &mut Client, spaces: &Spaces, token: &str, r: &Requ
     let id: i64 = tx
         .query_one(
             "INSERT INTO core.provider_capture (kind, session, asset_key, root, method, sha256, md5, bytes, endpoint, bucket, object_key, state,
-                                                requested_at, url_expires_at, job_id, engine_build, worker)
+                                                requested_at, url_expires_at, job_id, engine_build, worker, expiries)
              VALUES ($1, $2::text::date, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'REQUESTED', $12::text::timestamptz,
-                     $12::text::timestamptz + make_interval(secs => $13::int), $14, $15, $16)
+                     $12::text::timestamptz + make_interval(secs => $13::int), $14, $15, $16, $17::text[]::date[])
              ON CONFLICT (kind, session, asset_key, root, method, sha256) DO UPDATE
                SET state = 'REQUESTED', urls_issued = core.provider_capture.urls_issued + 1, url_expires_at = EXCLUDED.url_expires_at,
                    failure = NULL, md5 = EXCLUDED.md5, bytes = EXCLUDED.bytes, endpoint = EXCLUDED.endpoint, bucket = EXCLUDED.bucket,
-                   job_id = EXCLUDED.job_id, engine_build = EXCLUDED.engine_build, worker = EXCLUDED.worker
+                   job_id = EXCLUDED.job_id, engine_build = EXCLUDED.engine_build, worker = EXCLUDED.worker,
+                   expiries = COALESCE(EXCLUDED.expiries, core.provider_capture.expiries)
              RETURNING provider_capture_id",
             &[
                 &r.kind,
@@ -176,6 +194,7 @@ pub async fn request(client: &mut Client, spaces: &Spaces, token: &str, r: &Requ
                 &lease.job_id,
                 &lease.engine_build,
                 &lease.worker,
+                &r.expiries,
             ],
         )
         .await
