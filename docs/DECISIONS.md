@@ -5177,3 +5177,26 @@ session is queued at 05:30 MT (07:30 New York).
   would have shortened that wait only by their order; it removes the wait on a tape backfill outside it, which in the
   phase-1 build (tapes back to 2023-05-24, about 1,800 replay files at C-140's 12 an hour) would hold every nightly for days.
   A claim over 881 tape jobs: 15 ms on the laptop.
+
+## C-152 — A live session's tape without the trades API's record is said (fix list X11; engine D-682)
+**State: BUILT (s5b-core, migration 0091; test `trades_api_watch.rs` on production's TIP 2026-11-30 cache), the recorded path
+untested until a real day (no cache with a record exists before the engine's D-682 runs on the cluster).** AGENTS.md: an
+observability gap becomes a notification. D-682 records the trades API's bins beside a live session's capture
+(`trades-api.json`, carried by the tape cache) and leaves an asset without one when its pages fail or hold no print; the
+asset's volume then publishes the tape's own, short since 2026-11-06 (P-04), and only the worker's log said so. Now each
+cache core stores keeps the engine build of the tape job that stored it (`stored_by`) and what it holds of the trades API
+(`trades_api`: `recorded`, `absent` for a capture's body without the record, `withheld_whole`; read from the packed
+archive's entry names, `tape::trades_api_of`; NULL for a cache that does not read as the engine's gzip tar and for every
+cache stored before). The watch's part `trades api` judges the newest session whose caches were stored while the API held
+it (from its 20:00 ET end plus the delayed feed's 15 minutes to 7 calendar days after, the engine's `trades_api::live`) by
+a build registered after migration 0091 (an earlier build asks the API nothing); any cache of it with a body and no record
+opens TRADES_API_NOT_RECORDED on the alerts channel ("Trades API not recorded for 1 of 1 assets' tape on Nov 30, 2026
+(TIP); the API keeps that session until Dec 7, 2026"), which resolves when a later session's caches all carry it (as
+TAPE_BINS_DEPARTED does). A release of the engine registered before core's deploy of 0091 is not judged (its caches say
+nothing until the next build). **What changes:** no published value; one problem kind.
+
+## C-153 — The scorecard tests' digest asserts removed (release.sh's real-data check refused core main)
+**State: BUILT (s5b-core).** `deploy/k8s/ops/checks/real_data.py` refused core main e7604a9 on three digest asserts
+(`crates/core-db/tests/scorecard.rs:76,90,97`: the SHA-256 of S5's frozen projections, C-127/C-128), none on the allowlist
+(AGENTS.md: no digest tests except determinism checks that need them). The projections are git-tracked files of core's own
+counts; git holds their identity. The asserts are deleted; the check passes on s5b-core.
