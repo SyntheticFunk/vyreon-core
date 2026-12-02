@@ -4,7 +4,9 @@
 usage: guards.py <engine source tree> <table.tsv> [--list]
 
 Every SCREAMING_SNAKE string literal in the engine's production Rust (crates/*/src, outside tests and #[cfg(test)]
-items; the 4.12.7 extraction, `evidence/phase1-rebuild/4.12.7/grep.txt` 1a) is a withholding reason or something
+items; the 4.12.7 extraction, `evidence/phase1-rebuild/4.12.7/grep.txt` 1a), and every code an enum emits by its
+variants' names (a SCREAMING_SNAKE variant, which Debug and serde write as it stands, or a variant serde renames
+SCREAMING_SNAKE_CASE; fix list X12: h5-company's `Reason::NOT_REPORTED_BY_FILER`), is a withholding reason or something
 else, and the table (code <TAB> class <TAB> note) says which. The lens (AGENTS.md priority 1): a value is withheld only
 when its input is absent, stamped for another day or instrument, or arithmetically undefined; every reason in the code
 has one of those grounds, or is outside the count, or is an engine fault, or is not a reason at all.
@@ -33,7 +35,49 @@ GROUNDED = {"GROUND-ABSENT", "GROUND-OTHER-INSTRUMENT", "GROUND-UNDEFINED", "GRO
 PENDING = {"FIX", "UNCLASSIFIED"}
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from real_data import rust_test_lines  # noqa: E402  (the same test-code reading as the real-data check)
+from real_data import rust_test_lines, strip_rust  # noqa: E402  (the same test-code reading as the real-data check)
+
+
+CODE = re.compile(r"^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+$")
+ENUM = re.compile(r"^\s*(?:pub(?:\([^)]*\))?\s+)?enum\s+(\w+)")
+VARIANT = re.compile(r"^\s*([A-Za-z_]\w*)\s*(?:[,({=]|$)")
+
+
+def screaming(name):
+    """A CamelCase variant's name as serde's rename_all = "SCREAMING_SNAKE_CASE" writes it."""
+    return re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", name).upper()
+
+
+def enum_codes(rel, lines, test):
+    """The codes a production enum emits by its variants' names (fix list X12): a variant whose own name is a code,
+    which `format!("{:?}")` and serde both write as it stands (h5-company's `Reason::NOT_REPORTED_BY_FILER`, emitted as
+    `reason_code: format!("{reason:?}")`), and every variant of an enum serde renames SCREAMING_SNAKE_CASE. Each is
+    [(code, line index, the enum's name, its variant)]: the declaration's line."""
+    out = []
+    for i, line in enumerate(lines):
+        m = ENUM.match(line)
+        if not m or i in test:
+            continue
+        attrs, j = [], i - 1
+        while j >= 0 and lines[j].strip().startswith(("#[", "///", "//")):
+            attrs.append(lines[j])
+            j -= 1
+        renamed = any("rename_all" in a and "SCREAMING_SNAKE_CASE" in a and "serde" in a for a in attrs)
+        depth, k = 0, i
+        while k < len(lines):
+            code = strip_rust(lines[k])
+            if k > i and depth == 1:
+                v = VARIANT.match(code)
+                if v and not code.strip().startswith("#"):
+                    name = v.group(1)
+                    emitted = name if CODE.match(name) else (screaming(name) if renamed else None)
+                    if emitted and CODE.match(emitted):
+                        out.append((emitted, k, m.group(1), name))
+            depth += code.count("{") - code.count("}")
+            if k > i and depth <= 0 and "{" in "".join(strip_rust(x) for x in lines[i:k + 1]):
+                break
+            k += 1
+    return out
 
 
 def literals(root):
@@ -55,6 +99,8 @@ def literals(root):
                     continue
                 for m in LIT.finditer(line):
                     sites.setdefault(m.group(1), []).append(f"{rel}:{i + 1}")
+            for code, k, enum, variant in enum_codes(rel, lines, test):
+                sites.setdefault(code, []).append(f"{rel}:{k + 1}({enum}::{variant})")
     return sites
 
 
