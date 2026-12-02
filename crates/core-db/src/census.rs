@@ -209,8 +209,8 @@ pub fn stated(m: &str) -> String {
 /// C-110 (plan line 6.0 (c): "private roles are reported in their own column"): the visibilities of a piece a reader
 /// is never served (the engine's `vyreon-coordinates` projects each to PERSIST, never to an export disposition). A
 /// withheld piece of one is stated at the grain `private`, which the scorecard reports in its own column outside the
-/// count. The engine's sensor table also keeps some roles private whatever their visibility (`private_roles`); core
-/// does not hold that table, so those are counted as the body states them.
+/// count. The engine's sensor table also keeps some roles private whatever their visibility (`private_roles`): core holds
+/// them (`coverage::ENGINE_PRIVATE_ROLES`, C-126).
 pub const PRIVATE_VISIBILITIES: [&str; 3] = ["PRIVATE", "PERSIST", "PERSIST_SUPPORT"];
 
 /// C-112 (plan line 5.2, reads 4.12.4): the pieces of visibility OBSERVATION read from the relation `m` (as `stated`
