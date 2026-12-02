@@ -978,3 +978,21 @@ The only way a line of the plan of record changes: an entry here, newest last, a
 - 2026-12-01 18:36 MT (time from `date`): CORRECTION. The times of this day's entries from "17:15" on were written without
   reading the clock (AGENTS.md: "Write a time only after `date`"); at 18:35 MT the fix list had already been written, so
   the entry stamped 18:40 was earlier than its stamp, and the others' times are approximate. Order of the entries is right.
+
+- 2026-12-02 07:21 MT: THE OWNER'S CALLS ON THE CHECKSTOP LIST (asked early). (1) OCC ledger KEPT: "occ ledger was built to
+  handle weird shit. this is another case where we r losing decisions and the reason behind them. We use free providers
+  everywhere such as SEC for external checks. Intrinio is the primary provider yes, but free ones like FRED are fine." E28b-2
+  is withdrawn; core's occ-adjustments.json stays; E28's "OCC's figure kept beside as an observation" is restored (S13). The
+  coordinator had misapplied a 2026-10-13 rule; the memory is corrected. (2) D-682: "we arent launched yet so nothing is
+  'live' so no break, just make it visible": no break; the source and the tape-to-API difference are stated on every value
+  (built). (3) The droplet disk and capture alert: "go ahead": installed 13:21 UTC (vyreon-health-alert.timer, every 15 min;
+  C-194). (4) D:\ compaction at the handoff only (WSL must exit). (5) The bulk-file budget: "not live yet so its fine";
+  "12 days is way too long there has to be a better way": investigation started (carry the old tape caches forward where the
+  reader's changes do not alter them, proven byte-identical on 2026-11-30's re-capture; option history before 2025-01-22 from
+  the request-budget API instead of bulk files; the droplet seeds 2025-01-22..2026-11-30).
+
+- 2026-12-02 07:40 MT: THE BUILD'S DOWNLOADS: ~1,282 FILES, NOT ~3,400 (`~/claude-artifacts/checks/build-acceleration.md`, read-only
+  study, 74 small API requests). The @14 tape caches are served as stored (D-574 D3); only the quote-book era (2025-08-27..2026-11-20,
+  308 sessions, 924 files) is re-captured; option history before 2025-01-22 via the API (~23,000 requests, 0 bulk files); 358
+  snapshots by bulk; the droplet seeds the rest. ~107 h at 12/h, overlapping the compute. X51 corrected (the earlier "every cache
+  re-captured, nightly degraded ~63 h" was wrong). The census re-captures its days first (~48 files).

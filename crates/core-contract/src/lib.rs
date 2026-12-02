@@ -39,9 +39,10 @@ pub const LISTED_MEMBERS: &str = "listed_members";
 
 /// The most bytes one entry of a bundle may hold uncompressed. Read before anything is allocated,
 /// so a damaged or hostile bundle cannot make its reader take more memory than this per entry
-/// (the upload limit bounds only the compressed bytes). Unmeasured at its maximum; a measured day
-/// (2025-12-10) holds 320 event streams of 724 MB in all, about 2.3 MB each, so 256 MiB is two
-/// orders of magnitude above the typical entry.
+/// (the upload limit bounds only the compressed bytes). C-113's status (fix list C2b; production, read-only,
+/// 2026-12-02): the largest of the 62,204 product streams stored is NVDA 2024-07-12's M0-GAMMA, 49,805,311 bytes
+/// uncompressed, so 256 MiB is about 5 times the largest real entry (and about 100 times the 2.3 MB typical entry of
+/// 2025-12-10). An entry above it refuses the bundle, loudly (the publish alert); no value is judged by it.
 pub const MAX_ENTRY_BYTES: u64 = 256 << 20;
 
 /// The most uncompressed bytes that may follow a bundle's last entry before the gzip stream ends.
