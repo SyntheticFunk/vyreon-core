@@ -107,9 +107,9 @@ fn check(r: &Request) -> Result<(), LeaseError> {
 }
 
 /// The lease's job may keep and read provider captures: a run that fills inputs (a day block, a reference-check re-run, a
-/// republish), for an asset of its profile.
+/// republish), or an operator's seeding lease (`SEED`, C-173), for an asset of its profile.
 async fn may(tx: &impl GenericClient, lease: &work::Held, asset: Option<&str>) -> Result<(), LeaseError> {
-    if !matches!(lease.kind.as_str(), "DAY_BLOCK" | "REFCHECK" | "REPUBLISH") {
+    if !matches!(lease.kind.as_str(), "DAY_BLOCK" | "REFCHECK" | "REPUBLISH" | SEED) {
         return Err(LeaseError::Refused(format!("job {} ({}) fills no option inputs", lease.job_id, lease.kind)));
     }
     if let Some(asset) = asset {
@@ -282,4 +282,87 @@ pub async fn kept(client: &impl GenericClient, spaces: &Spaces, token: &str, kin
         .iter()
         .map(|r| Kept { id: r.get(0), session: r.get(1), asset: r.get(2), root: r.get(3), method: r.get(4), sha256: r.get(5), bytes: r.get(6), key: r.get(7) })
         .collect())
+}
+
+/// C-173 (fix list X29): the job kind of an operator's seeding lease. A home that already holds provider captures (the
+/// droplet's retained one: option chains and quote files from 2025-01-22 for every asset) offers them to core with the
+/// engine's `vyreon-inputs keep FIRST LAST` under a lease; without one the first cluster runs of each window would
+/// download what the droplet holds (about 2,280 bulk files for the phase-1 range at 12 a trailing hour, C-161). A
+/// SEED job is opened LEASED by the operator (`seed`), is never queued, claimed, scaled or handed over (no next session),
+/// and is closed by `seed_end` (a lease that expires leaves it DONE, as a job with no session left: `work::requeue`).
+pub const SEED: &str = "SEED";
+/// The longest a seeding lease is granted for (the whole retained home's estimate is in C-173).
+pub const SEED_MAX_HOURS: f64 = 24.0;
+
+/// An open seeding lease: its job, its token (a credential: the operator's to pass on, never stored or logged) and expiry.
+pub struct Seed {
+    pub job_id: i64,
+    pub token: String,
+    pub expires: String,
+}
+
+/// Opens a seeding lease for `worker` (who seeds: a name, as a worker's) under `build` (registered: the build whose
+/// `vyreon-inputs` offers the captures) for the members of `profile`, for `hours`.
+pub async fn seed(client: &mut Client, profile: &str, build: &str, worker: &str, hours: f64) -> Result<Seed, String> {
+    work::worker_name(worker)?;
+    if !(hours > 0.0 && hours <= SEED_MAX_HOURS) {
+        return Err(format!("a seeding lease lasts more than 0 and at most {SEED_MAX_HOURS} hours"));
+    }
+    let tx = client.transaction().await.map_err(db)?;
+    if tx.query_opt("SELECT FROM core.engine_build WHERE engine_build = $1", &[&build]).await.map_err(db)?.is_none() {
+        return Err(format!("engine build {build} is not registered"));
+    }
+    if tx.query_opt("SELECT FROM core.member WHERE profile_id = $1 LIMIT 1", &[&profile]).await.map_err(db)?.is_none() {
+        return Err(format!("profile {profile} has no members"));
+    }
+    // a job names a session: the calendar's last one up to today (the sessions it may keep are any of the calendar's)
+    let job: i64 = tx
+        .query_one(
+            "INSERT INTO core.job (kind, profile_id, engine_build, first_session, last_session, next_session, state, attempts, max_attempts)
+             SELECT $1, $2, $3, s, s, NULL, 'LEASED', 1, 1 FROM (SELECT max(session) AS s FROM core.session WHERE session <= current_date) x
+             WHERE s IS NOT NULL RETURNING job_id",
+            &[&SEED, &profile, &build],
+        )
+        .await
+        .map_err(db)?
+        .get(0);
+    let lease = tx
+        .query_one(
+            "WITH t AS (SELECT replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '') AS token)
+             INSERT INTO core.lease (job_id, worker, token_sha256, granted_at, expires_at)
+             SELECT $1, $2, encode(sha256(convert_to(token, 'UTF8')), 'hex'), g.at, g.at + make_interval(secs => $3) FROM t, (SELECT clock_timestamp() AS at) g
+             RETURNING (SELECT token FROM t), to_char(expires_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"')",
+            &[&job, &worker, &(hours * 3600.0)],
+        )
+        .await
+        .map_err(db)?;
+    crate::notice::log(&tx, &format!("Seeding lease job {job} opened for {worker} under build {build} ({hours} h): a home's provider captures offered to core.")).await?;
+    tx.commit().await.map_err(db)?;
+    Ok(Seed { job_id: job, token: lease.get(0), expires: lease.get(1) })
+}
+
+/// Closes the seeding job `job`: its lease ended, the job DONE. Returns what it kept: (kind, objects, bytes), each kind.
+pub async fn seed_end(client: &mut Client, job: i64) -> Result<Vec<(String, i64, i64)>, String> {
+    let tx = client.transaction().await.map_err(db)?;
+    let state: Option<String> = tx.query_opt("SELECT state FROM core.job WHERE job_id = $1 AND kind = $2 FOR UPDATE", &[&job, &SEED]).await.map_err(db)?.map(|r| r.get(0));
+    match state.as_deref() {
+        None => return Err(format!("job {job} is not a seeding job")),
+        Some("LEASED") => {
+            tx.execute("UPDATE core.lease SET ended_at = now(), outcome = 'DONE' WHERE job_id = $1 AND ended_at IS NULL", &[&job]).await.map_err(db)?;
+            tx.execute("UPDATE core.job SET state = 'DONE', finished_at = now() WHERE job_id = $1", &[&job]).await.map_err(db)?;
+        }
+        Some(_) => {}
+    }
+    let kept = tx
+        .query(
+            "SELECT kind, count(*), COALESCE(sum(bytes), 0)::bigint FROM core.provider_capture WHERE job_id = $1 AND state = 'KEPT' GROUP BY 1 ORDER BY 1",
+            &[&job],
+        )
+        .await
+        .map_err(db)?
+        .iter()
+        .map(|r| (r.get(0), r.get(1), r.get(2)))
+        .collect();
+    tx.commit().await.map_err(db)?;
+    Ok(kept)
 }

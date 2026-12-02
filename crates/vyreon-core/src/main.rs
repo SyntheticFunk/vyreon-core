@@ -31,6 +31,11 @@
 //!                                                     held and alerted; recorded once per build and layers
 //!   vyreon-core build drains                          C-077: the draining leases still running, one JSON object a line
 //!                                                     ({lease, job, worker, session, until, day_done, hand_over, from_build})
+//!   vyreon-core captures seed <profile> <build> <who> [hours]   C-173: open a seeding lease (job kind SEED, 6 h unless
+//!                                                     given, at most 24) for a home that holds provider captures: the
+//!                                                     token alone on stdout (a credential: pass it to `vyreon-inputs keep`
+//!                                                     as VYREON_KEPT_LEASE, never echo it), the job and expiry on stderr
+//!   vyreon-core captures seed-end <job>               C-173: close it (lease and job DONE); what it kept, by kind
 //!   vyreon-core calendar load <sessions.json>         store the engine's trading sessions
 //!   vyreon-core schedule <tape|day-block|ordered-pass> <profile> <build> <first> <last> [block sessions]
 //!                                                     ordered passes (C-062): a session keeps its unfinished pass of
@@ -1677,6 +1682,23 @@ async fn main() -> ExitCode {
                 }
             }),
             Err(e) => Err(e),
+        },
+        ["captures", "seed", profile, engine_build, who, ref hours @ ..] if hours.len() <= 1 => {
+            match (connect().await, hours.first().map_or(Ok(6.0), |h| h.parse::<f64>().map_err(|_| format!("{h} is not a number of hours")))) {
+                (Ok(mut client), Ok(hours)) => core_db::provider_capture::seed(&mut client, profile, engine_build, who, hours).await.map(|seed| {
+                    eprintln!("seeding job {} open until {} (close it: vyreon-core captures seed-end {})", seed.job_id, seed.expires, seed.job_id);
+                    println!("{}", seed.token);
+                }),
+                (Err(e), _) | (_, Err(e)) => Err(e),
+            }
+        }
+        ["captures", "seed-end", job] => match (connect().await, job.parse::<i64>().map_err(|_| format!("{job} is not a job id"))) {
+            (Ok(mut client), Ok(job)) => core_db::provider_capture::seed_end(&mut client, job).await.map(|kept| {
+                println!("seeding job {job} closed; kept under it: {}", if kept.is_empty() { "nothing".to_owned() } else {
+                    kept.iter().map(|(k, n, b)| format!("{k} {n} objects ({:.1} MB)", *b as f64 / 1e6)).collect::<Vec<_>>().join(", ")
+                });
+            }),
+            (Err(e), _) | (_, Err(e)) => Err(e),
         },
         ["calendar", "load", file] => match (connect().await, json_file(file)) {
             (Ok(mut client), Ok(calendar)) => work::load_calendar(&mut client, &calendar).await.map(|n| println!("{n} sessions")),
