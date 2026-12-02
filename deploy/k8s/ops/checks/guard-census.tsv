@@ -476,6 +476,7 @@ SINGLETON_SELECTION_BATCH	NOT-A-REASON	census 2026-11-29 appendix A: run / contr
 SINGLE_NULL	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration value, source or field name (published value, class, identifier)
 SMA50_ABOVE_SMA200	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration value, source or field name (published value, class, identifier)
 SMA50_BELOW_SMA200	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration value, source or field name (published value, class, identifier)
+SMILE_SLOPE_NOT_A_PROBABILITY	GROUND-UNDEFINED	S8 2026-12-02 engine D-739: DLM-IMPLIED-PROBABILITY's digital (-dC/dK on the engine's fitted 30-day smile, h3-iv-surface smile_prob_above) outside [0, 1] is no probability: the role withheld, the slope in its detail (D-652 E54.27, h5-derived/src/lib.rs greek_records); the cause is the engine's fit (engine-limited for coverage); no real case on the first build
 SOURCE_ACCEPTANCE	NOT-A-REASON	census 2026-11-29 appendix A: run / control / provenance state (no measurement withheld)
 SOURCE_BINDING	NOT-A-REASON	census 2026-11-29 appendix A: run / control / provenance state (no measurement withheld)
 SOURCE_ONLY_EXECUTION	NOT-A-REASON	census 2026-11-29 appendix A: run / control / provenance state (no measurement withheld)
