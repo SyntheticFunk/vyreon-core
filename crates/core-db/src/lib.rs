@@ -21,6 +21,7 @@ pub mod migrate;
 pub mod notice;
 pub mod plain;
 pub mod progress;
+pub mod provider_capture;
 pub mod publish;
 pub mod recompute;
 pub mod refcheck;

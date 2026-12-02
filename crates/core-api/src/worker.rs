@@ -37,6 +37,14 @@
 //!   POST /archives/{id}/done         {failed: null | why}               the upload is done (or failed) -> {kept, why}
 //!   POST /archives/unpacked          {category, session, why}           a category the worker could not pack (round w, 7)
 //!                                                                          -> {recorded} | {state: off}
+//!   GET  /provider-captures?kind=K&first=A&last=B                       C-160: the provider captures core keeps of the
+//!                                                                          sessions A..B for the lease's members -> {state: off} |
+//!                                                                          {kept: [{id, session, asset, root, method, sha256, bytes,
+//!                                                                          url}]}, each url a GET signed for `GET_SECONDS`
+//!   POST /provider-captures          {kind, session, asset, root, method, bytes, sha256, md5}   one object the run captured
+//!                                                                          -> {state: off | kept (id, sha256) | upload (id, key,
+//!                                                                          url, headers, expires_seconds)}
+//!   POST /provider-captures/{id}/done {failed: null | why}              the upload is done (or failed) -> {kept, why}
 //!   POST /adjustments/discovered     {SYM: [{ex_date, kind, n | strike_offset | root, first_seen, source}]} -> {kept, new}
 //!                                    (C-118: the worker's discovered option adjustments, engine D-575 4.10.6; every claim
 //!                                    carries the kept ones as `adjustments_discovered`, `{}` when none)
@@ -114,6 +122,7 @@ use core_contract::sha256_hex;
 use core_db::archive;
 use core_db::budget::{self, Grant, ReplayGrant};
 use core_db::capture;
+use core_db::provider_capture;
 use core_db::evidence;
 use core_db::tape::{self, Cache};
 use core_db::work::{self, Held, Kind};
@@ -152,6 +161,8 @@ pub fn routes() -> Router<Arc<App>> {
         .route("/input-captures/{session}/{kind}/{identity}", put(capture_put).get(capture_get))
         .route("/macro/{session}/previous", get(macro_previous))
         .route("/adjustments/discovered", post(discovered_post))
+        .route("/provider-captures", get(provider_captures_kept).post(provider_capture_request))
+        .route("/provider-captures/{id}/done", post(provider_capture_done))
         .route("/archives", post(archive_request))
         .route("/archives/{id}/done", post(archive_done))
         .route("/archives/unpacked", post(archive_unpacked))
@@ -689,6 +700,80 @@ async fn archive_done(State(app): Shared, headers: HeaderMap, Path(id): Path<i64
     };
     let kept = archive::record(&mut client, token, &target, &outcome, &now).await?;
     ok(json!({"archive_id": id, "kept": kept, "why": outcome.err().map(|e| archive::failure_text(&e))}))
+}
+
+#[derive(Deserialize)]
+struct KeptQuery {
+    kind: String,
+    first: String,
+    last: String,
+}
+
+/// C-160: the provider captures core keeps for a window, each with a GET URL signed for `GET_SECONDS`.
+async fn provider_captures_kept(State(app): Shared, headers: HeaderMap, Query(q): Query<KeptQuery>) -> Reply {
+    let client = app.db().await?;
+    let Some(spaces) = &app.config.archive else {
+        caller(&client, &headers).await?;
+        return ok(json!({"state": "off"}));
+    };
+    let kept = provider_capture::kept(&**client, spaces, bearer(&headers)?, &q.kind, &q.first, &q.last).await?;
+    let now = core_db::watch::now(&**client).await.map_err(failed)?;
+    let at = archive::signing_time(&**client, &now).await.map_err(failed)?;
+    let kept: Vec<Value> = kept
+        .iter()
+        .map(|k| {
+            json!({"id": k.id, "session": k.session, "asset": k.asset, "root": k.root, "method": k.method, "sha256": k.sha256, "bytes": k.bytes,
+                   "url": spaces.presign_get(&k.key, at, provider_capture::GET_SECONDS)})
+        })
+        .collect();
+    ok(json!({"kept": kept}))
+}
+
+#[derive(Deserialize)]
+struct ProviderCaptureRequest {
+    kind: String,
+    session: String,
+    asset: String,
+    root: String,
+    method: String,
+    bytes: i64,
+    sha256: String,
+    md5: String,
+}
+
+async fn provider_capture_request(State(app): Shared, headers: HeaderMap, Json(r): Json<ProviderCaptureRequest>) -> Reply {
+    let mut client = app.db().await?;
+    let Some(spaces) = &app.config.archive else {
+        caller(&client, &headers).await?;
+        return ok(json!({"state": "off"}));
+    };
+    let now = core_db::watch::now(&**client).await.map_err(failed)?;
+    let r = provider_capture::Request { kind: r.kind, session: r.session, asset: r.asset, root: r.root, method: r.method, bytes: r.bytes, sha256: r.sha256, md5: r.md5 };
+    ok(provider_capture::request(&mut client, spaces, bearer(&headers)?, &r, &now).await?.reply())
+}
+
+async fn provider_capture_done(State(app): Shared, headers: HeaderMap, Path(id): Path<i64>, Json(d): Json<ArchiveDone>) -> Reply {
+    let mut client = app.db().await?;
+    let Some(spaces) = &app.config.archive else {
+        return Err(refused("the bucket is off"));
+    };
+    let token = bearer(&headers)?;
+    let target = provider_capture::target(&**client, token, id).await?;
+    let now = core_db::watch::now(&**client).await.map_err(failed)?;
+    let outcome = match d.failed {
+        Some(why) => Err(format!("the worker: {why}")),
+        None if target.state == "KEPT" => Ok(()),
+        None => match archive::same_place(&target, spaces) {
+            Err(e) => Err(e),
+            Ok(()) => {
+                let at = archive::signing_time(&**client, &now).await.map_err(failed)?;
+                let head = head_object(spaces, &target.key, at).await.map_err(|e| ApiError(StatusCode::SERVICE_UNAVAILABLE, format!("reading the object back from the bucket: {e}")))?;
+                archive::verify(&target, &head)
+            }
+        },
+    };
+    let (kept, why) = provider_capture::record(&mut client, token, &target, &outcome, &now).await?;
+    ok(json!({"id": id, "kept": kept, "why": why}))
 }
 
 /// Reads an object's size, ETag and `x-amz-meta-sha256` back from the bucket (a HEAD pre-signed
