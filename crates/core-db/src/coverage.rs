@@ -138,7 +138,7 @@ pub const FILER_ABSENCE_CLASS: &str = "ABSENT";
 /// role states it. FIELD's level contexts state INSUFFICIENT_ELIGIBLE on their reference dates where NO_PRIOR_HISTORY was
 /// (X2, engine D-653: sessions before T on the panel, none eligible): the members' levels are withheld, an input
 /// missing, as the context itself states (D-509): ABSENT, as before.
-pub const UNDEFINED_ON_THE_DAY_REASONS: [&str; 20] = [
+pub const UNDEFINED_ON_THE_DAY_REASONS: [&str; 21] = [
     "NO_QUALIFYING_COHORT",
     "ZERO_DENOMINATOR",
     "ZERO_TOTAL_VOLUME",
@@ -159,6 +159,7 @@ pub const UNDEFINED_ON_THE_DAY_REASONS: [&str; 20] = [
     "ZERO_BENCHMARK_VARIANCE",
     "FLAT_LEVEL_RANGE",
     "SMILE_SLOPE_NOT_A_PROBABILITY",
+    "ONE_LISTED_STRIKE",
 ];
 /// The census class of a piece stating one of `UNDEFINED_ON_THE_DAY_REASONS` (6.0's words).
 pub const UNDEFINED_ON_THE_DAY_CLASS: &str = "UNDEFINED ON THE DAY";
@@ -229,7 +230,7 @@ pub const CONDITIONAL_GRAIN: &str = "conditional";
 /// DLM-BETA's `beta_1y` (on a constant asset cov/var is 0, a value; withheld only by the formula through the correlation)
 /// and of E17's replay owners (`UNGROUNDED_WITHHOLDINGS`). No body in the store states a piece of the table (read-only
 /// 2026-12-02: DEGENERATE_INPUT only on E17's DLM-VWAP and PCR-UPATH-I01): untested until a real day.
-pub const UNDEFINED_ROLES: [(&str, &str, &str, &str); 8] = [
+pub const UNDEFINED_ROLES: [(&str, &str, &str, &str); 13] = [
     ("PATH-L01", "", "DEGENERATE_INPUT", "a log return, change or continuation of validated positive bars that is not finite (`h3-path/src/lib.rs:122`, `result.rs:705`)"),
     ("PATH-L02", "", "DEGENERATE_INPUT", "a log range ratio of validated positive bars that is not finite (`h3-path/src/lib.rs:156`)"),
     ("PATH-L03-L07", "", "DEGENERATE_INPUT", "a five-session change of finite window metrics that is not finite (`h3-path/src/w21.rs:291`)"),
@@ -238,6 +239,12 @@ pub const UNDEFINED_ROLES: [(&str, &str, &str, &str); 8] = [
     ("DLM-BETA", "correlation_1y", "DEGENERATE_INPUT", "a Pearson correlation of a series without variance over the pair's sessions (`h5-derived/src/technical.rs:884-888`; FIELD-DEP01's)"),
     ("FIELD-DEP01", "", "DEGENERATE_INPUT", "a pair's Pearson or Spearman on two common rows or more, one series constant (`h5-field/src/dep.rs:82`, `numerics.rs:156`)"),
     ("FIELD-MHDEP01", "", "DEGENERATE_INPUT", "a pair's Pearson or beta on two common returns or more over a variance zero to its resolution (`h5-field/src/intraday.rs:337`)"),
+    // C-211 (fix list X76; engine D-794 split each from its shortage, which now states INSUFFICIENT_ELIGIBLE)
+    ("SAI-PD01", "", "DEGENERATE_INPUT", "a robust z whose median absolute deviation over two eligible references or more is zero to its resolution, a flat history (`h3-pd01/src/production.rs:163-168`; under two eligible INSUFFICIENT_ELIGIBLE)"),
+    ("FIELD-SYNC01", "", "DEGENERATE_INPUT", "a correlation matrix with a constant column, or a non-finite matrix or eigensystem (`h5-field/src/numerics.rs:282-375`; under two rows INSUFFICIENT_ELIGIBLE)"),
+    ("FIELD-FDSYNC01", "", "DEGENERATE_INPUT", "the full-day correlation matrix with a constant column, or a non-finite matrix or eigensystem (`h5-field/src/intraday.rs:493`, `numerics.rs`; under two rows INSUFFICIENT_ELIGIBLE)"),
+    ("FIELD-RMT01", "", "DEGENERATE_INPUT", "a constant column, or a non-finite spectrum (`h5-field/src/rmt.rs:268, 320`; under two rows INSUFFICIENT_ELIGIBLE)"),
+    ("FIELD-SUB01", "", "DEGENERATE_INPUT", "a tied leading eigenvalue, a zero-norm restricted vector or a scale not positive (`h5-field/src/sub.rs:196-320`; a complement under two members, or no comparison formed, INSUFFICIENT_ELIGIBLE)"),
 ];
 /// The grain at which the count states a piece of `UNDEFINED_ROLES`.
 pub const UNDEFINED_GRAIN: &str = "undefined";

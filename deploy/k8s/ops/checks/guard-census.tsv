@@ -348,6 +348,7 @@ OBSERVED_VOLUME_UNKNOWN	NOT-A-REASON	census 2026-11-29 appendix A: qualifier / o
 OFFICIAL_BAR_UNAVAILABLE	NOT-A-REASON	census 2026-11-29: NOT A WITHHOLDING after 4.2.2 (eng-s9 e322bead)
 OFFICIAL_VOLUME_UNAVAILABLE	NOT-A-REASON	census 2026-11-29: NOT A WITHHOLDING after D-569 (eng-s8 c966fcb7)
 OMP_NUM_THREADS	NOT-A-REASON	census 2026-11-29 appendix A: configuration / environment name
+ONE_LISTED_STRIKE	GROUND-UNDEFINED	fix list X76 (engine D-794, core C-211): VS-O01's strike-gap summary of an expiry that lists one strike, every row of the day admitted: no consecutive pair, no gap
 ONE_REAL_SPY_DAY	NOT-A-REASON	census 2026-11-29 appendix A: run / control / provenance state (no measurement withheld)
 OPENBLAS_NUM_THREADS	NOT-A-REASON	census 2026-11-29 appendix A: configuration / environment name
 OPEN_ASK	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration value, source or field name (published value, class, identifier)
