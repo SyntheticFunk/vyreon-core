@@ -468,10 +468,6 @@ pub fn short_notice(message: &str) -> Option<String> {
         let day = day_of(message, "Day ").unwrap_or_else(|| "A day".into());
         return Some(format!("⚠ {day} could not be computed after its tries: set aside, the rest goes on"));
     }
-    if message.starts_with("Day ") && message.contains("refused by the engine's input plan") {
-        let day = day_of(message, "Day ").unwrap_or_else(|| "A day".into());
-        return Some(format!("⚠ {day} was refused by the engine for missing inputs: held"));
-    }
     if message.starts_with("Ordered pass failed for the last time") {
         return Some("⚠ A history pass failed for good; the later ones wait".into());
     }

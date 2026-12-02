@@ -5,16 +5,15 @@
 //!   merged) are judged once against the record of the store's published base revisions before it. A share above
 //!   every share of that record departs: SHARE_DEPARTED on the alerts channel, and the day is queued again once
 //!   (a one-day block of the revision's build, when it runs and the backfill is not stopped).
-//! - C-116 (5.10, C-075): a day the engine's input plan refused and core held is queued again by itself once, a
-//!   provider's late delivery being the one cause a later attempt can find changed; refused again, it stays held.
 //! - C-117 (5.13; engine D-574, plan line 4.2.4b): per tape day and asset, bins present of bins scheduled and the
 //!   capture ratio (PCR-UACT-I01's observations, `core.tape_bins`); the digest says them for the newest session,
 //!   TAPE_BINS_DEPARTED says the assets missing more bins that session than on any session of their own record, and
 //!   TAPE_CAPTURE_LOW those whose capture ratio is below its Shewhart lower control limit on their own record.
 //!
 //! No fixed share decides anything here: each figure is judged against its own record. The record's length is an
-//! operations setting (`RECORD_SESSIONS`, how far back "its own recent record" reaches), not science; so is the
-//! refused day's wait (`REFUSAL_RETRY_HOURS`). Nothing here alters a measurement.
+//! operations setting (`RECORD_SESSIONS`, how far back "its own recent record" reaches), not science. C-193 (fix list
+//! X75): C-116's retry of a day the engine's input plan refused is retired with C-075's hold (engine D-670: no input
+//! refuses a day). Nothing here alters a measurement.
 use crate::watch::{Found, one_line};
 use tokio_postgres::{Client, GenericClient};
 
@@ -25,9 +24,6 @@ fn db(e: tokio_postgres::Error) -> String {
 /// An operations setting: the record a figure is judged against is the latest this many sessions before it (of the
 /// store for a day's shares; of the asset for its bins). Twenty sessions is a trading month, as runview's usual day.
 pub const RECORD_SESSIONS: i64 = 20;
-/// An operations setting: a held refused day is queued again by itself this long after its refusal (a provider's late
-/// delivery is the cause a later attempt can find changed; the next day's capture is the usual time it shows).
-pub const REFUSAL_RETRY_HOURS: f64 = 24.0;
 /// The control chart's limit in standard deviations (Shewhart's 3-sigma convention: Montgomery, Introduction to
 /// Statistical Quality Control, cited from memory), and the factor that makes the MAD a consistent estimate of the
 /// standard deviation under normality (1.4826 = 1 / Phi^-1(0.75)). Under normality a session falls below the limit by
@@ -380,38 +376,4 @@ pub async fn shares_found(c: &impl GenericClient, profile: &str) -> Result<Vec<F
             }
         })
         .collect())
-}
-
-/// C-116: queues again, once per day and profile, each held refused day whose day block stands FAILED
-/// `REFUSAL_RETRY_HOURS` after its last refusal (as `queue retry-failed` does for that block: attempts afresh). A
-/// part of the watch's tick. Returns the days queued.
-pub async fn retry_refused(client: &mut Client, profile: &str, now: &str, stopped: bool) -> Result<Vec<String>, String> {
-    if stopped {
-        return Ok(Vec::new());
-    }
-    let tx = client.transaction().await.map_err(db)?;
-    let rows = tx
-        .query(
-            "WITH last AS (SELECT DISTINCT ON (r.session) r.session, r.job_id, r.refused_at FROM core.day_refusal r
-                           WHERE r.profile_id = $1 AND r.held ORDER BY r.session, r.refused_at DESC)
-             UPDATE core.job j SET state = 'QUEUED', attempts = 0, finished_at = NULL, retried_at = clock_timestamp()
-             FROM last l
-             WHERE j.job_id = l.job_id AND j.state = 'FAILED' AND j.kind = 'DAY_BLOCK' AND j.next_session IS NOT NULL
-               AND l.refused_at <= $2::text::timestamptz - make_interval(secs => $3::float8 * 3600)
-               AND NOT EXISTS (SELECT FROM core.refusal_retry x WHERE x.profile_id = $1 AND x.session = l.session)
-               AND core.build_runs(j.engine_build)
-             RETURNING l.session::text, j.job_id",
-            &[&profile, &now, &REFUSAL_RETRY_HOURS],
-        )
-        .await
-        .map_err(db)?;
-    let mut days = Vec::new();
-    for r in &rows {
-        let (day, job): (String, i64) = (r.get(0), r.get(1));
-        tx.execute("INSERT INTO core.refusal_retry (profile_id, session, job_id) VALUES ($1, $2::text::date, $3)", &[&profile, &day, &job]).await.map_err(db)?;
-        crate::notice::log(&tx, &format!("Day {day}, held after the engine's input plan refused it, is queued again once by itself (job {job}); refused again, it stays held.")).await?;
-        days.push(day);
-    }
-    tx.commit().await.map_err(db)?;
-    Ok(days)
 }

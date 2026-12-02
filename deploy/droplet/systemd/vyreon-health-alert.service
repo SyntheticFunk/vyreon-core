@@ -1,0 +1,5 @@
+[Unit]
+Description=Vyreon droplet disk and capture alert (core C-194: a disk above 80% or a capture failed for disk space)
+[Service]
+Type=oneshot
+ExecStart=/opt/vyreon/bin/health-alert.sh

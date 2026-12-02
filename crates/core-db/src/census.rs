@@ -199,12 +199,22 @@ pub fn stated(m: &str) -> String {
                 .join(" OR ")
         ),
         // C-129 (fix list B6, 6.0 (d), (f)): the release anchor of the other filing regime, at a grain of its own; C-130 (fix
-        // list B7): an insider-filing coordinate likewise
+        // list B7): an insider-filing coordinate likewise; C-190 (fix list X64): FND01's quarterly-only piece
         regime = crate::coverage::REGIME_ANCHORS
             .iter()
             .map(|(m, id, grain, _)| format!(
                 "WHEN x.measurement_id = '{m}' AND e->>'coordinate_id' = '{id}' AND COALESCE(e->>'reason', e->'support'->>'reason_code') = 'NOT_APPLICABLE' THEN '{grain}'"
             ))
+            .chain(std::iter::once({
+                // C-190 (fix list X64): CDD-FND01's quarterly-only piece of an annual-only filer, marked by its comparison
+                let (m, suffix, grain, _) = crate::coverage::REGIME_QUARTERLY;
+                format!(
+                    "WHEN x.measurement_id = '{m}' AND right(COALESCE(e->>'coordinate_id', ''), {}) = '{suffix}'
+                          AND COALESCE(e->>'reason', e->'support'->>'reason_code') = 'NOT_APPLICABLE'
+                          AND e->'comparison'->>'reason_code' = 'NOT_APPLICABLE' THEN '{grain}'",
+                    suffix.len()
+                )
+            }))
             .chain(std::iter::once(format!(
                 "WHEN x.measurement_id = '{}' AND e->>'coordinate_id' LIKE '{}%' THEN '{}'",
                 crate::coverage::INSIDER_ROLES.0,

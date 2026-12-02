@@ -5,7 +5,10 @@
 
 CACHE holds OCC's responses as downloaded (`volume-<YYYYMMDD>.csv`) and `fetched.json`: url, file,
 sha256 and UTC fetch time of each. VALUES.tsv: as `occ.sql` prints it from core's published store
-(`psql -A -F $'\\t'`). Exit 0 on `pass` (the gate while the adjusted-root fix is pending; README).
+(`psql -A -F $'\\t'`). Exit 0 on `pass` (README).
+
+By hand, beside the product (C-192, fix list X66): OCC is outside the single-provider pipeline; core never schedules this
+check and its result never feeds, gates or withholds a published value.
 """
 from __future__ import annotations
 

@@ -122,6 +122,10 @@ pub const MACRO_BODIES_D573: &str = include_str!("../fixtures/macro-bodies-d573.
 /// capture core kept (input capture 921): every piece published but the cover-page float a 20-F filer does not
 /// report (NOT_REPORTED_BY_FILER) and one absent observation (`enterprise_value.preferred_as_reported`).
 pub const CAPVAL_TSM_2026_11_27: &str = include_str!("../fixtures/company-capval-TSM-2026-11-27-eng-s8.json");
+/// C-190 (fix list X64): BABA's CDD-FND01 of 2026-11-30 as published on production (revision 466, build 33eb278a+f3d75c96c2a2,
+/// read-only 2026-12-02; SHA-256 30d32ac5... as stored): eleven quarterly-only pieces (`<base>.sequential_difference`)
+/// NOT_APPLICABLE as an annual-only filer's, and the banking template's two bases NOT_APPLICABLE whole.
+pub const FND01_BABA_2026_11_30: &str = include_str!("../fixtures/company-fnd01-BABA-2026-11-30-published.json");
 
 /// C-117 (plan line 5.13; engine D-574, line 4.2.4b): the engine's eng-s9 PCR-UACT-I01 bodies of every asset on
 /// 2024-07-09, 2024-07-17 and 2024-09-18 (the replay files start at 13:53 ET that day: 8 of 26 bins), emitted by

@@ -5,6 +5,12 @@
 //! its date and that year are answered. Core reads what it holds and alters no measurement: the worker records
 //! what it was told (`INDPRO.previous_reference_year`, `INDPRO.previous_reading_date`) and marks the break itself.
 //! Bodies published before D-573 state no reference year and are passed over (the first build's).
+//! C-196 (fix list X70; engine D-772): CPIAUCNS's and FEDFUNDS's labels likewise: for each, the label (`<S>.native_unit`,
+//! published) of the latest published reading before T that states one (`previous_units`), so the worker marks a
+//! relabel BREAK_IN_SERIES on its first session only (engine D-660 compared every reading with the governed label).
+
+/// The series whose previous label core serves (C-196); INDPRO's break is its reference year's.
+pub const LABELLED: [&str; 2] = ["CPIAUCNS", "FEDFUNDS"];
 use serde_json::{Value, json};
 use tokio_postgres::GenericClient;
 
@@ -22,9 +28,10 @@ pub fn reference_year(body: &Value) -> Option<i64> {
         .and_then(|r| r["value"].as_i64())
 }
 
-/// `{session, previous: {represented_date, indpro_reference_year} | null}` for `profile`'s published days. One
-/// body per day is read (the day's CDD-MACRO01 bodies are built from one capture, alike in INDPRO), newest first,
-/// until one states a reference year.
+/// `{session, previous: {represented_date, indpro_reference_year} | null, previous_units: {<series>: <label>}}` for
+/// `profile`'s published days. One body per day is read (the day's CDD-MACRO01 bodies are built from one capture, alike
+/// in every series), newest first, until one states a reference year; for each of `LABELLED`, until one states its label
+/// (a series none states is left out).
 pub async fn previous(c: &impl GenericClient, profile: &str, session: &str) -> Result<Value, String> {
     if !core_contract::is_date(session) {
         return Err(format!("{session} is not a date written YYYY-MM-DD"));
@@ -47,5 +54,27 @@ pub async fn previous(c: &impl GenericClient, profile: &str, session: &str) -> R
         .await
         .map_err(db)?;
     let previous = row.map(|r| json!({"represented_date": r.get::<_, String>(0), "indpro_reference_year": r.get::<_, i64>(1)}));
-    Ok(json!({"session": session, "previous": previous}))
+    let mut units = serde_json::Map::new();
+    for series in LABELLED {
+        let label = c
+            .query_opt(
+                "SELECT x.label
+                 FROM vyreon.day_revision d
+                 CROSS JOIN LATERAL (
+                     SELECT (SELECT r->>'value' FROM jsonb_array_elements(m.body->'measurement'->'value'->'roles') r
+                             WHERE r->>'role_id' = $3 AND r->>'state' = 'SUPPORTED' AND jsonb_typeof(r->'value') = 'string') AS label
+                     FROM vyreon.measurement m
+                     WHERE m.revision_id = d.revision_id AND m.represented_date = d.represented_date AND m.measurement_id = 'CDD-MACRO01'
+                     ORDER BY m.object_id LIMIT 1) x
+                 WHERE d.state = 'PUBLISHED' AND d.profile_id = $1 AND d.represented_date < $2::text::date AND x.label IS NOT NULL
+                 ORDER BY d.represented_date DESC LIMIT 1",
+                &[&profile, &session, &format!("{series}.native_unit")],
+            )
+            .await
+            .map_err(db)?;
+        if let Some(r) = label {
+            units.insert(series.to_owned(), Value::String(r.get(0)));
+        }
+    }
+    Ok(json!({"session": session, "previous": previous, "previous_units": units}))
 }

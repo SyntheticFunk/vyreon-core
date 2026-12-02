@@ -10,7 +10,7 @@
 //! - UNDEFINED ON THE DAY: applicable, arithmetically undefined on the day's data (`UNDEFINED_ON_THE_DAY_REASONS`);
 //! - ENGINE FAULT: the computation failed (`watch::ENGINE_REASONS`, PARENT_ENGINE_FAULT among them, 6.0 (a));
 //! - NOT APPLICABLE: by a declared fact outside the day's computation (`NOT_APPLICABLE_FACTS`, and a filing regime's
-//!   `REGIME_NOT_APPLICABLE` on its dated span, `FILING_REGIMES`): outside the count;
+//!   `REGIME_NOT_APPLICABLE`, `REGIME_ANCHORS` and `REGIME_QUARTERLY` on its dated span, `FILING_REGIMES`): outside the count;
 //! - BEFORE DATA BEGINS: before the declared first date of the sensor for the asset (`before`), or of the role
 //!   (`ROLE_STARTS`, C-126): outside the count;
 //! - WITHHELD WITHOUT A GROUND (C-127): withheld by a rule the fix list removes (`UNGROUNDED_WITHHOLDINGS`): in the count,
@@ -57,7 +57,7 @@ pub const NOT_APPLICABLE_FACTS: [(&str, &str); 5] = [
     ("FIELD-DEP01", "the diagonals (a,a) of its five pair matrices: a matrix of distinct-security pairs (Table A, fixed mask)"),
     ("FIELD-MHDEP01", "the diagonals (a,a) of its Pearson and beta matrices (Table A, fixed mask)"),
     ("FIELD-SUB01", "k3_state and k5_state: the measurement is the rank-one projector (plan line 4.8.3)"),
-    ("CDD-FND01", "the banking template's ratios for the other filers, current ratio for JPM, quarterly-only pieces for a 20-F filer (Table A; FILING_REGIMES)"),
+    ("CDD-FND01", "the banking template's ratios for the other filers, current ratio for JPM (Table A); its quarterly-only pieces go by the regime (REGIME_QUARTERLY)"),
     ("CDD-CAPVAL01", "JPM's enterprise value (a deposit-taking institution, D-260; Table A)"),
 ];
 /// X3 (C-150, fix list S5; B6's M0 rows): the NOT_APPLICABLE an M0 axis states by its own expiry, a dated fact of the
@@ -263,9 +263,13 @@ pub const UNDEFINED_GRAIN: &str = "undefined";
 /// 2024-02-21, META 2024-02-02, MSFT 2023-07-27, MSTR 2024-02-15, NVDA 2024-02-21, PLTR 2024-02-20, TSLA 2024-01-29, WMT
 /// 2024-03-15; AAPL's to 2026-11-03), and the engine's own reading on 2024-07-09 (build 33eb278a: each states the 6-K anchor
 /// NOT_APPLICABLE, its regime Form 8-K). No 20-F of theirs was looked for: a change of regime is a new row.
+/// C-190 (fix list X64): BABA's and TSM's 20-F spans start on 2022-05-27, the store's first session (the option snapshots'
+/// start): Intrinio's filings list, read 2026-12-02 for 2021-01-01..2024-07-08, shows 20-Fs only (BABA 2021-07-27,
+/// 2022-07-26, 2023-07-21, 2024-05-23; TSM 2021-04-16, 2022-04-14, 2023-04-20, 2024-04-18) and no 10-K or 10-Q for either,
+/// so each one's latest periodic report on 2022-05-27 was a 20-F. The domestic rows still start on 2024-07-09.
 pub const FILING_REGIMES: [(&str, &str, &str); 17] = [
-    ("BABA", "20-F", "2024-07-09"),
-    ("TSM", "20-F", "2024-07-09"),
+    ("BABA", "20-F", "2022-05-27"),
+    ("TSM", "20-F", "2022-05-27"),
     ("AAPL", "10-K", "2024-07-09"),
     ("AMD", "10-K", "2024-07-09"),
     ("AMZN", "10-K", "2024-07-09"),
@@ -309,6 +313,16 @@ pub const REGIME_ANCHORS: [(&str, &str, &str, &str); 2] = [
     ("CDD-EVENTS01", "sec_filing.earnings_release_8k_at", "regime_8k", "20-F"),
     ("CDD-EVENTS01", "sec_filing.earnings_release_6k_at", "regime_6k", "10-K"),
 ];
+
+/// C-190 (fix list X64; 6.0 (d), (f); engine D-573, `h5-company/src/science/fnd.rs` `ctx.sel.annual_filer`): CDD-FND01 states the
+/// quarterly-only piece of each base (`<base>.sequential_difference`) NOT_APPLICABLE when it reads the filer as annual-only
+/// from the day's own filings, and marks it so: its comparison is `CHANGE`, not legal, with the reason NOT_APPLICABLE (the
+/// banking template's NOT_APPLICABLE bases state their sequential difference with no comparison). The count states such a
+/// piece at a grain of its own (`census::stated`, migration 0096): (the sensor, the coordinate suffix, the grain, the regime
+/// under which it does not apply). The scorecard reads it NOT APPLICABLE when the object's dated regime (`FILING_REGIMES`) is
+/// that form, and ABSENT when it is not or is not established, as the release anchors (`REGIME_ANCHORS`). Until this,
+/// `NOT_APPLICABLE_FACTS`' CDD-FND01 row made it NOT APPLICABLE on any filer on any day.
+pub const REGIME_QUARTERLY: (&str, &str, &str, &str) = ("CDD-FND01", ".sequential_difference", "regime_10q", "20-F");
 
 /// The form of `object`'s filing regime on `day` (`FILING_REGIMES`: the latest row on or before it), or none where the
 /// table does not establish one.
@@ -753,7 +767,7 @@ pub fn piece_class(p: &Projection, day: &str, measurement: &str, object: &str, g
     if grain == INSIDER_GRAIN && filing_regime(object, day) == Some("20-F") && day < FPI_INSIDER_REPORTING_FROM {
         return NOT_APPLICABLE;
     }
-    if let Some((_, _, _, form)) = REGIME_ANCHORS.iter().find(|(_, _, g, _)| *g == grain) {
+    if let Some((_, _, _, form)) = REGIME_ANCHORS.iter().chain([REGIME_QUARTERLY].iter()).find(|(_, _, g, _)| *g == grain) {
         return if filing_regime(object, day) == Some(*form) { NOT_APPLICABLE } else { ABSENT };
     }
     if grain == crate::stream_census::AXIS_EXPIRY {

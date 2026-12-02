@@ -5446,6 +5446,100 @@ not a provider or capture fault (the line's "not caused by the disk event" does 
 proposed as lines: builds on the shared droplet keep its root disk under 80% (the capture's own reserve), and the droplet's
 health check alerts on a capture `Capacity` failure or a root disk above 80% (an observability gap: only the coordinator saw it).
 
+## C-190 — CDD-FND01's quarterly-only pieces go by the filer's dated regime, not by the sensor (fix list X64; X5; census 6.0 (d), (f); stream S12; 2026-12-02)
+*State: BUILT (code and test on `s12-core`; migration 0096); not verified on a real day's count (the next count of a published day).*
+FND01 states each base's `sequential_difference` NOT_APPLICABLE when it reads the filer as annual-only from the day's own
+filings (engine `h5-company/src/science/fnd.rs`, `ctx.sel.annual_filer`), and `NOT_APPLICABLE_FACTS`' CDD-FND01 row made every
+FND01 NOT_APPLICABLE outside the count, on any filer and day, so the dated regime never decided it (X5). Now the count states
+that piece at the grain `regime_10q` (`coverage::REGIME_QUARTERLY`; told apart from the banking template's NOT_APPLICABLE bases,
+whose sequential difference carries no comparison, by its comparison's reason NOT_APPLICABLE), and the scorecard classes it NOT
+APPLICABLE on a day of a 20-F span in `FILING_REGIMES` and ABSENT elsewhere, as the release anchors (C-129). The FND01 row of
+`NOT_APPLICABLE_FACTS` keeps the template's bases. **The 20-F spans are extended back** to 2022-05-27 (the store's first
+session): Intrinio's filings list, read 2026-12-02 for 2021-01-01..2024-07-08, has only 20-Fs for BABA (2021-07-27, 2022-07-26,
+2023-07-21, 2024-05-23) and TSM (2021-04-16, 2022-04-14, 2023-04-20, 2024-04-18), no 10-K or 10-Q; without it, production's
+pieces before 2024-07-09 (130 sessions each from 2022-06-06) would have turned ABSENT. This also makes CAPVAL01's float, the
+8-K anchor and the insider pieces of BABA and TSM NOT APPLICABLE before 2024-07-09, by the same fact. **What moves:** nothing
+on the stored counts (migration 0096 is additive; every such piece on production is BABA's or TSM's, 20-F on every stored
+session); for pre-2024-07-09 days, BABA's and TSM's CAPVAL01 float, 8-K anchor and insider pieces go ABSENT to NOT APPLICABLE
+on the next count. **Test:** `coverage::a_20f_filers_quarterly_pieces_are_not_applicable_by_its_regime` (BABA's published FND01
+of 2026-11-30, revision 466, frozen read-only; Spaces fixture `company-fnd01-BABA-2026-11-30-published.json`). A 10-K filer
+stating the piece (ABSENT) has no real case.
+
+## C-191 — PLTR's and WMT's NYSE-to-Nasdaq transfers recorded in the listing record (fix list X65; C-180, C-170; stream S12; 2026-12-02)
+*State: BUILT (`crates/core-api/data/listings.json`; test `listings::the_committed_record_states_each_transfer`). No published value moves.*
+`listings.json` names PLTR (XNYS 2020-09-30..2024-11-25, XNAS from 2024-11-26) and WMT (XNYS 1972-08-25..2025-12-08, XNAS from
+2025-12-09), each from its first session on Intrinio's security record (read 2026-12-02, which states XNAS for both today) and
+dated by production's tape caches (C-180: NYSE's `9` on Network A to the last date, the UTP tape from the next). The engine reads
+a recorded span before the provider's page (D-700, `h3-replay` `listing_exchange_mic`), but every reader of it passes the MIC
+through `conditions::listing_market`, which names Network A's and the UTP tape's listing market by the tape and reads the MIC
+only on Network B (read on eng-rel4 54329fe7): so a cache's `listing_market_stated` and every derived value are unchanged, and
+no cache is re-derived. The record states the facts where the provider's page now restates XNAS for every past session.
+
+## C-192 — The OCC comparison is a by-hand check beside the product, outside the single-provider pipeline (fix list X66; C8a, P-05, P-12; stream S12; 2026-12-02)
+*State: RECORDED (`tools/external/README.md` "OCC cleared volume", `occ.py`'s docstring). Nothing to build.*
+Every product input comes from Intrinio (the owner's single-provider rule), so OCC's Volume Query is never a pipeline source.
+`occ.py` is a verification against an independent record (PRODUCT_INTENT priority 1: "verification against independent
+references happens beside the product and is reported"): run by hand on chosen days, never scheduled by core, never run by a
+job or a release step, its verdict never feeding, gating or withholding a value. Its README called `pass` "the gate"; that word
+goes: `pass` and `pass_all_roots` are reported verdicts. Rule 3's "our volume omits adjusted roots; a fix in progress" is brought
+to the engine's D-362/D-390 (adjusted roots counted, FLEX never reaching the engine); the bands are unchanged. Running it by hand
+is by design, not a missing automation (AGENTS "a step done by hand a second time"): a scheduled check would bring a second
+provider into core's machinery. PROVIDER_FAULTS P-05 and P-12 already say "run by hand today" (C8a, core c82b676).
+
+## C-193 — C-075's hold of a day the engine's input plan refused, and C-116's retry of it, retired (fix list X75; engine D-670; stream S12; 2026-12-02)
+*State: BUILT (`s12-core`; migration 0097). Ships with the engine release that carries D-670 (eng-rel4 from S4); not before it.*
+Engine D-670: no input refuses a day; the day publishes with the readers of what it lacks withheld (ENGINE_FAULT or
+PROVIDER_INPUT_MISSING), and the worker's stop message "refused by the input plan" is gone (eng-rel4 54329fe7: no emitter).
+So core's machinery for it is never reached and is deleted: `work::fail`'s call of `refused` and the function,
+`refusal_inputs`, `PLAN_REFUSED`; the watch's DAY_REFUSED part (`refused_days`) and failed_jobs' exclusion of a held refused
+day; `departure::retry_refused` with `REFUSAL_RETRY_HOURS` and its tick part; the exclusions of a refusal's lease from the
+deaths post (`deaths::pending`) and from the stop rule's failed days (`stoprule`); the progress post's wording of the notice;
+and the two `plain` assertions on that notice's text (the tests die with their reason). Migration 0097 drops `core.day_refusal`
+and `core.refusal_retry`, both empty on production (read-only 2026-12-02: no day ever held or retried; it refuses to drop a
+table holding rows). The DAY_REFUSED kind stays allowed in `core.problem`'s check (no row has it; restating the list is not
+worth a lock). **Between core's deploy and the engine's release** (if core went first) an old engine's refused day would be
+retried to its last attempt and said as JOB_FAILED, as any failed day: the release order keeps them together. Untested: no
+path is left to test; the evidence test `job_evidence::each_attempt_leaves_its_evidence_once_and_it_is_read_back_whole`
+keeps its real 2024-07-16 refusal account as the evidence it stores.
+
+## C-194 — The droplet's disk and capture alert (fix list X54; C-182; stream S12; 2026-12-02)
+*State: BUILT (`deploy/droplet/health-alert.sh`, its systemd service and timer, `install-health-alert.sh`); NOT INSTALLED: adding a
+timer to the droplet is the owner's step (AGENTS: ask before persistent system changes on the droplet). Its Capacity branch
+checked on the real 2026-12-02 capture log; its disk branch untested until a real disk passes 80%.*
+C-182 found the 2026-12-02 02:00 UTC continuity capture failing every daily re-capture `transport:Capacity` because the
+fix-pass builds filled the droplet's root disk, and nothing said so (the droplet's notices are muted since 2026-11-17 and its
+`vyreon-health` timer is disabled; core cannot see the droplet). Core's watch cannot reach it, so the alert lives on the
+droplet as a script in core's repo, run every 15 minutes by its own timer: a filesystem of the capture (root, VYREON_HOME's,
+the volume) above 80% used is said once on the alert channel and its recovery once on the info channel (80%: the engine's
+transport refuses a write unless max(5 GiB, a fifth of the disk) is free, `transport.rs` `disk_admit`, so 80% is where the
+next capture fails); every capture log line `transport:Capacity` not said before is said, counted, with the first. It
+reads only; it frees nothing. **Checked** on the droplet from a scratch copy with `VYREON_NOTIFY_DRY` (nothing under /opt or
+systemd touched): on the real log of 2026-12-02 it says "193 capture(s) failed for lack of disk space ... First: daily
+2026-11-30 SPY" once, and nothing on the second run; the root disk at 65% says nothing. **To install (the owner):** from a
+checkout, `scp -r deploy/droplet vyreon-engine:/root/droplet-install && ssh vyreon-engine 'bash
+/root/droplet-install/install-health-alert.sh'`; its first run says the Capacity failures still in yesterday's and
+today's logs. Its notices are not muted (no drop-in): it is the alert C-182 asked for. It retires with the droplet (C-181 #21).
+
+## C-195 — remote-cargo seeds a new worktree's tree on the build host and makes no empty target dir (fix list X74; stream S12; 2026-12-02)
+*State: BUILT (`tools/dev/remote-cargo`); checked on a real first sync.* A worktree new to the build host was sent whole
+over ssh (S3 and S4: over an hour at about 1 MB a minute). Now, when `/root/build/<name>` does not exist, the host copies its
+newest tree of the same repository first (each tree's marker `.remote-cargo-root` holds the repository's root commit; a tree
+from before the marker is matched by an identical workspace `Cargo.toml`), and the rsync then sends only what differs; the
+removal pass leaves the marker. `mkdir` of `/root/build/target-<name>` is gone (cargo makes its target dir when it
+builds); `/root/build/env-<name>`
+may set `CARGO_TARGET_DIR` for one target per stream (the brief). **Checked:** the engine worktree `s12` (1.2 GB tree on the
+host), first sync seeded from `/root/build/s7a`: 20 s to cargo's answer, and no `target-s12` made.
+
+## C-196 — Core serves the previous reading's CPI and FEDFUNDS labels in the macro context (fix list X70; C-107; engine D-772; stream S12; 2026-12-02)
+*State: BUILT (`core_db::macro_context::previous`; test `macro_context::the_previous_reading_is_the_latest_published_one_that_states_its_year`
+on the real eng-s8 and first-build bodies); the engine's half is D-772. Not verified on a real day (no real relabel).*
+Engine D-660 marks a CPIAUCNS or FEDFUNDS label other than the governed one BREAK_IN_SERIES, but without the previous
+reading's label it marked every reading under the other label, not the first only (a break is where the record changes).
+`GET /worker/v1/macro/{session}/previous` now also answers `previous_units`: for each of CPIAUCNS and FEDFUNDS, the published
+`<S>.native_unit` of the latest published CDD-MACRO01 reading before the session that states one (one body per day, newest
+first, as for INDPRO's year; a body from before D-573 counts, since its labels are published). A series no published reading
+states is left out, and the engine then judges against the governed label as before. Read-only; core alters nothing.
+
 ## C-205 — The census classes INSUFFICIENT_ELIGIBLE and DEGENERATE_INPUT per piece: only an arithmetically undefined result is UNDEFINED ON THE DAY (fix list B5; stream S7a; 2026-12-02)
 *State: BUILT (`coverage::UNDEFINED_ROLES`, `census::stated` grain `undefined`, migration 0095; test
 `too_few_eligible_references_stay_absent_beside_the_undefined_roles` on a real body of the kind kept ABSENT). The UNDEFINED
