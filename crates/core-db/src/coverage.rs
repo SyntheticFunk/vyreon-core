@@ -229,14 +229,16 @@ pub const CONDITIONAL_GRAIN: &str = "conditional";
 /// (a constant column, or fewer than two rows), of FIELD-GRP01 (a one-member group, or its pairs withheld), of
 /// DLM-BETA's `beta_1y` (on a constant asset cov/var is 0, a value; withheld only by the formula through the correlation)
 /// and of E17's replay owners (`UNGROUNDED_WITHHOLDINGS`). No body in the store states a piece of the table (read-only
-/// 2026-12-02: DEGENERATE_INPUT only on E17's DLM-VWAP and PCR-UPATH-I01): untested until a real day.
+/// 2026-12-02: DEGENERATE_INPUT only on E17's DLM-VWAP and PCR-UPATH-I01): untested until a real day. C-211 (engine D-794,
+/// D-791): the engine split PD01's and the FIELD kernels' shortage off (INSUFFICIENT_ELIGIBLE), so their DEGENERATE_INPUT
+/// joins the table below; GRP01 states its absences INSUFFICIENT_ELIGIBLE; `beta_250` publishes cov/var.
 pub const UNDEFINED_ROLES: [(&str, &str, &str, &str); 13] = [
     ("PATH-L01", "", "DEGENERATE_INPUT", "a log return, change or continuation of validated positive bars that is not finite (`h3-path/src/lib.rs:122`, `result.rs:705`)"),
     ("PATH-L02", "", "DEGENERATE_INPUT", "a log range ratio of validated positive bars that is not finite (`h3-path/src/lib.rs:156`)"),
     ("PATH-L03-L07", "", "DEGENERATE_INPUT", "a five-session change of finite window metrics that is not finite (`h3-path/src/w21.rs:291`)"),
     ("VS-P01", "", "DEGENERATE_INPUT", "a log return or continuation of finite positive closes that is not finite (`h3-p01/src/lib.rs:439, 481`)"),
     ("DLM-BETA", "correlation_63", "DEGENERATE_INPUT", "a Pearson correlation of returns of which the asset's have no variance (`h5-derived/src/technical.rs:231`)"),
-    ("DLM-BETA", "correlation_1y", "DEGENERATE_INPUT", "a Pearson correlation of a series without variance over the pair's sessions (`h5-derived/src/technical.rs:884-888`; FIELD-DEP01's)"),
+    ("DLM-BETA", "correlation_250", "DEGENERATE_INPUT", "a Pearson correlation of a series without variance over the pair's sessions (`h5-derived/src/technical.rs:872-891`; engine D-757 renamed it from `correlation_1y`; D-791: now on a constant asset, beta 0 beside it)"),
     ("FIELD-DEP01", "", "DEGENERATE_INPUT", "a pair's Pearson or Spearman on two common rows or more, one series constant (`h5-field/src/dep.rs:82`, `numerics.rs:156`)"),
     ("FIELD-MHDEP01", "", "DEGENERATE_INPUT", "a pair's Pearson or beta on two common returns or more over a variance zero to its resolution (`h5-field/src/intraday.rs:337`)"),
     // C-211 (fix list X76; engine D-794 split each from its shortage, which now states INSUFFICIENT_ELIGIBLE)
