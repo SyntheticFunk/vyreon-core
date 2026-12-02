@@ -1262,6 +1262,7 @@ Streams own code areas, so two agents never edit the same files. S7 lines that t
 - [ ] H6 [handoff] MILESTONES is enough for a fresh session alone: "Resume here" and NEXT current, every line here closed with its commit and test, and the removed table kept (2026-12-01; done: a fresh session resumes from it without a summary)
 
 After the list (not lines): the checkstop discussion with the owner. Then the second canary: one day on one node, with one tape verify job under a low replay-file cap (shows B1). Then the census on full-input days: 14 gate days in 2026-10-23..11-20, plus 6 era days reported apart. Then section 7, then the build.
+- [ ] X6 [handoff] Reclaim the laptop's freed disk on D:\ (owner, 2026-12-01: "D:\ was gettin a bit tight"; ~350 GB of build caches deleted inside WSL, the VHDX does not shrink by itself): at the checkstop, with nothing running, the owner runs `wsl --shutdown` then `wsl --manage <distro> --set-sparse true` (or export/import); done: D:\ free space up
 
 ### Removed from the list (every original id and group member not above)
 
