@@ -101,7 +101,8 @@
 //! sent again. With the archive off every request is answered `{state: "off"}`.
 //!
 //! Statuses: 401 no or wrong token; 410 the lease is gone (stop working); 422 the call or the
-//! bundle is wrong (a refused bundle also pauses the queue); 5xx core or the database failed.
+//! bundle is wrong (a refused bundle is recorded and, refused twice, its day set aside: C-101); 5xx core or the
+//! database failed.
 use crate::{ApiError, App, bearer, failed, refused};
 use axum::body::Body;
 use axum::extract::{Path, Query, State};
@@ -228,10 +229,19 @@ async fn claim(State(app): Shared, headers: HeaderMap, Json(request): Json<Claim
     let adjustments = crate::adjustments::for_members(members).map_err(failed)?;
     // C-118 (plan line 5.5, engine D-575 4.10.6): the adjustments workers discovered, kept by core
     let discovered = core_db::discovered::for_profile(&**client, &c.profile_id).await.map_err(failed)?;
+    // C-132 (fix list C8b): the digest of the adjustments this claim serves (the ledger's entries of its members and the
+    // discovered ones, as sent), kept with its lease, so each day published under it names the adjustments it was computed
+    // with (`GET /v1/sessions/{date}`, each revision's `adjustments_sha256`)
+    let served = json!({"adjustments": adjustments, "adjustments_discovered": discovered});
+    let digest = sha256_hex(served.to_string().as_bytes());
+    client
+        .execute("UPDATE core.lease SET adjustments_sha256 = $2 WHERE token_sha256 = $1", &[&sha256_hex(c.token.as_bytes()), &digest])
+        .await
+        .map_err(|e| failed(e.to_string()))?;
     ok(json!({
         "job_id": c.job_id, "kind": c.kind, "profile_id": c.profile_id, "engine_build": c.engine_build, "sessions": c.sessions,
         "scope": c.scope.as_deref().map(serde_json::from_str::<Value>).transpose().map_err(|e| failed(e.to_string()))?,
-        "attempt": c.attempt, "lease_token": c.token, "expires_at": c.expires_at, "lease_seconds": app.config.lease_seconds,
+        "attempt": c.attempt, "max_attempts": c.max_attempts, "lease_token": c.token, "expires_at": c.expires_at, "lease_seconds": app.config.lease_seconds,
         "days": manifest["days"], "sources": manifest["sources"], "tickers": manifest["tickers"], "adjustments": adjustments,
         "adjustments_discovered": discovered,
         // C-057: each member's first session with a listed option chain, where core has the

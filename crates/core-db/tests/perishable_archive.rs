@@ -240,7 +240,8 @@ async fn a_published_days_perishables_are_requested_verified_kept_and_frozen() {
 #[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
 async fn the_census_reads_every_schemas_withholdings() {
     let scratch = Scratch::new("census_schemas").await;
-    let client = scratch.client().await;
+    let mut client = scratch.client().await;
+    migrate::apply(&mut client, &migrate::embedded().unwrap()).await.unwrap();
     let bodies: Vec<Value> = serde_json::from_str(test_support::CENSUS_BODIES_2026_11_25).unwrap();
     let mut read: Vec<(String, String, String, String, i64)> = Vec::new();
     for b in &bodies {
@@ -249,7 +250,7 @@ async fn the_census_reads_every_schemas_withholdings() {
         let rows = client
             .query(
                 &format!(
-                    "WITH m AS (SELECT 1::bigint AS revision_id, $2::text AS measurement_id, $3::text AS object_id, $1::text::jsonb AS b), r AS ({})
+                    "WITH m AS (SELECT 1::bigint AS revision_id, $2::text AS measurement_id, $3::text AS object_id, '2026-11-25'::date AS represented_date, $1::text::jsonb AS b), r AS ({})
                      SELECT grain, reason, count(*) FROM r GROUP BY 1, 2 ORDER BY 1, 2",
                     core_db::census::stated("m")
                 ),
@@ -267,7 +268,10 @@ async fn the_census_reads_every_schemas_withholdings() {
             ("CDD-CAPVAL01", "BABA", "coordinate", "REPRESENTATION_INCOMPATIBLE", 19),
             ("CDD-CAPVAL01", "BABA", "slot", "REPRESENTATION_INCOMPATIBLE", 1),
             ("CDD-EVENTS01", "TSM", "coordinate", "EMPTY_DELIVERED_POPULATION", 1),
-            ("CDD-EVENTS01", "TSM", "coordinate", "NOT_APPLICABLE", 2),
+            // C-129 (fix list B6): of TSM's two NOT_APPLICABLE coordinates, its 8-K release anchor (a 20-F filer's) is
+            // counted at its own grain, the dated regime deciding it
+            ("CDD-EVENTS01", "TSM", "coordinate", "NOT_APPLICABLE", 1),
+            ("CDD-EVENTS01", "TSM", "regime_8k", "NOT_APPLICABLE", 1),
             ("FIELD-OPTBR01", "FIELD.CORE64", "cell", "CARRY_NOT_IDENTIFIED", 2),
             ("M0-PRINT-SIZE", "AAPL", "coordinate", "NO_EXECUTION_SCOPE", 15),
             ("M0-PRINT-SIZE", "AAPL", "slot", "NO_EXECUTION_SCOPE", 1),

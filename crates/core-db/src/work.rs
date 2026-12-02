@@ -1,10 +1,10 @@
 //! The job queue (migration 0005): scheduling work over trading sessions, claiming it under a
-//! lease, renewing, finishing and failing it, and pausing the queue.
+//! lease, renewing, finishing and failing it, and pausing the queue by hand (`vyreon-core queue pause`).
 //!
 //! A worker claims one job and gets a lease token; every later call names the token. A lease that
 //! is not renewed expires: the job goes back to the queue and resumes at its first session not
-//! done. A job that fails `max_attempts` times stays FAILED and pauses the queue, as does any
-//! failed check: nothing more is claimed until someone has looked (ARCHITECTURE 5.1).
+//! done. A job that fails `max_attempts` times stays FAILED, its failed day set aside and alerted
+//! (JOB_FAILED); nothing pauses the queue by itself (C-094, C-101): the build and the nightly go on.
 use serde_json::Value;
 use crate::notice;
 use tokio_postgres::{Client, GenericClient};
@@ -308,6 +308,10 @@ pub struct Claim {
     pub sessions: Vec<String>,
     pub scope: Option<String>,
     pub attempt: i32,
+    /// C-133 (fix list C10): the job's attempts (`core.job.max_attempts`), so the worker knows its last one (the engine's
+    /// `Claim::last_attempt`, `vyreon-cli/src/core_client.rs:139-141`, takes 3 when the claim states none; a REFCHECK
+    /// re-run has `refcheck::RERUN_ATTEMPTS`).
+    pub max_attempts: i32,
     /// Names the lease in every later call. Shown once; core keeps only its digest.
     pub token: String,
     pub expires_at: String,
@@ -694,8 +698,8 @@ async fn settle_drain(client: &mut Client, lease: i64) -> Result<bool, String> {
 /// drained 2024-09-05 and the refusal paused the whole queue): a bundle refused from a draining lease whose
 /// job has no day left is the drain's overrun (a worker that does not know its block was cut goes on to its
 /// claim's next day), not a bundle to look at: its lease ends (the job DONE, its later days the successor's
-/// already), one line says so, and nothing pauses. True when `lease` was such a lease; the caller answers
-/// the worker that its lease is gone. Every other refusal pauses as before.
+/// already), one line says so. True when `lease` was such a lease; the caller answers the worker that its
+/// lease is gone. Every other refusal is recorded and its day set aside as C-101 says (no refusal pauses).
 pub async fn drain_overrun(tx: &impl GenericClient, lease: &Held, refusal: &str) -> Result<bool, String> {
     if lease.kind != "DAY_BLOCK" {
         return Ok(false);
@@ -1167,7 +1171,7 @@ pub async fn claim_as(client: &mut Client, kind: Kind, build: &str, worker: &str
                                    AND (NOT $3 OR j.priority = 1)
                                  ORDER BY j.priority DESC, j.first_session, j.job_id LIMIT 1 FOR UPDATE SKIP LOCKED)
                    AND state = 'QUEUED'
-                 RETURNING job_id, profile_id, scope::text, attempts, next_session::text, last_session::text",
+                 RETURNING job_id, profile_id, scope::text, attempts, next_session::text, last_session::text, max_attempts",
                 &[&kind.name(), &build, &daily_only],
             )
             .await
@@ -1216,8 +1220,8 @@ pub async fn claim_as(client: &mut Client, kind: Kind, build: &str, worker: &str
     let Some(job) = job else {
         return Ok(None);
     };
-    let (job_id, profile_id, scope, attempt, next, last): (i64, String, Option<String>, i32, Option<String>, String) =
-        (job.get(0), job.get(1), job.get(2), job.get(3), job.get(4), job.get(5));
+    let (job_id, profile_id, scope, attempt, next, last, max_attempts): (i64, String, Option<String>, i32, Option<String>, String, i32) =
+        (job.get(0), job.get(1), job.get(2), job.get(3), job.get(4), job.get(5), job.get(6));
     let next = next.ok_or_else(|| format!("job {job_id} has no session left to do"))?;
     // C-064 amended (audit round 2 of core-watch, 1): granted and expiring on one clock, read when
     // the lease is written, so a claim that waited (an ordered pass for the publish lock) never
@@ -1240,7 +1244,7 @@ pub async fn claim_as(client: &mut Client, kind: Kind, build: &str, worker: &str
         .map(|r| r.get(0))
         .collect();
     tx.commit().await.map_err(db)?;
-    Ok(Some(Claim { job_id, kind: kind.name().to_owned(), profile_id, engine_build: build.to_owned(), sessions, scope, attempt, token: lease.get(0), expires_at: lease.get(1) }))
+    Ok(Some(Claim { job_id, kind: kind.name().to_owned(), profile_id, engine_build: build.to_owned(), sessions, scope, attempt, max_attempts, token: lease.get(0), expires_at: lease.get(1) }))
 }
 
 /// Why a call on a lease was not accepted.

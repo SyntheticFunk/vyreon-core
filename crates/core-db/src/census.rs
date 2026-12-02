@@ -79,6 +79,10 @@ const ROWS: &str = "SELECT m.revision_id, m.measurement_id, m.object_id, m.repre
 /// (`coverage::CONDITIONAL_ROLE_SUFFIXES`: the sensor, the role id's suffix and the reason) is stated at the grain
 /// `conditional`, ahead of `private`: the tally names no role, so the grain carries it to the scorecard.
 ///
+/// C-126 (fix list C1, 6.0 (b), (c)): a role of `coverage::ROLE_STARTS` on a day before its source's start is stated at the
+/// grain `before`, first; a role of the engine's own private table or in a provider-IV unit (`coverage::ENGINE_PRIVATE_ROLES`)
+/// at the grain `private`, as a role of a private visibility is.
+///
 /// C-105 (engine D-571, plan line 4.8.3; S15): a FIELD body's (no schema) array cells are read except in an
 /// array of visibility `OBSERVATION` (a member state array: DIST01 `object_return_state`, OPTBR01's
 /// `*.object_value_state`, SUP01 `support_tensor`, S7 as narrowed by S21); each group's coordinates (grain
@@ -100,24 +104,24 @@ pub fn stated(m: &str) -> String {
          SELECT x.*, 'slot', x.b->>'support_reason' FROM x
          WHERE x.mv IS NULL AND x.b->>'support_reason' IS NOT NULL AND COALESCE(x.b->>'support_state', '') <> 'SUPPORTED'
          UNION ALL
-         SELECT x.*, CASE WHEN {conditional} THEN 'conditional' WHEN COALESCE(e->>'visibility', '') = ANY({private}) THEN 'private' ELSE 'role' END, e->>'reason' FROM x,
+         SELECT x.*, CASE WHEN {before} THEN 'before' WHEN {conditional} THEN 'conditional' WHEN {private_role} THEN 'private' ELSE 'role' END, e->>'reason' FROM x,
                 jsonb_array_elements({value_roles} || {top_roles}) e
          WHERE e->>'reason' IS NOT NULL AND {value_role}
          UNION ALL
-         SELECT x.*, CASE WHEN {conditional} THEN 'conditional' WHEN COALESCE(e->>'visibility', '') = ANY({private}) THEN 'private' ELSE 'role' END, e->>'reason' FROM x, jsonb_array_elements({array_refs}) e
+         SELECT x.*, CASE WHEN {before} THEN 'before' WHEN {conditional} THEN 'conditional' WHEN {private_role} THEN 'private' ELSE 'role' END, e->>'reason' FROM x, jsonb_array_elements({array_refs}) e
          WHERE e->>'reason' IS NOT NULL AND {value_role}
            AND NOT EXISTS (SELECT FROM jsonb_array_elements({value_roles}) r WHERE r->>'role_id' = e->>'role_id')
          UNION ALL
          SELECT x.*, CASE WHEN COALESCE(e->>'visibility', '') = ANY({private}) THEN 'private' ELSE 'coordinate' END, e->>'reason' FROM x, jsonb_array_elements({value_coordinates}) e
          WHERE e->>'reason' IS NOT NULL AND {value_role}
          UNION ALL
-         SELECT x.*, CASE WHEN COALESCE(e->>'visibility', '') = ANY({private}) THEN 'private' ELSE 'qualifier' END, q.code
+         SELECT x.*, CASE WHEN {private_role} THEN 'private' ELSE 'qualifier' END, q.code
          FROM x, jsonb_array_elements({value_roles} || {top_roles} || {value_coordinates}
                                       || CASE WHEN x.mv IS NULL THEN {top_coordinates} || {all_group_coordinates} ELSE '[]'::jsonb END) e,
                 jsonb_array_elements_text(CASE WHEN jsonb_typeof(e->'qualifiers') = 'array' THEN e->'qualifiers' ELSE '[]'::jsonb END) q(code)
          WHERE COALESCE(e->>'state', e->'support'->>'state') = 'SUPPORTED' AND {value_role} AND q.code = ANY({incomplete_codes})
          UNION ALL
-         SELECT x.*, CASE WHEN COALESCE(e->>'visibility', '') = ANY({private}) THEN 'private' ELSE 'coordinate' END, COALESCE(e->>'reason', e->'support'->>'reason_code')
+         SELECT x.*, CASE WHEN COALESCE(e->>'visibility', '') = ANY({private}) THEN 'private' {regime} ELSE 'coordinate' END, COALESCE(e->>'reason', e->'support'->>'reason_code')
          FROM x, jsonb_array_elements({top_coordinates}) e
          WHERE x.mv IS NULL AND {value_role} AND (e->>'reason' IS NOT NULL
                                  OR (e->'support'->>'reason_code' IS NOT NULL AND COALESCE(e->'support'->>'state', '') <> 'SUPPORTED'))
@@ -147,6 +151,40 @@ pub fn stated(m: &str) -> String {
                 .collect::<Vec<_>>()
                 .join(" OR ")
         ),
+        // C-126 (fix list C1, 6.0 (c)): a role the engine's sensor table keeps private, or in a provider-IV unit, is private
+        // whatever visibility its body carries (`coverage::ENGINE_PRIVATE_ROLES`)
+        private_role = format!(
+            "(COALESCE(e->>'visibility', '') = ANY({}) OR COALESCE(e->>'unit', '') LIKE 'provider\\_iv%' OR (x.measurement_id, COALESCE(e->>'role_id', '')) IN ({}))",
+            format!("ARRAY[{}]::text[]", PRIVATE_VISIBILITIES.iter().map(|v| format!("'{v}'")).collect::<Vec<_>>().join(", ")),
+            crate::coverage::ENGINE_PRIVATE_ROLES.iter().map(|(m, r)| format!("('{m}', '{r}')")).collect::<Vec<_>>().join(", ")
+        ),
+        // C-126 (fix list C1, 6.0 (b)): a role before its own source's start (`coverage::ROLE_STARTS`), at the grain `before`
+        before = format!(
+            "({})",
+            crate::coverage::ROLE_STARTS
+                .iter()
+                .map(|(m, roles, source, n)| format!(
+                    "(x.measurement_id = '{m}' AND COALESCE(e->>'role_id', '') IN ({}) AND x.represented_date < core.source_start('{source}', {n}))",
+                    roles.iter().map(|r| format!("'{r}'")).collect::<Vec<_>>().join(", ")
+                ))
+                .collect::<Vec<_>>()
+                .join(" OR ")
+        ),
+        // C-129 (fix list B6, 6.0 (d), (f)): the release anchor of the other filing regime, at a grain of its own; C-130 (fix
+        // list B7): an insider-filing coordinate likewise
+        regime = crate::coverage::REGIME_ANCHORS
+            .iter()
+            .map(|(m, id, grain, _)| format!(
+                "WHEN x.measurement_id = '{m}' AND e->>'coordinate_id' = '{id}' AND COALESCE(e->>'reason', e->'support'->>'reason_code') = 'NOT_APPLICABLE' THEN '{grain}'"
+            ))
+            .chain(std::iter::once(format!(
+                "WHEN x.measurement_id = '{}' AND e->>'coordinate_id' LIKE '{}%' THEN '{}'",
+                crate::coverage::INSIDER_ROLES.0,
+                crate::coverage::INSIDER_ROLES.1,
+                crate::coverage::INSIDER_GRAIN
+            )))
+            .collect::<Vec<_>>()
+            .join(" "),
         value_role = "COALESCE(e->>'visibility', '') <> 'OBSERVATION'",
         value_array = "COALESCE(a->>'visibility', '') <> 'OBSERVATION'",
         groups = array("x.b->'groups'"),
@@ -171,8 +209,8 @@ pub fn stated(m: &str) -> String {
 /// C-110 (plan line 6.0 (c): "private roles are reported in their own column"): the visibilities of a piece a reader
 /// is never served (the engine's `vyreon-coordinates` projects each to PERSIST, never to an export disposition). A
 /// withheld piece of one is stated at the grain `private`, which the scorecard reports in its own column outside the
-/// count. The engine's sensor table also keeps some roles private whatever their visibility (`private_roles`); core
-/// does not hold that table, so those are counted as the body states them.
+/// count. The engine's sensor table also keeps some roles private whatever their visibility (`private_roles`): core holds
+/// them (`coverage::ENGINE_PRIVATE_ROLES`, C-126).
 pub const PRIVATE_VISIBILITIES: [&str; 3] = ["PRIVATE", "PERSIST", "PERSIST_SUPPORT"];
 
 /// C-112 (plan line 5.2, reads 4.12.4): the pieces of visibility OBSERVATION read from the relation `m` (as `stated`
