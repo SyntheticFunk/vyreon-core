@@ -2771,8 +2771,8 @@ STATED (D-582) definition falls in this group: 4.12.5's group items are CHANGED 
 PATH-L03-L07, VS-O04, VS-OIJ01) and are folded into Standard or Disagreements.
 
 **Not resolved (not established).**
-1. The instant of VS-Q04's frozen job cutoff (`h3-asset/src/node.rs:174,325`; D-201), and whether a CLOCK_INCOMPATIBLE
-   Q04 role withholds anything downstream.
+1. ANSWERED 2026-12-02 (fix list E55.1; VS-Q04's entry above): the frozen cutoff is the run's own start (`views.rs:157-160`),
+   CLOCK_INCOMPATIBLE is unreachable for an admitted source, and VS-O06's production path errs (does not withhold) on it.
 2. Whether a provider security-id change inside a daily window (a rename, C-023) reaches PATH-L01/L02, PATH-L03-L07,
    VS-P03, VS-P07 and SAI-PD01, which fault the whole slot on a mixed id, while VS-P01 states IDENTITY_CONFLICT per
    session.
