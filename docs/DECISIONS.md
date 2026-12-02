@@ -5519,3 +5519,13 @@ systemd touched): on the real log of 2026-12-02 it says "193 capture(s) failed f
 checkout, `scp -r deploy/droplet vyreon-engine:/root/droplet-install && ssh vyreon-engine 'bash
 /root/droplet-install/install-health-alert.sh'`; its first run says the Capacity failures still in yesterday's and
 today's logs. Its notices are not muted (no drop-in): it is the alert C-182 asked for. It retires with the droplet (C-181 #21).
+
+## C-195 — remote-cargo seeds a new worktree's tree on the build host and makes no empty target dir (fix list X74; stream S12; 2026-12-02)
+*State: BUILT (`tools/dev/remote-cargo`); checked on a real first sync.* A worktree new to the build host was sent whole
+over ssh (S3 and S4: over an hour at about 1 MB a minute). Now, when `/root/build/<name>` does not exist, the host copies its
+newest tree of the same repository first (each tree's marker `.remote-cargo-root` holds the repository's root commit; a tree
+from before the marker is matched by an identical workspace `Cargo.toml`), and the rsync then sends only what differs; the
+removal pass leaves the marker. `mkdir` of `/root/build/target-<name>` is gone (cargo makes its target dir when it
+builds); `/root/build/env-<name>`
+may set `CARGO_TARGET_DIR` for one target per stream (the brief). **Checked:** the engine worktree `s12` (1.2 GB tree on the
+host), first sync seeded from `/root/build/s7a`: 20 s to cargo's answer, and no `target-s12` made.

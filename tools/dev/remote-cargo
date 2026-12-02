@@ -8,12 +8,32 @@
 # /root/build/env, per-worktree ones in /root/build/env-<name>; both are sourced if present. N4: the test fixtures are not
 # in git; a worktree with tools/fixtures.py fetches them on the host first (VYREON_CORE_SPACES_* and VYREON_FIXTURE_CACHE
 # in the host's env files). Prints cargo's output. Owner, 2026-11-29: "you have DO mcp, feel free to run stuff on the cloud".
+# Fix list X74 (C-195): a worktree new to the host is first seeded from the host's newest tree of the same repository (its
+# marker `.remote-cargo-root` names the repository's root commit; a tree from before the marker, by an identical workspace
+# Cargo.toml), copied on the host, so the sync sends only what differs (a fresh worktree's first sync ran over an hour at
+# about 1 MB a minute, S3 and S4). The target dir is /root/build/target-<name> unless /root/build/env-<name> sets
+# CARGO_TARGET_DIR (one per stream: the stream brief); cargo makes it when it builds, so none is made empty.
 set -euo pipefail
 wt=$(cd "${1:?worktree}" && pwd); shift; [ "${1:-}" = "--" ] && shift
 host=${VYREON_BUILD_HOST:-vyreon-engine}; name=$(basename "$wt"); dest=/root/build/$name
-ssh "$host" "mkdir -p $dest /root/build/target-$name"
+root=$(git -C "$wt" rev-list --max-parents=0 HEAD | sort | head -n 1)
+toml=$(sha256sum < "$wt/Cargo.toml" | cut -d' ' -f1)
+ssh "$host" bash -s -- "$dest" "$root" "$toml" <<'SEED'
+dest=$1 root=$2 toml=$3
+if [ ! -d "$dest" ]; then
+  seed=$(for d in /root/build/*/; do
+           d=${d%/}; [ "$d" = "$dest" ] && continue
+           if [ "$(cat "$d/.remote-cargo-root" 2>/dev/null)" = "$root" ] \
+              || { [ ! -f "$d/.remote-cargo-root" ] && [ -f "$d/Cargo.toml" ] && [ "$(sha256sum < "$d/Cargo.toml" | cut -d' ' -f1)" = "$toml" ]; }; then
+             echo "$(stat -c %Y "$d") $d"
+           fi
+         done | sort -rn | head -n 1 | cut -d' ' -f2-)
+  if [ -n "$seed" ]; then cp -a "$seed" "$dest" && echo "remote-cargo: $dest seeded from $seed" >&2; else mkdir -p "$dest"; fi
+fi
+echo "$root" > "$dest/.remote-cargo-root"
+SEED
 ( cd "$wt" && git ls-files -co --exclude-standard -z ) | rsync -a --from0 --files-from=- --delete-missing-args "$wt/" "$host:$dest/"
 # remove files deleted locally (tracked set changed)
 ( cd "$wt" && git ls-files -co --exclude-standard ) | sort > /tmp/rc-$$.list
-ssh "$host" "cd $dest && find . -type f -not -path './.git/*' | sed 's|^\./||' | sort" | comm -13 /tmp/rc-$$.list - | ssh "$host" "cd $dest && xargs -r -d '\n' rm -f --" ; rm -f /tmp/rc-$$.list
+ssh "$host" "cd $dest && find . -type f -not -path './.git/*' -not -name .remote-cargo-root | sed 's|^\./||' | sort" | comm -13 /tmp/rc-$$.list - | ssh "$host" "cd $dest && xargs -r -d '\n' rm -f --" ; rm -f /tmp/rc-$$.list
 ssh "$host" "cd $dest && export PATH=\$HOME/.cargo/bin:\$PATH CARGO_TARGET_DIR=/root/build/target-$name CARGO_BUILD_JOBS=\${CARGO_BUILD_JOBS:-6} && { [ -f /root/build/env ] && . /root/build/env; [ -f /root/build/env-$name ] && . /root/build/env-$name; true; } && { [ ! -f tools/fixtures.py ] || python3 tools/fixtures.py fetch >&2 || echo 'remote-cargo: fixtures not all fetched (VYREON_CORE_SPACES_* in /root/build/env?)' >&2; } && cargo $(printf '%q ' "$@")"
