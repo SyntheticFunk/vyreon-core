@@ -8,7 +8,8 @@
 //! - ABSENT: applicable, an input missing (every stated reason no table below names; `NOT_REPORTED_BY_FILER`, 6.0 (f);
 //!   an engine NOT_APPLICABLE no outside fact stands behind, 6.0 (d); a history statistic with a window member, C-106);
 //! - UNDEFINED ON THE DAY: applicable, arithmetically undefined on the day's data (`UNDEFINED_ON_THE_DAY_REASONS`);
-//! - ENGINE FAULT: the computation failed (`watch::ENGINE_REASONS`, PARENT_ENGINE_FAULT among them, 6.0 (a));
+//! - ENGINE FAULT: the computation failed (`watch::ENGINE_REASONS`, PARENT_ENGINE_FAULT among them, 6.0 (a)), or met the
+//!   engine's own limit (`ENGINE_LIMITED_REASONS`, C-220);
 //! - NOT APPLICABLE: by a declared fact outside the day's computation (`NOT_APPLICABLE_FACTS`, and a filing regime's
 //!   `REGIME_NOT_APPLICABLE`, `REGIME_ANCHORS` and `REGIME_QUARTERLY` on its dated span, `FILING_REGIMES`): outside the count;
 //! - BEFORE DATA BEGINS: before the declared first date of the sensor for the asset (`before`), or of the role
@@ -138,7 +139,10 @@ pub const FILER_ABSENCE_CLASS: &str = "ABSENT";
 /// role states it. FIELD's level contexts state INSUFFICIENT_ELIGIBLE on their reference dates where NO_PRIOR_HISTORY was
 /// (X2, engine D-653: sessions before T on the panel, none eligible): the members' levels are withheld, an input
 /// missing, as the context itself states (D-509): ABSENT, as before.
-pub const UNDEFINED_ON_THE_DAY_REASONS: [&str; 21] = [
+/// C-220 (fix list X88; engine D-731 (b), D-756, D-759): NO_TIME_VALUE (an option price at or below its exercise value:
+/// no volatility maps to it) and ZERO_LOG_DENOMINATOR (M0-IV-CHANGE's log ratio over a zero prior) are undefined on the
+/// day's data; M0-IV-CHANGE's LOG_OF_NON_POSITIVE and ZERO_DENOMINATOR were here already.
+pub const UNDEFINED_ON_THE_DAY_REASONS: [&str; 23] = [
     "NO_QUALIFYING_COHORT",
     "ZERO_DENOMINATOR",
     "ZERO_TOTAL_VOLUME",
@@ -160,7 +164,14 @@ pub const UNDEFINED_ON_THE_DAY_REASONS: [&str; 21] = [
     "FLAT_LEVEL_RANGE",
     "SMILE_SLOPE_NOT_A_PROBABILITY",
     "ONE_LISTED_STRIKE",
+    "NO_TIME_VALUE",
+    "ZERO_LOG_DENOMINATOR",
 ];
+/// C-220 (fix list X88; engine D-731 (b), D-756): the engine's own limits, classed ENGINE FAULT (6.0's column) though not
+/// faults of a run (`watch::ENGINE_REASONS` stays the run's): OUTSIDE_SOLVER_DOMAIN, since D-756 only a volatility
+/// outside the solver's bracket [0.001, 5] (BELOW_DOMAIN, ABOVE_DOMAIN, ENDPOINT_UNSOLVED: the bracket is the solver's,
+/// not the market's), and NUMERICAL_NONCONVERGENCE (D-155 state 9: a volatility that exists, not settled).
+pub const ENGINE_LIMITED_REASONS: [&str; 2] = ["OUTSIDE_SOLVER_DOMAIN", "NUMERICAL_NONCONVERGENCE"];
 /// The census class of a piece stating one of `UNDEFINED_ON_THE_DAY_REASONS` (6.0's words).
 pub const UNDEFINED_ON_THE_DAY_CLASS: &str = "UNDEFINED ON THE DAY";
 /// 6.0 (h), DECIDED by the owner (2026-11-28 night: "i would agree that it doesnt count"): a conditional role is
@@ -764,7 +775,7 @@ pub async fn project(c: &impl GenericClient, profile: &str, which: Revisions<'_>
 /// `before`); a withholding without a ground (C-127); an M0 axis's expiry (C-150, `EXPIRY_FACTS`); a conditional role; a private role; undefined (by its reason, or at the grain `undefined`, C-205); not applicable by an
 /// outside fact; else absent).
 pub fn piece_class(p: &Projection, day: &str, measurement: &str, object: &str, grain: &str, reason: &str) -> &'static str {
-    if crate::watch::ENGINE_REASONS.contains(&reason) {
+    if crate::watch::ENGINE_REASONS.contains(&reason) || ENGINE_LIMITED_REASONS.contains(&reason) {
         return ENGINE_FAULT;
     }
     if grain == BEFORE_GRAIN || before(p, day, measurement, object, reason) {
