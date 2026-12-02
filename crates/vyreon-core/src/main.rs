@@ -77,6 +77,11 @@
 //!                                                     the reference check, memory peak, download and compute time and the
 //!                                                     node-hour cost (VYREON_CORE_NODE_HOUR_USD); read-only unless --run,
 //!                                                     which queues the days as one-day blocks first
+//!   vyreon-core image-diff <profile> <image-a> <image-b> --decisions <DECISIONS.md>... [--explain <file.json>] <day>...
+//!                                                     C-216 (engine D-740): two images' (engine builds') published values
+//!                                                     on the days, leaf by leaf per measurement: float noise (1e-12)
+//!                                                     reported, each larger difference tied to the decisions its label
+//!                                                     change names or the explanations file's; fails while any is not
 //!   vyreon-core scorecard --from <projection.json>    C-110: the same from a projection read elsewhere (psql)
 //!   vyreon-core scorecard <profile> [<first> <last>] [<build>]   C-103, C-110: coverage by complete readings (a reading is
 //!                                                     one measurement of one object on one session), per measurement and
@@ -429,6 +434,34 @@ async fn history_census(bodies: &str, store_first: &str) -> Result<(), String> {
 /// `good` (read-only); `--run` first queues the days as one-day blocks of `build` (and reports what stands now);
 /// `--sql` prints the two read statements for psql instead; `--from <build.json> <good.json>` reports from their
 /// answers. The worker's list price VYREON_CORE_NODE_HOUR_USD prices the days, when set.
+/// C-216 (fix list X67; engine D-740): `image-diff`: image `a`'s published values against image `b`'s on the days, by
+/// measurement: float noise reported, everything larger tied to a decision; fails while any measurement is unexplained.
+async fn image_diff(profile: &str, a: &str, b: &str, rest: &[&str]) -> Result<(), String> {
+    let (mut records, mut explained, mut days) = (Vec::new(), Vec::new(), Vec::new());
+    let mut it = rest.iter();
+    while let Some(arg) = it.next() {
+        let read = |f: &str| std::fs::read_to_string(f).map_err(|e| format!("{f}: {e}"));
+        match *arg {
+            "--decisions" => records.push(read(it.next().ok_or("--decisions needs a file")?)?),
+            "--explain" => explained = serde_json::from_str(&read(it.next().ok_or("--explain needs a file")?)?).map_err(|e| format!("--explain: {e}"))?,
+            d if core_contract::is_date(d) => days.push(d.to_owned()),
+            other => return Err(format!("{other} is neither a day (YYYY-MM-DD) nor --decisions <DECISIONS.md> or --explain <file.json>")),
+        }
+    }
+    if days.is_empty() || records.is_empty() {
+        return Err("name the days and at least one decision record (--decisions: the engine's docs/DECISIONS.md)".into());
+    }
+    days.sort();
+    days.dedup();
+    let client = connect().await?;
+    let report = core_db::image_diff::diff(&client, profile, a, b, &days, &core_db::image_diff::Decisions::parse(&records), &explained).await?;
+    print!("{}", report.text());
+    match report.unexplained().len() {
+        0 => Ok(()),
+        n => Err(format!("{n} measurements moved without a decision: tie each in --explain, or find the defect")),
+    }
+}
+
 async fn canary(profile: &str, build: &str, good: &str, rest: &[&str]) -> Result<(), String> {
     let (mut run, mut sql, mut from, mut days) = (false, false, None, Vec::new());
     let (mut judge, mut keep) = (false, false);
@@ -1747,6 +1780,7 @@ async fn main() -> ExitCode {
         ["faults", profile, first, last] => faults(profile, first, last, None).await,
         ["faults", profile, first, last, engine_build] => faults(profile, first, last, Some(engine_build)).await,
         ["history-census", bodies, store_first] => history_census(bodies, store_first).await,
+        ["image-diff", profile, a, b, ref rest @ ..] => image_diff(profile, a, b, rest).await,
         ["canary", profile, engine_build, good, ref rest @ ..] => canary(profile, engine_build, good, rest).await,
         ["scorecard", "--from", file] => scorecard_from(file),
         ["scorecard", profile] => scorecard(profile, None, None).await,
