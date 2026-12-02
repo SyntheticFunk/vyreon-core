@@ -97,18 +97,20 @@ def production_rust(root):
             if i in test:
                 code.append("")
                 continue
-            # /* ... */ block comments (rare in this code)
+            # a format string's inline arguments (`"{NAME} ..."`) use NAME
+            inline = re.findall(r"\{([A-Za-z_]\w*)(?=[:}])", code_part(line, False))
+            # /* ... */ block comments (rare in this code), read on the code without its strings and // comment (a `/*`
+            # inside a doc comment or a glob string opens none)
+            bare = strip_rust(line)
             if block:
-                if "*/" in line:
-                    line, block = line.split("*/", 1)[1], False
+                if "*/" in bare:
+                    bare, block = bare.split("*/", 1)[1], False
                 else:
                     code.append("")
                     continue
-            if "/*" in line and "*/" not in line.split("/*", 1)[1]:
-                line, block = line.split("/*", 1)[0], True
-            # a format string's inline arguments (`"{NAME} ..."`) use NAME
-            inline = re.findall(r"\{([A-Za-z_]\w*)(?=[:}])", code_part(line, False))
-            code.append(strip_rust(line) + (" " + " ".join(inline) if inline else ""))
+            if "/*" in bare and "*/" not in bare.split("/*", 1)[1]:
+                bare, block = bare.split("/*", 1)[0], True
+            code.append(bare + (" " + " ".join(inline) if inline else ""))
         out[rel] = code
     return out
 
