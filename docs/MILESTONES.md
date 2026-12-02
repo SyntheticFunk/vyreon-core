@@ -50,6 +50,11 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
   statistic publishes from its arithmetic minimum with its count, and "below 75% complete" is a label on it. **Day hold
   (10%):** retired on the release line (D-577, 4.0.1): the day publishes with its missing and fault shares recorded.
 
+**THE ONLY OPEN-WORK LIST IS THE SECTION "Fix list" (2026-12-01).** The plan sections' `- [ ]` boxes below are the plan
+of record's history: each was classified on 2026-12-01 (`~/claude-artifacts/checks/fix-list-2026-12-01.md` section 2 and
+the audits beside it): closed with its commit, verified by the census or build, or carried into the Fix list. Do not work
+from them. Their prune (tag first) is a handoff line.
+
 ## Resume here: THE PLAN OF RECORD, phase 1 rebuild (owner, 2026-11-28 evening: "make it the plan of record. yes go ahead")
 
 **IN FLIGHT (2026-11-28 night):** line 4.12.4's assertion v2 is written after its second reader returned v1
