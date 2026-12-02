@@ -163,7 +163,12 @@ pub const UNDEFINED_ON_THE_DAY_REASONS: [&str; 23] = [
 /// faults of a run (`watch::ENGINE_REASONS` stays the run's): OUTSIDE_SOLVER_DOMAIN, since D-756 only a volatility
 /// outside the solver's bracket [0.001, 5] (BELOW_DOMAIN, ABOVE_DOMAIN, ENDPOINT_UNSOLVED: the bracket is the solver's,
 /// not the market's), and NUMERICAL_NONCONVERGENCE (D-155 state 9: a volatility that exists, not settled).
-pub const ENGINE_LIMITED_REASONS: [&str; 2] = ["OUTSIDE_SOLVER_DOMAIN", "NUMERICAL_NONCONVERGENCE"];
+/// C-230 (fix list X98; engine D-858, the coordinator's ruling 2026-12-02): and the engine's stated limitations
+/// (`ENGINE_LIMITATION_REASONS`), each a case it does not yet compute; the watch posts every published day that carries one.
+pub const ENGINE_LIMITED_REASONS: [&str; 3] = ["OUTSIDE_SOLVER_DOMAIN", "NUMERICAL_NONCONVERGENCE", ENGINE_LIMITATION_REASONS[0]];
+/// C-230: the engine's limitations by name: TWO_ADJUSTMENTS_NOT_TRANSLATED (h3-act01 `result::TWO_ADJUSTMENTS_NOT_TRANSLATED`:
+/// two OCC adjustments in an ACT01 window, which the engine does not yet carry the cohort through).
+pub const ENGINE_LIMITATION_REASONS: [&str; 1] = ["TWO_ADJUSTMENTS_NOT_TRANSLATED"];
 /// The census class of a piece stating one of `UNDEFINED_ON_THE_DAY_REASONS` (6.0's words).
 pub const UNDEFINED_ON_THE_DAY_CLASS: &str = "UNDEFINED ON THE DAY";
 /// 6.0 (h), DECIDED by the owner (2026-11-28 night: "i would agree that it doesnt count"): a conditional role is
