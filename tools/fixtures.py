@@ -12,9 +12,9 @@ usage:
                                      provider request) the provider's API; each checked against its SHA-256
   fixtures.py verify [<dir>...]      every file present with its SHA-256; exit 1 naming each one missing or different
   fixtures.py add <fixture dir> [--origin "<text>"] [--request <file> "GET <path>"]...
-                                     write or refresh the manifest of a fixture directory from the files in it (each
-                                     top-level entry one fixture), upload every file Spaces lacks, keep the manifest's
-                                     requests and origins
+                                     write or refresh the manifest of a fixture directory from the files in it git does
+                                     not track (each top-level entry one fixture), upload every file Spaces lacks, keep
+                                     the manifest's requests and origins
   fixtures.py upload-dir <dir> <name>  (replay slices and other staged sets) the files of <dir> into Spaces, and a
                                      manifest section printed for the caller to place
 
@@ -252,15 +252,18 @@ def git_origin(path):
     return f"added to git in {out[-1][:160]}" if out else "not recorded"
 
 
-def add(directory, origin=None, requests=None):
-    """The manifest of `directory` from its files (each top-level entry a fixture), every file uploaded once."""
-    s = settings()
-    if not s:
-        raise SystemExit("no Spaces key: set VYREON_CORE_SPACES_KEY_FILE or _KEY_ID_FILE and _SECRET_FILE")
-    path = os.path.join(directory, MANIFEST)
-    old = {name: (meta, {rel: req for _, _, rel, req in files}) for name, meta, files in (read_manifest(path) if os.path.exists(path) else [])}
-    requests = requests or {}
-    fixtures = []
+def tracked(directory):
+    """The files under `directory` git tracks, relative to it: they are in git already, so no manifest names them (fix
+    list X21: `add` had listed core's two tracked scorecard projections)."""
+    import subprocess
+    out = subprocess.run(["git", "-C", directory, "ls-files", "-z", "--", "."], capture_output=True, text=True)
+    return {p for p in out.stdout.split("\0") if p} if out.returncode == 0 else set()
+
+
+def entries(directory):
+    """[(entry, [file paths relative to `directory`])]: each top-level entry a fixture, its untracked files; an entry
+    whose files git tracks, all of them, is no fixture."""
+    skip, out = tracked(directory), []
     for entry in sorted(os.listdir(directory)):
         if entry == MANIFEST or entry in SKIP:
             continue
@@ -272,6 +275,23 @@ def add(directory, origin=None, requests=None):
                 rels += [os.path.relpath(os.path.join(d, n), directory) for n in sorted(names)]
         else:
             rels = [entry]
+        rels = [r for r in rels if r not in skip]
+        if rels:
+            out.append((entry, rels))
+    return out
+
+
+def add(directory, origin=None, requests=None):
+    """The manifest of `directory` from its untracked files (each top-level entry a fixture), every file uploaded once."""
+    s = settings()
+    if not s:
+        raise SystemExit("no Spaces key: set VYREON_CORE_SPACES_KEY_FILE or _KEY_ID_FILE and _SECRET_FILE")
+    path = os.path.join(directory, MANIFEST)
+    old = {name: (meta, {rel: req for _, _, rel, req in files}) for name, meta, files in (read_manifest(path) if os.path.exists(path) else [])}
+    requests = requests or {}
+    fixtures = []
+    for entry, rels in entries(directory):
+        full = os.path.join(directory, entry)
         meta, old_req = old.get(entry, ({}, {}))
         meta = dict(meta)
         if "request" not in meta and "origin" not in meta:
