@@ -90,6 +90,93 @@ pub fn for_members<'a>(members: impl IntoIterator<Item = &'a str>) -> Result<Val
     Ok(Value::Object(out))
 }
 
+/// C-215 (fix list X52): the exchange of the asset's open span (its listing today in the record); None when the record does
+/// not name the asset.
+pub fn open_span(asset: &str) -> Result<Option<String>, String> {
+    Ok(record()?["assets"].get(asset).and_then(Value::as_array).and_then(|spans| spans.last()).filter(|s| s.get("to").is_none()).and_then(|s| s["exchange_mic"].as_str()).map(String::from))
+}
+
+/// C-215: the listing exchange a provider security record (`/securities/{identifier}`) states, its `listing_exchange_mic`.
+pub fn stated_mic(security: &Value) -> Option<&str> {
+    security["listing_exchange_mic"].as_str().filter(|m| !m.is_empty())
+}
+
+/// C-215 (fix list X52): Intrinio's API.
+pub const PROVIDER_API: &str = "https://api-v2.intrinio.com";
+/// How often the members' records are read (the first at once, so a release's record is compared at its start).
+pub const EVERY: std::time::Duration = std::time::Duration::from_secs(24 * 3600);
+/// One request a second: 64 a day, beside the 1,800 a minute the workers' leases share (`VYREON_CORE_INTRINIO_PER_MINUTE`
+/// leaves 200 of the provider's 2,000 outside the leases).
+const PACE: std::time::Duration = std::time::Duration::from_secs(1);
+
+/// C-215: the provider's security records, read with the account's key from the file `VYREON_CORE_INTRINIO_KEY_FILE`
+/// names, at each request (never printed, never logged; sent as a bearer header, never in a URL).
+pub struct Provider {
+    http: reqwest::Client,
+    key: std::path::PathBuf,
+    api: String,
+}
+
+impl Provider {
+    pub fn new(key: std::path::PathBuf, api: &str) -> Result<Provider, String> {
+        let http = reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).timeout(std::time::Duration::from_secs(30)).build().map_err(|e| e.to_string())?;
+        Ok(Provider { http, key, api: api.trim_end_matches('/').to_owned() })
+    }
+
+    /// The statement of one security (`Ok(None)`: its record states none), or why it could not be read.
+    pub async fn stated(&self, security_id: &str) -> Result<Option<String>, String> {
+        let key = std::fs::read_to_string(&self.key).ok().map(|k| k.trim().to_owned()).filter(|k| !k.is_empty()).ok_or("the Intrinio key is missing")?;
+        let path = format!("/securities/{security_id}");
+        let r = self.http.get(format!("{}{path}", self.api)).bearer_auth(key).send().await.map_err(|e| format!("GET {path}: {}", e.without_url()))?;
+        let status = r.status();
+        if !status.is_success() {
+            return Err(format!("GET {path}: the provider answered {status}"));
+        }
+        let v: Value = r.json().await.map_err(|e| format!("GET {path}: {}", e.without_url()))?;
+        Ok(stated_mic(&v).map(String::from))
+    }
+}
+
+/// Reads every member's record every `every` (the first at once) and keeps each statement, or why there was none,
+/// beside its record's open span (`core_db::listing`).
+pub fn spawn(app: std::sync::Arc<crate::App>, provider: Provider, profile: String, every: std::time::Duration) -> tokio::task::JoinHandle<()> {
+    tokio::spawn(async move {
+        let mut tick = tokio::time::interval(every);
+        tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+        loop {
+            tick.tick().await;
+            let Ok(client) = app.pool.get().await else {
+                eprintln!("vyreon-core: listings: no database connection");
+                continue;
+            };
+            let members = match client.query("SELECT asset_key, security_id FROM core.members_on($1, current_date) WHERE ticker IS NOT NULL", &[&profile]).await {
+                Ok(rows) => rows.iter().map(|r| (r.get::<_, String>(0), r.get::<_, String>(1))).collect::<Vec<_>>(),
+                Err(e) => {
+                    eprintln!("vyreon-core: listings: {e}");
+                    continue;
+                }
+            };
+            for (asset, security_id) in members {
+                let stated = provider.stated(&security_id).await;
+                if let Err(e) = &stated {
+                    eprintln!("vyreon-core: listings: {asset}: {e}");
+                }
+                let recorded = match open_span(&asset) {
+                    Ok(r) => r,
+                    Err(e) => {
+                        eprintln!("vyreon-core: listings: {e}");
+                        break;
+                    }
+                };
+                if let Err(e) = core_db::listing::put(&**client, &asset, &security_id, stated.as_ref().map(|o| o.as_deref()).map_err(String::as_str), recorded.as_deref()).await {
+                    eprintln!("vyreon-core: listings: {e}");
+                }
+                tokio::time::sleep(PACE).await;
+            }
+        }
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

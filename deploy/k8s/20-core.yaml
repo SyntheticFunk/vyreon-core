@@ -201,6 +201,10 @@ spec:
               value: "1000"  # 500 → 750 (owner, 2026-11-26) → 1000 (owner, 2026-11-28 night: "throw the ceiling at $1000 just so that its fine for now. We arent going to spend until things r ready to go")
             - name: VYREON_CORE_DO_TOKEN_FILE
               value: /etc/vyreon-core/do-billing/token
+            # C-215 (fix list X52): each member's security record read once a day (64 requests, outside the leases'
+            # 1,800 a minute) against core's listing record; LISTING_DISAGREES when they differ. The workers' key, only it
+            - name: VYREON_CORE_INTRINIO_KEY_FILE
+              value: /etc/vyreon-core/intrinio/intrinio-key
             # C-079: after a new build publishes, core republishes the days whose method versions differ
             # from its own (the C-074 planner's choice), scheduled only when its estimated cost at this
             # node-hour price (s-8vcpu-16gb-amd and -intel, DigitalOcean's list price) keeps the spend
@@ -236,6 +240,7 @@ spec:
             - {name: progress-webhook, mountPath: /etc/vyreon-core/progress-webhook, readOnly: true}
             - {name: spaces, mountPath: /etc/vyreon-core/spaces, readOnly: true}
             - {name: do-billing, mountPath: /etc/vyreon-core/do-billing, readOnly: true}
+            - {name: intrinio, mountPath: /etc/vyreon-core/intrinio, readOnly: true}
       volumes:
         - name: webhook
           secret: {secretName: vyreon-core-webhook, optional: true, defaultMode: 0440}
@@ -247,6 +252,9 @@ spec:
         # C-078: DigitalOcean's billing, read-only (billing:read); optional
         - name: do-billing
           secret: {secretName: vyreon-core-do-billing, optional: true, defaultMode: 0440}
+        # C-215: the provider key the workers hold (Secret `vyreon-worker`), its one item; optional
+        - name: intrinio
+          secret: {secretName: vyreon-worker, optional: true, defaultMode: 0440, items: [{key: intrinio-key, path: intrinio-key}]}
         # a day's bundle while it is checked: about 200 MB, one at a time
         - name: spool
           emptyDir: {sizeLimit: 4Gi}

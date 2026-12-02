@@ -183,6 +183,16 @@ async fn a_tape_worker_a_day_worker_and_the_ordered_pass_do_a_day_over_http() {
     later["EWJ"][0]["first_seen"] = json!("2026-04-27");
     assert_eq!(s.post("/adjustments/discovered", token, later).await, (StatusCode::OK, json!({"kept": 1, "new": 0})));
     assert_eq!(core_db::discovered::for_profile(&admin, PROFILE).await.unwrap(), ewj_found);
+    // C-210 (fix list E28b-1; engine D-790's real test on BABA 2025-06-12's chain and Intrinio's records of the day): a new
+    // adjusted root with the terms its quotes confirmed, kept and served; a later report without terms leaves them
+    let baba_found = json!({"BABA": [{"ex_date": "2025-06-12", "kind": "root", "root": "BABA2", "first_seen": "2025-06-12", "source": "chain",
+        "shares": 100.0, "cash": 95.0}]});
+    assert_eq!(s.post("/adjustments/discovered", token, baba_found.clone()).await, (StatusCode::OK, json!({"kept": 1, "new": 1})));
+    let mut pending = baba_found.clone();
+    pending["BABA"][0].as_object_mut().unwrap().retain(|k, _| k != "shares" && k != "cash");
+    assert_eq!(s.post("/adjustments/discovered", token, pending).await, (StatusCode::OK, json!({"kept": 1, "new": 0})));
+    let served = core_db::discovered::for_profile(&admin, PROFILE).await.unwrap();
+    assert_eq!((&served["BABA"], &served["EWJ"]), (&baba_found["BABA"], &ewj_found["EWJ"]));
     // the bundle states the day's listed members: the asset keys with a ticker that day
     let listed: Vec<&str> = members.iter().filter(|m| m["ticker"].is_string()).map(|m| m["asset_key"].as_str().unwrap()).collect();
     assert_eq!(listed, test_support::slice::members_except(&[]));

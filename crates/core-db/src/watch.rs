@@ -278,6 +278,8 @@ const ADJUSTMENTS: Part = Part { key: "adjustments", what: "check the discovered
 const TAPE_BINS: Part = Part { key: "tape bins", what: "check for tape bins missing beyond each asset's record", kinds: &["TAPE_BINS_DEPARTED", "TAPE_CAPTURE_LOW"] };
 /// C-152 (fix list X11; engine D-682): a live session's tape caches without the trades API's record.
 const TRADES_API: Part = Part { key: "trades api", what: "check that a live session's tape caches carry the trades API's record", kinds: &["TRADES_API_NOT_RECORDED"] };
+/// C-215 (fix list X52; C-170): a member's listing exchange as the provider states it now against core's dated record.
+const LISTINGS: Part = Part { key: "listings", what: "check the members' listing exchanges against core's listing record", kinds: &["LISTING_DISAGREES"] };
 const STALLS: Part = Part { key: "stalls", what: "check for stalled work", kinds: &["STALLED"] };
 const CLAIMS: Part = Part { key: "claims", what: "check for workers leaving while work waits", kinds: &["CLAIMS_EMPTY"] };
 const DAILY: Part = Part { key: "daily", what: "check the daily runs", kinds: &["DAILY_STOPPED"] };
@@ -432,6 +434,7 @@ async fn current(c: &impl GenericClient, s: &Settings, now: &str, open: &[Open],
     checked.part(c, &TAPE_BINS, async { crate::departure::bins_found(c, &s.profile).await }).await?;
     checked.part(c, &TRADES_API, async { crate::tape::trades_api_found(c, &s.profile).await }).await?;
     checked.part(c, &ADJUSTMENTS, async { crate::discovered::conflicts_found(c, &s.profile).await }).await?;
+    checked.part(c, &LISTINGS, crate::listing::found(c)).await?;
     checked
         .part(c, &STALLS, async {
             let mut found = Vec::new();
@@ -1678,6 +1681,7 @@ pub fn consequence(kind: &str) -> (bool, &'static str, Option<&'static str>) {
         "ADJUSTMENT_CONFLICT" => (true, "later blocks read the first figure kept; the other report is kept beside it", Some("rule which figure stands")),
         "TAPE_BINS_DEPARTED" => (true, "the readings of those assets' missing bins are absent that day, with their cause", None),
         "TRADES_API_NOT_RECORDED" => (true, "those assets' interval volumes and trade counts publish the tape's own, short of the official volume since November 6, with no record of the trades API beside them", None),
+        "LISTING_DISAGREES" => (true, "a session of that asset captured or derived again is read under the listing exchange the record or the provider states, whichever is behind, so its closing auction may be the wrong market's; core's listing record is corrected by a reviewed commit", None),
         "TAPE_CAPTURE_LOW" => (true, "the day's tape counted less of those assets' official volume than usual; their readings are published on what the tape holds", None),
         "STOP_RULE" => (true, "the owner's rule stops phase 1 for a fix and a restart, once the coordinator confirms it is the engine", None),
         "SPEND" => (false, "the spend nears or passes the owner's ceiling", Some("decide whether to go on: raise the ceiling, or stop the workers")),
