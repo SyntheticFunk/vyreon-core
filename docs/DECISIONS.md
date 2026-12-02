@@ -5123,3 +5123,26 @@ rewritten only at a provider switch, or if a repository goes public). The core i
 pass.json` deleted and fetched from Spaces (same hash); `intrinio-universe/history-by-identifier/sec_4zrwRy.json` deleted
 and re-fetched from `GET /securities/history-by-identifier/sec_4zrwRy` with Spaces off (same hash; 11 live securities'
 histories differed, as expected).
+
+## C-150 — The census reads the M0 owners' product streams (fix list X3; B6's M0 rows)
+**State: BUILT (s5b-core, migration 0089; tests `perishable_archive.rs` on AAPL 2025-12-10 and `stream_census.rs` on AAPL
+2025-09-23), NOT VERIFIED ON A REAL DAY's count (the first count of production's 198 stream-holding revisions, after the
+deploy, is the first).** The five M0 owners keep their reading in a product stream (`vyreon.measurement_stream`: per-axis
+groups, their coordinates and vectors, each with its state and reason); the body holds counts only (C-126). The count read
+the bodies, so every M0 reading counted complete. Now the watch's count (`runview::count_uncounted`) also reads each
+revision's streams, one row at a time (`stream_census`: ~1.5 s for a day's 480 MB of M0-GAMMA events in release, measured
+on AAPL's 8 MB at 26 ms), by `census::stated`'s rule: a piece stating a reason is a withholding; SUPPORTED, and a
+NOT_APPLICABLE without a reason (a fixed mask of the group's kind, D-082), state nothing. Kept per object in
+`core.stream_tally` at grains of their own, read with the bodies' counts through the view `core.tally` (scorecard, census,
+run view, dark sensors): `axis` (a coordinate), `axis_cell` (a vector element, as a FIELD array's cell), `axis_private` (a
+provider-IV unit, private as `census::stated` holds it) and `axis_expiry`, NOT APPLICABLE where the axis's own expiry label
+shows the engine's reason (`coverage::EXPIRY_FACTS`: EXPIRED_BEFORE_T an expiry before T, EXPIRES_AT_THE_CLOSE an expiry on
+T; a dated fact of the contract). M0-IV-CHANGE's NO_PRIOR_HISTORY (an expiry listed after T-5) stays ABSENT: no dated table
+of expiry listings exists, and the engine states it from T-5's admitted chain (reported as a proposed line). The census of
+one build reads the streams' counts per object (a revision the watch has not counted contributes its bodies only).
+Migration 0089 drops core's own counts of the revisions holding a stream (198 on production) so the watch counts them
+again, newest first. **What changes:** no published value. The scorecard and the census: AAPL 2025-12-10's M0-ANALYTICS
+(one group's six model coordinates MODEL_INPUT_UNAVAILABLE) and M0-GAMMA-CHANGE (two of nine groups
+INCOMPATIBLE_COMMON_SUPPORT) are ABSENT, counted complete before; on production's 2025-09-23 AAPL alone states 8,226
+withheld M0-GAMMA cells, so expect the M0 sensors' complete share to fall far below the 95% gate (a measured state of
+those sensors, not a new withholding).
