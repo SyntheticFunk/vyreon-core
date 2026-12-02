@@ -5146,3 +5146,34 @@ again, newest first. **What changes:** no published value. The scorecard and the
 INCOMPATIBLE_COMMON_SUPPORT) are ABSENT, counted complete before; on production's 2025-09-23 AAPL alone states 8,226
 withheld M0-GAMMA cells, so expect the M0 sensors' complete share to fall far below the 95% gate (a measured state of
 those sensors, not a new withholding).
+
+## C-151 — Where a nightly's hours go; a day waits only for the tapes it reads, and they go first (fix list X4)
+**State: measured (read-only on production and the run logs in the bucket, 2026-12-01); the wait BUILT (s5b-core, migration
+0090; test `work.rs::the_nightly_waits_only_for_the_tapes_it_reads_and_they_go_first`), NOT VERIFIED ON A REAL NIGHTLY (done
+when three nightlies publish inside the deadline).** The deadline (C-050) is the base published by 20:00 MT the next day; a
+session is queued at 05:30 MT (07:30 New York).
+- **Measured, per nightly** (`core.job`, `core.lease`, `core.lease_step_log` from 11-27, the reports' `fill_seconds` and
+  `stages`, `core.budget_lease`/`request_usage`, and the run logs `perishables/run-logs/2026-11-27` and `2026-11-30` (both
+  attempts)): 11-23 published 11-24 18:45 (two attempts cancelled by build withdrawals, 06:16-07:00 and 07:03-14:02, 7.7 h
+  lost; the third 14:03-18:45); 11-24 published 11-25 16:17 (one attempt from 06:49: quotes fill 2.7 h, options 1.9 h, the
+  week before C-095's reserve); 11-25 published 11-26 18:28 (the block claimable only at 09:39, 2 h 50 min after its tape job,
+  waiting for 97 backfill tape jobs of 2026-07-08..11-24 under the new build's method (C-025's wait, inside the tape window);
+  its lease expired at 12:45 in core's downtime, 3 h lost, C-088; the second attempt 12:45-18:28); 11-27 published 11-28 10:37
+  (the clean case: tape job 05:33-05:59; block 05:59: tape caches 1 min, options 40 min, quotes 35, act01/company/macro/carry
+  6, exq01 15, the wait for the captures' source cutoffs 30, compute 151 (plan and surfaces 37, intents 30, intent B 85),
+  publish 10:37; reference check 51 min after it); 11-30 published 12-01 18:29 (tape 05:34-06:32; first attempt 06:32-12:49
+  failed in intent B, the executor's exit 2, then a fix release; second 12:51: options 88, quotes 54, cutoff wait 29, compute
+  151, publish 18:29). A clean attempt is 4.6 to 5.7 h from its claim; two fit before 20:00, three do not. What decides
+  the deadline is the attempts lost (withdrawals, an engine fault, core's downtime) and the waits before the claim.
+- **Where the download goes:** the options step is 224 bulk option-EOD captures of the window (2026-01-08 to T, three at a
+  time, every night from an empty disk): 31 min on 11-28, 86 and 77 min on 12-01; no budget request is drawn meanwhile (12-01:
+  65 requests from 12:52 to 14:09), so it is the provider's bulk files, not core's budget. The captures' cutoff wait is 29-30
+  min on every nightly read. Both are the engine's (proposed lines in S5b's report).
+- **Fixed here (core's):** C-025's wait held a day block (and a republish that reads the tapes) for every unfinished tape job up
+  to its last session. The day reads only its tape history, the 252 calendar sessions before its first day (engine D-310,
+  `day_inputs.rs` TAPE_HISTORY_SESSIONS; INT-TEMP-EVC01's baseline holds the FIELD panel's 189), so it now waits for those
+  (`core.tape_history_start`) through its last; and a tape claim takes the tapes inside a queued or running nightly's window
+  before the other tapes of its priority (`work::NIGHTLY_WINDOW`). On 11-25 the 97 held tapes were inside the window, so this
+  would have shortened that wait only by their order; it removes the wait on a tape backfill outside it, which in the
+  phase-1 build (tapes back to 2023-05-24, about 1,800 replay files at C-140's 12 an hour) would hold every nightly for days.
+  A claim over 881 tape jobs: 15 ms on the laptop.
