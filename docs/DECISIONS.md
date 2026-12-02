@@ -5268,3 +5268,22 @@ name is read under the provider's statement. ARKK's evidence: the ARK ETF Trust 
 `9` senders in each era (engine D-472, E64c-S1). Test: `listings::tests::the_committed_record_states_arkks_transfer`.
 Other members' listing histories are not checked (proposed: a census of each Network-B member's `9` senders on the
 re-captured caches).
+
+## C-180 — The listing-transfer census: ARKK is Network B's only transfer since 2023-05; PLTR and WMT moved from NYSE to Nasdaq (fix list X53; C-170; stream S8; 2026-12-02)
+*State: SETTLED, PROVEN on production's tape caches (read-only). Nothing to build for the reader; recording PLTR's and WMT's
+transfers in `listings.json` as dated facts is proposed as a new line.*
+Read: every `VYREON-REPLAY-CONSOLIDATED@14` cache in `core.tape_cache` (55,998 rows, 2023-05-24..2026-11-27; 128 absent: all 64
+members on 2025-01-10 and 2025-01-13, Network A's HTTP 500; 10 two-tape sessions with no listing counts), each body's
+`listing_market_center`, `listing_market_stated`, `listing_market_basis` and `listing_corrected_close_senders` (engine
+`h3-replay/src/session.rs` `resolve_listing`). Network B has 40 members. On none did two markets send a `9` on one session,
+and none had a `9` from a market that does not list it. The 38 NYSE Arca members' basis-1 sender is Arca (P) on every
+session that names one (803 to 865 sessions each; the gaps are days without a `9` market-wide, 2023-10-26, 2024-09-12,
+2025-08-12, 2026-01-02, and scattered single days). INDA (Cboe BZX) has only BZX's `9` (from 2025-09-08) and BZX's opening
+auctions. ARKK: Arca's `9` to 2025-03-28 (last), BZX by its own opening auction from 2025-03-31 and BZX's `9` from 2025-09-04:
+the transfer C-170 records, and the only one on Network B. Off Network B the tape itself changed twice: PLTR from Network A
+(NYSE `9`, last 2024-11-25) to the UTP tape from 2024-11-26, WMT likewise (last NYSE 2025-12-08, UTP from 2025-12-09). On
+Network A and the UTP tape the plan names the listing market by the tape the session is on (D-412), so the reader needs no
+record for them (HYPOTHESIS: read from `resolve_listing`, not tested on those sessions). The public dates of both moves to
+Nasdaq match from memory (not re-read). No BZX `9` reached the caches before September 2025 and no Arca `9` before 2023-09:
+a transfer then would show only as one market's `9` stopping and another's opening auctions starting, and no Arca member's
+`9` stopped.

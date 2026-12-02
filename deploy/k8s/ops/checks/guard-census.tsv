@@ -358,7 +358,7 @@ OPT_META_20220609	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration 
 ORIGINAL_ACCEPTANCE	NOT-A-REASON	census 2026-11-29 appendix A: run / control / provenance state (no measurement withheld)
 OTHER_METHOD_VERSION	GROUND-OTHER-INSTRUMENT	census 2026-11-29: GROUND-OTHER-INSTRUMENT
 OTM_COUNTERPART	NOT-A-REASON	census 2026-11-29 appendix A: row-set label (h3-v03 RowSet)
-OUTSIDE_SOLVER_DOMAIN	GROUND-UNDEFINED	census 2026-11-29: GROUND-UNDEFINED
+OUTSIDE_SOLVER_DOMAIN	MIXED	S8 2026-12-02 engine D-731 (b): NO_TIME_VALUE (price at or below exercise value) GROUND-UNDEFINED; BELOW_DOMAIN, ABOVE_DOMAIN and ENDPOINT_UNSOLVED are the solver's bracket [SIGMA_LO 0.001, SIGMA_HI 5] (h1-numerics/src/american.rs:738-739), a sigma exists outside it: ENGINE-LIMITED, 6.0's ENGINE FAULT column (the engine to name the cases apart: new fix-list line) | was GROUND-UNDEFINED: census 2026-11-29: GROUND-UNDEFINED
 OUTSIDE_VALIDATED_SURFACE_WINDOW	RETIRED	RETIRED (8e067ecf, D-578 U13) | was FIX: census 2026-11-29: FIX (structural): a role that can never publish; compute it (180 days lies inside the 7-200-day fit) or remove the roles. Private: no reader coverage cost
 OUT_DIR	NOT-A-REASON	census 2026-11-29 appendix A: configuration / environment name
 OVERBOUGHT_BY_CONVENTION	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration value, source or field name (published value, class, identifier)
