@@ -215,3 +215,40 @@ async fn nothing_pauses_the_queue_by_itself() {
     assert_eq!(count(&client, "SELECT count(*) FROM core.lease WHERE ended_at IS NULL AND worker = 'day-2'").await, 1);
     scratch.drop().await;
 }
+
+/// C-151 (fix list X4): the nightly's day block waits only for the tapes its days read, the 252 sessions before it
+/// (engine D-310), and those tapes are taken before the rest of a tape backfill. Before, it waited for every unfinished
+/// tape job up to its session: 2026-11-25's nightly (job 30062) was held 2 h 50 min by 97 backfill tape jobs, and a tape
+/// backfill back to 2023-05-24 would hold it for days. On the real calendar: the backfill's tape jobs 2023-05-24 to
+/// 2026-11-24 and the nightly of 2026-11-25.
+// Origin (real failure): 2026-11-25's nightly day block (job 30062) claimable only at 09:39 MT, after the last of 97 backfill tape jobs (C-151, read on production 2026-12-01)
+#[tokio::test]
+#[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
+async fn the_nightly_waits_only_for_the_tapes_it_reads_and_they_go_first() {
+    let (scratch, mut client, b, _) = ready("tape_window").await;
+    admit(&client, &b).await;
+    work::schedule(&mut client, Kind::Tape, PROFILE, &b, "2023-05-24", "2026-11-25", 1).await.unwrap();
+    work::schedule(&mut client, Kind::DayBlock, PROFILE, &b, "2026-11-25", "2026-11-25", 1).await.unwrap();
+    client.execute("UPDATE core.job SET priority = 1 WHERE first_session = '2026-11-25'", &[]).await.unwrap();
+    let from: String = client.query_one("SELECT core.tape_history_start('2026-11-25')::text", &[]).await.unwrap().get(0);
+    let window = count(&client, &format!("SELECT count(*) FROM core.session WHERE session >= '{from}' AND session < '2026-11-25'")).await;
+    assert_eq!((from.as_str(), window), ("2025-11-24", 252));
+    // the day waits for its own tape and its window's
+    let t = std::time::Instant::now();
+    assert!(work::claim(&mut client, Kind::DayBlock, &b, "day-1", HOUR).await.unwrap().is_none(), "the nightly's tapes are not done");
+    eprintln!("a day block's claim over {} tape jobs: {:?}", count(&client, "SELECT count(*) FROM core.job WHERE kind = 'TAPE'").await, t.elapsed());
+    // the daily worker takes the nightly's own tape; a backfill worker the window's oldest, not the backfill's
+    let nightly = work::claim_as(&mut client, Kind::Tape, &b, "tape-daily", HOUR, true).await.unwrap().unwrap();
+    assert_eq!(nightly.sessions, ["2026-11-25"]);
+    let first = work::claim(&mut client, Kind::Tape, &b, "tape-1", HOUR).await.unwrap().unwrap();
+    assert_eq!(first.sessions, [from.clone()]);
+    // the window's tapes done (the nightly's own still running): the day still waits for its own
+    client.execute("UPDATE core.job SET state = 'DONE', finished_at = now() WHERE kind = 'TAPE' AND first_session BETWEEN $1::text::date AND '2026-11-24'", &[&from]).await.unwrap();
+    assert!(work::claim(&mut client, Kind::DayBlock, &b, "day-1", HOUR).await.unwrap().is_none(), "its own tape is running");
+    client.execute("UPDATE core.job SET state = 'DONE', finished_at = now() WHERE kind = 'TAPE' AND first_session = '2026-11-25'", &[]).await.unwrap();
+    // and then claimable with the backfill's older tape jobs still queued
+    let older = count(&client, &format!("SELECT count(*) FROM core.job WHERE kind = 'TAPE' AND state = 'QUEUED' AND first_session < '{from}'")).await;
+    let day = work::claim(&mut client, Kind::DayBlock, &b, "day-1", HOUR).await.unwrap().unwrap();
+    assert_eq!((day.sessions.clone(), older > 0), (vec!["2026-11-25".to_owned()], true), "{older} older tape jobs queued");
+    scratch.drop().await;
+}
