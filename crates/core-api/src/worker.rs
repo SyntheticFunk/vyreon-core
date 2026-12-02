@@ -237,7 +237,9 @@ async fn claim(State(app): Shared, headers: HeaderMap, Json(request): Json<Claim
     let manifest: Value = serde_json::from_str(&manifest).map_err(|e| failed(e.to_string()))?;
     // C-055: the OCC adjustment ledger's entries of the same members
     let members = manifest["tickers"].as_object().into_iter().flat_map(|t| t.keys().map(String::as_str));
-    let adjustments = crate::adjustments::for_members(members).map_err(failed)?;
+    let adjustments = crate::adjustments::for_members(members.clone()).map_err(failed)?;
+    // C-170 (fix list X33): the members' listing transfers, dated, so a session's listing exchange is the one in force
+    let listings = crate::listings::for_members(members).map_err(failed)?;
     // C-118 (plan line 5.5, engine D-575 4.10.6): the adjustments workers discovered, kept by core
     let discovered = core_db::discovered::for_profile(&**client, &c.profile_id).await.map_err(failed)?;
     // C-132 (fix list C8b): the digest of the adjustments this claim serves (the ledger's entries of its members and the
@@ -254,7 +256,7 @@ async fn claim(State(app): Shared, headers: HeaderMap, Json(request): Json<Claim
         "scope": c.scope.as_deref().map(serde_json::from_str::<Value>).transpose().map_err(|e| failed(e.to_string()))?,
         "attempt": c.attempt, "max_attempts": c.max_attempts, "lease_token": c.token, "expires_at": c.expires_at, "lease_seconds": app.config.lease_seconds,
         "days": manifest["days"], "sources": manifest["sources"], "tickers": manifest["tickers"], "adjustments": adjustments,
-        "adjustments_discovered": discovered,
+        "adjustments_discovered": discovered, "listings": listings,
         // C-057: each member's first session with a listed option chain, where core has the
         // provider's evidence of it (`core.option_listing`); `{}` when none has one
         "first_option_sessions": manifest["first_option_sessions"],
