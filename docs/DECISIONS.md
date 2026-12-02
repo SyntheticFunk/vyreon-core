@@ -5503,3 +5503,15 @@ eng-rel4 54329fe7:
    all-prior percentile (references withheld), VS-V03 five-session changes and FIELD level contexts (an endpoint or the
    members withheld), INT-ACT-TV15 (counts null in a bin; its undefined case is already ZERO_DENOMINATOR, D-586): ABSENT by the
    lens, no split needed.
+
+## C-200 — The guard sweep reads the codes enums emit by name; fixtures.py skips tracked files (fix list X12, X21; stream S7a; 2026-12-02)
+*State: BUILT (s7a-core 73fcee4, 21f65b8; engine s7a 0c254964 for the shared tool).* (1) X12: `checks/guards.py` sweeps,
+beside the string literals, every SCREAMING_SNAKE variant of a production enum (Debug and serde write it as it stands)
+and every variant of an enum serde renames SCREAMING_SNAKE_CASE: h5-company's `Reason::NOT_REPORTED_BY_FILER`, emitted as
+`format!("{reason:?}")`, had been marked RETIRED. On eng-rel4 54329fe7 it adds 16 codes: the table classes
+NOT_REPORTED_BY_FILER GROUND-ABSENT again; M0-IV-CHANGE's `WithholdReason` names (iv_change.rs; marked RETIRED, still
+there) by the published reason `probe_iv_change_full.rs` maps them to (INCOMPATIBLE_METHOD/UNIT/REPRESENTATION
+GROUND-OTHER-INSTRUMENT, INSUFFICIENT_SUPPORT GROUND-ABSENT, NONPOSITIVE_LOG_ENDPOINT GROUND-UNDEFINED, the two CHANGED_*
+never constructed NOT-A-REASON); eight label enums NOT-A-REASON. Test: `checks/test_guards.py` (VYREON_ENGINE_TREE).
+(2) X21: `tools/fixtures.py add` lists only the files git does not track (`git ls-files`); a top-level entry all of whose
+files are tracked is no fixture. Test: `tools/test_fixtures.py` on core's two tracked scorecard projections.
