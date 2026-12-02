@@ -60,7 +60,11 @@
 #   3  `vyreon-core build register -` (the inventory on stdin)
 #   4  `vyreon-core queue pause` (refused before if the queue is already paused: that pause is someone
 #      else's, and this run never resumes a pause it did not make)
-#   5  `vyreon-core build hand-over --preview` then `--expect <its token>` from the old build (the live
+#   5  C-172 (fix list X18): first, while the queue is paused, the nightly's running work the hand-over would stop (its tape
+#      capture, its history pass, or its day block where the new build does not read what the old one publishes: the
+#      drain, C-077, takes only such a day block) is waited for, each minute, up to VYREON_NIGHTLY_WAIT_MINUTES (360);
+#      past it the release stops, the queue left paused (the 2026-11-23 nightly lost 7 h to a release on 2026-11-24).
+#      Then `vyreon-core build hand-over --preview` then `--expect <its token>` from the old build (the live
 #      ScaledJobs' build, which must equal VYREON_CORE_DAILY_BUILD where that is set); an old build with
 #      nothing to hand over is withdrawn, then previewed again (work queued meanwhile is handed over)
 #   6  the evidence JSON (with --evidence) kept in VYREON_RELEASE_DIR and `vyreon-core build admit`
@@ -105,6 +109,8 @@ REG=${VYREON_REGISTRY:-registry.digitalocean.com/vyreon}
 HERE=$(cd "$(dirname "$0")" && pwd)
 K8S=$(cd "$HERE/.." && pwd)
 VERIFY_MINUTES=${VYREON_VERIFY_MINUTES:-20}
+# C-172 (fix list X18): how long step 5 waits for the nightly's work the hand-over would stop (core's drain bound, C-077)
+NIGHTLY_WAIT_MINUTES=${VYREON_NIGHTLY_WAIT_MINUTES:-360}
 SCALEDJOBS=(tape day-block day-block-daily ordered-pass refcheck republish)
 CHECKS=$HERE/checks
 CANARY_HOURS=${VYREON_CANARY_HOURS:-10}
@@ -574,6 +580,28 @@ if ! skip; then
   record "queue paused by this run"
 fi
 
+# C-172 (fix list X18): the old build's nightly leases (priority 1, C-051) live now that the hand-over would stop, one
+# "job kind session worker" a line: every kind but a day block the new build reads the days of (build.rs `hand_over`'s
+# drain: a DAY_BLOCK, not compare-only, `core.reads_days_of`)
+nightly_stopped() {
+  sql "SELECT j.job_id, j.kind, j.first_session, l.worker FROM core.lease l JOIN core.job j USING (job_id)
+       WHERE j.engine_build = '$OLD' AND j.priority = 1 AND l.ended_at IS NULL AND l.expires_at >= now()
+         AND NOT (j.kind = 'DAY_BLOCK' AND NOT COALESCE(j.scope @> '{\"compare_only\": true}', false) AND core.reads_days_of('$BUILD', '$OLD'))
+       ORDER BY j.job_id"
+}
+# waits, each minute, until no such lease is live (the queue is paused: nothing of the nightly starts meanwhile, and what
+# it has not started is handed over whole); stops the release past NIGHTLY_WAIT_MINUTES
+wait_for_nightly() {
+  local deadline=$((SECONDS + NIGHTLY_WAIT_MINUTES * 60)) live
+  while :; do
+    live=$(nightly_stopped) || fail "the nightly's leases cannot be read"
+    [[ -z $live ]] && return 0
+    ((SECONDS < deadline)) || fail "the nightly still runs work the hand-over would stop after $NIGHTLY_WAIT_MINUTES min ($(echo $live)): wait for it, then --from 5"
+    say "   the nightly's work the hand-over would stop is running (job kind session worker): $(echo $live); waiting"
+    sleep 60
+  done
+}
+
 # a preview, then exactly what it showed; false when the old build has nothing to hand over
 hand_over() {
   local preview out
@@ -598,6 +626,7 @@ hand_over() {
 
 step 5 "hand over from $OLD to $BUILD"
 if ! skip && ((DRY)); then
+  say "   (first: the nightly's running work the hand-over would stop, waited for up to $NIGHTLY_WAIT_MINUTES min)"
   # the build is not registered in a dry run: the preview would be refused for that alone
   say "   \$ vyreon-core build hand-over --preview $OLD $BUILD \"$REASON\"   (its token, then:)"
   say "   \$ vyreon-core build hand-over --expect <token> $OLD $BUILD \"$REASON\""
@@ -606,6 +635,7 @@ if ! skip && ((DRY)); then
 elif ! skip && [[ -n $HAND_OVER ]]; then
   record "hand-over $HAND_OVER (token $TOKEN) already done by this run (run file)"
 elif ! skip; then
+  wait_for_nightly
   if hand_over; then
     record "hand-over $HAND_OVER token $TOKEN"
   else
