@@ -990,3 +990,9 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   "12 days is way too long there has to be a better way": investigation started (carry the old tape caches forward where the
   reader's changes do not alter them, proven byte-identical on 2026-11-30's re-capture; option history before 2025-01-22 from
   the request-budget API instead of bulk files; the droplet seeds 2025-01-22..2026-11-30).
+
+- 2026-12-02 08:05 MT: THE BUILD'S DOWNLOADS: ~1,282 FILES, NOT ~3,400 (`~/claude-artifacts/checks/build-acceleration.md`, read-only
+  study, 74 small API requests). The @14 tape caches are served as stored (D-574 D3); only the quote-book era (2025-08-27..2026-11-20,
+  308 sessions, 924 files) is re-captured; option history before 2025-01-22 via the API (~23,000 requests, 0 bulk files); 358
+  snapshots by bulk; the droplet seeds the rest. ~107 h at 12/h, overlapping the compute. X51 corrected (the earlier "every cache
+  re-captured, nightly degraded ~63 h" was wrong). The census re-captures its days first (~48 files).
