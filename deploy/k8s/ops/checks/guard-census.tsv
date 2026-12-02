@@ -1,7 +1,7 @@
 # The guard census of the release line (fix list E56; plan line 4.12.7): code <TAB> class <TAB> note. Read by checks/guards.py.
 # Seeded 2026-12-01 from evidence/phase1-rebuild/4.12.7/CENSUS.md (the 2026-11-29 branch union), reconciled with eng-rel4.
 ABOVE_CLOUD	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration value, source or field name (published value, class, identifier)
-ABOVE_DOMAIN	GROUND-UNDEFINED	census 2026-11-29: GROUND-UNDEFINED (no σ solves the price; arithmetic, Merton bounds)
+ABOVE_DOMAIN	ENGINE-FAULT	S7b 2026-12-02 X88 (C-220; engine D-731 (b)): the solver's bracket edge [0.001, 5], not the market's: engine-limited | was GROUND-UNDEFINED	census 2026-11-29: GROUND-UNDEFINED (no σ solves the price; arithmetic, Merton bounds)
 ACT01_PRESENT_PRODUCTION_INPUT	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration value, source or field name (published value, class, identifier)
 ACTUAL_FORWARD	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration value, source or field name (published value, class, identifier)
 ACTUAL_PAYOFF	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration value, source or field name (published value, class, identifier)
@@ -33,7 +33,7 @@ BEARISH_MARUBOZU	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration v
 BEFORE_SERIES	OUTSIDE-COUNT	census 2026-11-29: OUTSIDE-COUNT (NOT APPLICABLE / BEFORE DATA BEGINS by declared fact, 6.0 (b)(d)) (4.7.2: not yet observed)
 BELOW_75_COMPLETE	NOT-A-REASON	census 2026-11-29 appendix A: qualifier / observation code (D-570 vocabulary or a recorded fact; never withholds)
 BELOW_CLOUD	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration value, source or field name (published value, class, identifier)
-BELOW_DOMAIN	GROUND-UNDEFINED	census 2026-11-29: GROUND-UNDEFINED (no σ solves)
+BELOW_DOMAIN	ENGINE-FAULT	S7b 2026-12-02 X88 (C-220; engine D-731 (b)): the solver's bracket edge [0.001, 5], not the market's: engine-limited | was GROUND-UNDEFINED	census 2026-11-29: GROUND-UNDEFINED (no σ solves)
 BENCHMARK_UNAVAILABLE	GROUND-ABSENT	census 2026-11-29: GROUND-ABSENT
 BETWEEN_SESSIONS	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration value, source or field name (published value, class, identifier)
 BILL_CURVE_FINANCING_SPREAD_CARRY	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration value, source or field name (published value, class, identifier)
@@ -101,7 +101,7 @@ EMPTY_DELIVERED_POPULATION	GROUND-ABSENT	census 2026-11-29: GROUND-ABSENT; most 
 EMPTY_INTRADAY_CAPTURE	GROUND-ABSENT	census 2026-11-29: GROUND-ABSENT
 ENDPOINT_INVALID	GROUND-ABSENT	census 2026-11-29: GROUND-ABSENT (invalid input)
 ENDPOINT_SIGMA	NOT-A-REASON	census 2026-11-29 appendix A: qualifier / observation code (D-570 vocabulary or a recorded fact; never withholds)
-ENDPOINT_UNSOLVED	GROUND-UNDEFINED	census 2026-11-29: GROUND-UNDEFINED (endpoint outside the solver's domain)
+ENDPOINT_UNSOLVED	ENGINE-FAULT	S7b 2026-12-02 X88 (C-220; engine D-731 (b)): the solver's bracket edge [0.001, 5], not the market's: engine-limited | was GROUND-UNDEFINED	census 2026-11-29: GROUND-UNDEFINED (endpoint outside the solver's domain)
 ENGINE_FAULT	ENGINE-FAULT	census 2026-11-29: ENGINE-FAULT (6.0 column; containment, not a guard)
 ENGINE_NOT_APPLICABLE	NOT-A-REASON	census 2026-11-29 appendix A: comparison class
 ENGINE_VALUE_WITHHELD	NOT-A-REASON	census 2026-11-29 appendix A: comparison class
@@ -271,6 +271,7 @@ NOT_EXPOSED	NOT-A-REASON	census 2026-11-29 appendix A: run / control / provenanc
 NOT_INVERTED	NOT-A-REASON	census 2026-11-29 appendix A: qualifier / observation code (D-570 vocabulary or a recorded fact; never withholds)
 NOT_JSON	NOT-A-REASON	census 2026-11-29 appendix A: API error / operational status (no measurement withheld)
 NOT_LISTED	OUTSIDE-COUNT	census 2026-11-29: OUTSIDE-COUNT (NOT APPLICABLE / BEFORE DATA BEGINS by declared fact, 6.0 (b)(d)) (listing table)
+NOT_LISTED_AT_T	GROUND-ABSENT	S7b 2026-12-02 (engine D-795): the translated code T's chain does not list: nothing to measure at T, a missing count (h3-asset/src/act01_automatic.rs)
 NOT_MEANINGFUL_FOR_A_DEPOSIT_TAKING_INSTITUTION	OUTSIDE-COUNT	eng-rel4 2026-12-01: qualifier of NOT_APPLICABLE: enterprise value of a statement with deposit lines (vendors mark EV not meaningful for banks), fnd.rs:1503; read from the day's statement, so its dated table is fix-list B6 (filer regime)
 NOT_PROJECTED	NOT-A-REASON	census 2026-11-29 appendix A: API error / operational status (no measurement withheld)
 NOT_PUBLISHED	GROUND-ABSENT	census 2026-11-29: GROUND-ABSENT
@@ -350,6 +351,7 @@ OFFICIAL_VOLUME_UNAVAILABLE	NOT-A-REASON	census 2026-11-29: NOT A WITHHOLDING af
 OMP_NUM_THREADS	NOT-A-REASON	census 2026-11-29 appendix A: configuration / environment name
 ONE_LISTED_STRIKE	GROUND-UNDEFINED	fix list X76 (engine D-794, core C-211): VS-O01's strike-gap summary of an expiry that lists one strike, every row of the day admitted: no consecutive pair, no gap
 ONE_REAL_SPY_DAY	NOT-A-REASON	census 2026-11-29 appendix A: run / control / provenance state (no measurement withheld)
+ONE_SIDED_OFFER	NOT-A-REASON	S7b 2026-12-02 (engine D-802): M0-ANALYTICS' solver path label for an offer read at its own mark's sigma: a supported value's basis, withholds nothing
 OPENBLAS_NUM_THREADS	NOT-A-REASON	census 2026-11-29 appendix A: configuration / environment name
 OPEN_ASK	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration value, source or field name (published value, class, identifier)
 OPEN_BID	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration value, source or field name (published value, class, identifier)
@@ -365,7 +367,7 @@ OPT_META_20220609	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration 
 ORIGINAL_ACCEPTANCE	NOT-A-REASON	census 2026-11-29 appendix A: run / control / provenance state (no measurement withheld)
 OTHER_METHOD_VERSION	GROUND-OTHER-INSTRUMENT	census 2026-11-29: GROUND-OTHER-INSTRUMENT
 OTM_COUNTERPART	NOT-A-REASON	census 2026-11-29 appendix A: row-set label (h3-v03 RowSet)
-OUTSIDE_SOLVER_DOMAIN	MIXED	S8 2026-12-02 engine D-731 (b): NO_TIME_VALUE (price at or below exercise value) GROUND-UNDEFINED; BELOW_DOMAIN, ABOVE_DOMAIN and ENDPOINT_UNSOLVED are the solver's bracket [SIGMA_LO 0.001, SIGMA_HI 5] (h1-numerics/src/american.rs:738-739), a sigma exists outside it: ENGINE-LIMITED, 6.0's ENGINE FAULT column (the engine to name the cases apart: new fix-list line) | was GROUND-UNDEFINED: census 2026-11-29: GROUND-UNDEFINED
+OUTSIDE_SOLVER_DOMAIN	ENGINE-FAULT	S7b 2026-12-02 X88 (core C-220; engine D-731 (b), D-756): since D-756 the engine states NO_TIME_VALUE apart; OUTSIDE_SOLVER_DOMAIN is only a sigma outside the solver's bracket [0.001, 5] (BELOW_DOMAIN, ABOVE_DOMAIN, ENDPOINT_UNSOLVED): the engine's limit, the scorecard's ENGINE FAULT column | was MIXED	S8 2026-12-02 engine D-731 (b): NO_TIME_VALUE (price at or below exercise value) GROUND-UNDEFINED; BELOW_DOMAIN, A
 OUTSIDE_VALIDATED_SURFACE_WINDOW	RETIRED	RETIRED (8e067ecf, D-578 U13) | was FIX: census 2026-11-29: FIX (structural): a role that can never publish; compute it (180 days lies inside the 7-200-day fit) or remove the roles. Private: no reader coverage cost
 OUT_DIR	NOT-A-REASON	census 2026-11-29 appendix A: configuration / environment name
 OVERBOUGHT_BY_CONVENTION	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration value, source or field name (published value, class, identifier)
@@ -469,6 +471,7 @@ SAME_SLICE_SAME_FIT_SUPPORT	RETIRED	RETIRED (12e7a82e, D-576 4.4.2) | was NOT-A-
 SAME_WINDOW_PRIOR_READING	NOT-A-REASON	census 2026-11-29 appendix A: run / control / provenance state (no measurement withheld)
 SCALED_RESIDUAL_LOG_RATIO	NOT-A-REASON	X12 2026-12-02: h3-m0-analytics iv_change.rs ChangeKind (serde name): a change's arithmetic kind
 SCREAMING_SNAKE_CASE	NOT-A-REASON	census 2026-11-29 appendix A: configuration / environment name
+SECOND_PREDECESSOR_AT_T	GROUND-OTHER-INSTRUMENT	S7b 2026-12-02 (engine D-795, D-821): T's series under the code holds another contract's trades (D-246), or the contract has no code of its own at T
 SECTION_5_8_LATEST_BY_NATURAL_DATE	NOT-A-REASON	census 2026-11-29 appendix A: run / control / provenance state (no measurement withheld)
 SECURITY_CURRENCY_NOT_PROVED	GROUND-ABSENT	census 2026-11-29: GROUND-ABSENT
 SECURITY_TYPE_NOT_STATED	GROUND-ABSENT	census 2026-11-29: GROUND-ABSENT
@@ -688,6 +691,7 @@ ZERO_BY_STATEMENT_TOTAL	NOT-A-REASON	eng-rel4 2026-12-01: basis label: an absent
 ZERO_CALL_DENOMINATOR	GROUND-UNDEFINED	census 2026-11-29: GROUND-UNDEFINED (x/0)
 ZERO_DENOMINATOR	GROUND-UNDEFINED	census 2026-11-29: GROUND-UNDEFINED; PATH-L03-L07 and the 14 SAI-ACT01 shares are GROUND-CONDITIONAL (6.0 (h)); must go through 4.12.8's resolution-aware zero
 ZERO_ELIGIBLE_OI_MASS	GROUND-UNDEFINED	census 2026-11-29: GROUND-UNDEFINED (0/0)
+ZERO_LOG_DENOMINATOR	GROUND-UNDEFINED	S7b 2026-12-02 X88 (C-220; engine D-759): M0-IV-CHANGE's log ratio over a zero prior: arithmetically undefined (h3-m0-analytics/src/iv_change.rs)
 ZERO_OPEN_INTEREST	GROUND-UNDEFINED	census 2026-11-29: GROUND-UNDEFINED
 ZERO_POST_SESSION_EXPIRY_VOLUME	GROUND-UNDEFINED	census 2026-11-29: GROUND-UNDEFINED / GROUND-CONDITIONAL
 ZERO_PRIOR_OI_DENOMINATOR	GROUND-UNDEFINED	census 2026-11-29: GROUND-UNDEFINED
