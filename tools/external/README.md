@@ -148,6 +148,12 @@ extremes as Cboe's own index for the same market.
 
 ## OCC cleared volume (`occ.py`)
 
+**A by-hand check beside the product (C-192, fix list X66).** All product data comes from Intrinio (the owner's single-provider
+rule): OCC is outside the pipeline. Core never schedules this check, no job or release step runs it, and its result never
+feeds, gates or withholds a published value (priority 1: verification against independent references happens beside the
+product and is reported). It is run by hand on chosen days; what it finds goes to `docs/PROVIDER_FAULTS.md` (P-05, P-12) and
+to the owner.
+
 OCC's Volume Query (`marketdata.theocc.com/volume-query`, CSV, no key): cleared option contracts
 per underlying, option symbol (the standard root `EWZ` and adjusted roots such as `2EWZ`),
 call/put, exchange and account type (customer, firm, market maker). One request per date returns
@@ -177,8 +183,9 @@ every other symbol under the same underlying (listed by name).
 2. Put share, `|ours - OCC|`: <= 0.005 at >= 10,000 contracts, <= 0.02 at 1,000-10,000. Reasoning:
    a missing fraction f of contracts with put share p' moves the share by f |p' - p|; f <= 2% and
    |p' - p| <= 0.25 give 0.005.
-3. **Adjusted roots.** Our volume omits adjusted-root contracts today (EWZ 2026-11-12: `2EWZ`, 38%
-   of the underlying's cleared total); an engine fix is in progress. Where OCC has adjusted-root
+3. **Adjusted roots.** Declared when our volume was thought to omit adjusted-root contracts (EWZ 2026-11-12:
+   `2EWZ`, 38% of the underlying's cleared total; found on the first run to be FLEX, below). The engine counts the
+   listed chain, adjusted roots included, FLEX never reaching it (engine D-362, D-390). Where OCC has adjusted-root
    volume, ours is judged against both totals with bands 1-2:
    - `PASS_ALL_ROOTS`: inside against standard + adjusted (the fix's target);
    - `ADJUSTED_MISSING`: inside against the standard root only. The known gap: listed with the
@@ -187,9 +194,9 @@ every other symbol under the same underlying (listed by name).
    Where OCC has no adjusted root the two totals are one and the verdict is PASS or FAIL.
 4. NOT_COMPARABLE: our role withheld (state and reason) or OCC has no rows for the underlying.
 
-Pass (`pass`) = no FAIL. `pass_all_roots` = no FAIL and no ADJUSTED_MISSING. **The gate is `pass`
-while the engine's adjusted-root fix is pending and `pass_all_roots` from the first engine build
-that carries it.** The adjusted-root gap is reported on every day either way.
+Pass (`pass`) = no FAIL. `pass_all_roots` = no FAIL and no ADJUSTED_MISSING. Both are verdicts the run reports, not
+a gate (C-192): the expected verdict for an engine build with D-390 is `pass_all_roots` less the FLEX volume (below).
+The adjusted-root gap is reported on every day either way.
 
 Seen: the research pilot compared SPY, NVDA, IWM, TSLA, AAPL, GLD, MSTR, EWZ, XLU and UUP on
 2026-11-12 (and MSTR's `2MSTR`); those security-days are `seen`, all others `blind`.

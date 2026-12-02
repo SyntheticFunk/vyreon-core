@@ -5474,3 +5474,14 @@ a recorded span before the provider's page (D-700, `h3-replay` `listing_exchange
 through `conditions::listing_market`, which names Network A's and the UTP tape's listing market by the tape and reads the MIC
 only on Network B (read on eng-rel4 54329fe7): so a cache's `listing_market_stated` and every derived value are unchanged, and
 no cache is re-derived. The record states the facts where the provider's page now restates XNAS for every past session.
+
+## C-192 — The OCC comparison is a by-hand check beside the product, outside the single-provider pipeline (fix list X66; C8a, P-05, P-12; stream S12; 2026-12-02)
+*State: RECORDED (`tools/external/README.md` "OCC cleared volume", `occ.py`'s docstring). Nothing to build.*
+Every product input comes from Intrinio (the owner's single-provider rule), so OCC's Volume Query is never a pipeline source.
+`occ.py` is a verification against an independent record (PRODUCT_INTENT priority 1: "verification against independent
+references happens beside the product and is reported"): run by hand on chosen days, never scheduled by core, never run by a
+job or a release step, its verdict never feeding, gating or withholding a value. Its README called `pass` "the gate"; that word
+goes: `pass` and `pass_all_roots` are reported verdicts. Rule 3's "our volume omits adjusted roots; a fix in progress" is brought
+to the engine's D-362/D-390 (adjusted roots counted, FLEX never reaching the engine); the bands are unchanged. Running it by hand
+is by design, not a missing automation (AGENTS "a step done by hand a second time"): a scheduled check would bring a second
+provider into core's machinery. PROVIDER_FAULTS P-05 and P-12 already say "run by hand today" (C8a, core c82b676).
