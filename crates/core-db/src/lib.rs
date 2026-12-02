@@ -28,6 +28,7 @@ pub mod republish;
 pub mod runview;
 pub mod spend;
 pub mod stoprule;
+pub mod stream_census;
 pub mod tape;
 pub mod universe;
 pub mod watch;

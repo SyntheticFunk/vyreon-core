@@ -1,5 +1,5 @@
 //! C-097 (owner, 2026-11-26: "In general, you shouldn't have to go looking"): the run states its own timings
-//! and withholdings. It only reads what is stored and writes its own counts (`core.withheld_tally`,
+//! and withholdings. It only reads what is stored and writes its own counts (`core.withheld_tally` and `core.stream_tally`, read together as `core.tally`;
 //! `core.withheld_counted`): what each published revision withholds, counted once in bounded batches by the
 //! watch; a published day's flags for the progress channel (slow against its build's usual day, idle for the
 //! captures' cutoffs, refused by the provider, a withholding on many more assets than usual); the digest's
@@ -104,6 +104,8 @@ pub async fn count_uncounted(c: &mut impl GenericClient, profile: &str, now: &st
             )
             .await
             .map_err(db)?;
+            // C-150 (fix list X3): what the bodies' product streams state, per object (`stream_census`)
+            crate::stream_census::count(&tx, &batch).await?;
             tx.execute("INSERT INTO core.withheld_counted (revision_id) SELECT unnest($1::bigint[])", &[&batch]).await.map_err(db)?;
         }
         tx.commit().await.map_err(db)?;
@@ -227,14 +229,14 @@ pub async fn day_flags(c: &impl GenericClient, base: i64) -> Result<(DayFlags, b
             "WITH d AS (SELECT revision_id, profile_id, published_at FROM vyreon.day_revision WHERE revision_id = $1),
                   day AS (SELECT revision_id FROM d UNION SELECT l.revision_id FROM vyreon.day_revision l WHERE l.base_revision = $1 AND l.day_local AND l.published_at IS NOT NULL),
                   today AS (SELECT w.measurement_id, w.reason, count(DISTINCT o) AS assets
-                            FROM core.withheld_tally w JOIN day USING (revision_id), unnest(w.objects) o WHERE w.reason <> ALL($2::text[]) GROUP BY 1, 2),
+                            FROM core.tally w JOIN day USING (revision_id), unnest(w.objects) o WHERE w.reason <> ALL($2::text[]) GROUP BY 1, 2),
                   prior AS (SELECT p.revision_id FROM vyreon.day_revision p, d
                             WHERE p.base_revision IS NULL AND p.state = 'PUBLISHED' AND p.profile_id = d.profile_id AND p.published_at < d.published_at
                               AND EXISTS (SELECT FROM core.withheld_counted k WHERE k.revision_id = p.revision_id)
                             ORDER BY p.published_at DESC LIMIT $3),
                   was AS (SELECT p.revision_id AS base, w.measurement_id, w.reason, count(DISTINCT o) AS assets
                           FROM prior p JOIN vyreon.day_revision x ON x.revision_id = p.revision_id OR (x.base_revision = p.revision_id AND x.day_local)
-                          JOIN core.withheld_tally w ON w.revision_id = x.revision_id, unnest(w.objects) o GROUP BY 1, 2, 3)
+                          JOIN core.tally w ON w.revision_id = x.revision_id, unnest(w.objects) o GROUP BY 1, 2, 3)
              SELECT t.measurement_id, t.reason, t.assets,
                     (SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY COALESCE(w.assets, 0))
                      FROM prior p LEFT JOIN was w ON w.base = p.revision_id AND w.measurement_id = t.measurement_id AND w.reason = t.reason),

@@ -313,7 +313,9 @@ async fn read_census(client: &Client, profile: &str, first: &str, last: &str, bu
         .map_err(db)?;
     // C-097: when every kept revision's withholdings are counted (`core.withheld_tally`, the watch's), the census
     // is a sum over the counts; else the bodies are read as before. The lines are the same either way. With a
-    // build asked the bodies are read: the counts are a revision's, carried rows among them (C-098 13).
+    // build asked the bodies are read: the counts are a revision's, carried rows among them (C-098 13). C-150 (fix list X3): a
+    // body's product stream is read from its counts per object (`core.stream_tally`), never from the stream here: a revision
+    // the watch has not counted yet contributes its bodies only.
     let uncounted: i64 = client
         .query_one(
             &format!("WITH kept AS ({KEPT}) SELECT count(*) FROM kept k WHERE NOT EXISTS (SELECT FROM core.withheld_counted w WHERE w.revision_id = k.revision_id)"),
@@ -328,7 +330,7 @@ async fn read_census(client: &Client, profile: &str, first: &str, last: &str, bu
             .query(
                 &format!(
                     "WITH kept AS ({KEPT}),
-                          t AS (SELECT k.represented_date, w.* FROM kept k JOIN core.withheld_tally w USING (revision_id)),
+                          t AS (SELECT k.represented_date, w.* FROM kept k JOIN core.tally w USING (revision_id)),
                           s AS (SELECT measurement_id, grain, reason, sum(n)::bigint AS n, count(DISTINCT represented_date) AS days,
                                        min(represented_date)::text AS first, max(represented_date)::text AS last FROM t GROUP BY 1, 2, 3),
                           a AS (SELECT t.measurement_id, t.grain, t.reason, count(DISTINCT o) AS assets, (array_agg(DISTINCT o ORDER BY o))[1:5] AS examples
@@ -343,8 +345,12 @@ async fn read_census(client: &Client, profile: &str, first: &str, last: &str, bu
         client
             .query(
                 &format!(
-                    "WITH kept AS ({KEPT}), m AS ({ROWS}), r AS ({stated})
-                     SELECT measurement_id, grain, reason, reason = ANY($5::text[]), count(*), count(DISTINCT object_id), count(DISTINCT represented_date),
+                    "WITH kept AS ({KEPT}), m AS ({ROWS}),
+                          r AS (SELECT s.measurement_id, s.object_id, s.represented_date, s.grain, s.reason, 1 AS n FROM ({stated}) s
+                                UNION ALL
+                                SELECT m.measurement_id, m.object_id, m.represented_date, t.grain, t.reason, t.n
+                                FROM m JOIN core.stream_tally t ON t.revision_id = m.revision_id AND t.measurement_id = m.measurement_id AND t.object_id = m.object_id)
+                     SELECT measurement_id, grain, reason, reason = ANY($5::text[]), sum(n)::bigint, count(DISTINCT object_id), count(DISTINCT represented_date),
                             min(represented_date)::text, max(represented_date)::text, (array_agg(DISTINCT object_id ORDER BY object_id))[1:5]
                      FROM r GROUP BY 1, 2, 3 ORDER BY 5 DESC, 1, 2, 3",
                     stated = stated("m"),

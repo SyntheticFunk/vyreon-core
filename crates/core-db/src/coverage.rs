@@ -22,7 +22,7 @@
 //! to no reader at all are reported apart (`PRIVATE_SENSORS`, C-105). The gate is `GATE_PCT` of complete readings on
 //! every object (plan line 6.4).
 //!
-//! Everything here reads the counts (`core.withheld_tally`) and the rows' keys of `vyreon.measurement`; no body is
+//! Everything here reads the counts (`core.tally`: the bodies' and their product streams', C-150) and the rows' keys of `vyreon.measurement`; no body is
 //! read. A revision not counted yet is left out and said, never read as complete. Nothing here schedules, leases or
 //! publishes. The read is one statement whose answer is one JSON document (`PROJECTION`), so the same classes can be
 //! computed from that document read any other way (`vyreon-core canary --projection`).
@@ -59,6 +59,23 @@ pub const NOT_APPLICABLE_FACTS: [(&str, &str); 5] = [
     ("FIELD-SUB01", "k3_state and k5_state: the measurement is the rank-one projector (plan line 4.8.3)"),
     ("CDD-FND01", "the banking template's ratios for the other filers, current ratio for JPM, quarterly-only pieces for a 20-F filer (Table A; FILING_REGIMES)"),
     ("CDD-CAPVAL01", "JPM's enterprise value (a deposit-taking institution, D-260; Table A)"),
+];
+/// X3 (C-150, fix list S5; B6's M0 rows): the NOT_APPLICABLE an M0 axis states by its own expiry, a dated fact of the
+/// option contract (its expiry date, the axis's label): each (the reason, the expiry's relation to the reading's day, the
+/// fact). A piece stating one is NOT APPLICABLE when its group's expiry label shows the relation (`stream_census`, grain
+/// `axis_expiry`); where the label does not show it, it stays at the grain `axis` and is ABSENT. Read in the engine
+/// (eng-rel4): EXPIRED_BEFORE_T (`h3-m0-analytics/src/bin/probe_iv_change_full.rs` `unpaired_result`, an axis of T-5 whose
+/// expiry is before T) and EXPIRES_AT_THE_CLOSE (`iv_profile_groups.rs` `same_day_not_applicable`, D-096, an axis expiring
+/// on T). M0-IV-CHANGE's NO_PRIOR_HISTORY (an expiry listed after T-5) is not here: no dated table of expiry listings is
+/// held, and the engine states it from T-5's admitted chain, the day's data; it is ABSENT.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Expiry {
+    Before,
+    On,
+}
+pub const EXPIRY_FACTS: [(&str, Expiry, &str); 2] = [
+    ("EXPIRED_BEFORE_T", Expiry::Before, "the axis's expiry is before the day: its contracts have expired, so no change to T exists"),
+    ("EXPIRES_AT_THE_CLOSE", Expiry::On, "the axis's expiry is the day: its options expire at the close, so no volatility is quoted after it"),
 ];
 /// C-120 (plan line 6.0 (d), (f); engine D-582 row 14 as amended, eng-s17 `capval.rs:533-538`): the absences a filing
 /// regime makes NOT APPLICABLE, each (the sensor, the reason its piece states, the form of the regime, the fact). The
@@ -626,7 +643,7 @@ WITH kept AS MATERIALIZED (
                OR COALESCE((SELECT o.engine_build FROM vyreon.day_revision o WHERE o.revision_id = m.carried_from_revision), k.engine_build) = $4)),
      p AS (
         SELECT w.revision_id, k.represented_date::text AS day, k.layer, w.measurement_id, o AS object_id, w.grain, w.reason
-        FROM kept k JOIN core.withheld_tally w USING (revision_id), unnest(w.objects) o
+        FROM kept k JOIN core.tally w USING (revision_id), unnest(w.objects) o
         WHERE k.counted
           AND ($4::text IS NULL OR EXISTS (
                 SELECT FROM vyreon.measurement m
@@ -683,7 +700,7 @@ pub async fn project(c: &impl GenericClient, profile: &str, which: Revisions<'_>
 
 /// The census class of one stated piece of a reading of `measurement` of `object` on `day` (6.0, in this order: an
 /// engine fault is always said; then a piece before the data begins (by its sensor's dates, or its role's: the grain
-/// `before`); a withholding without a ground (C-127); a conditional role; a private role; undefined; not applicable by an
+/// `before`); a withholding without a ground (C-127); an M0 axis's expiry (C-150, `EXPIRY_FACTS`); a conditional role; a private role; undefined; not applicable by an
 /// outside fact; else absent).
 pub fn piece_class(p: &Projection, day: &str, measurement: &str, object: &str, grain: &str, reason: &str) -> &'static str {
     if crate::watch::ENGINE_REASONS.contains(&reason) {
@@ -701,10 +718,13 @@ pub fn piece_class(p: &Projection, day: &str, measurement: &str, object: &str, g
     if let Some((_, _, _, form)) = REGIME_ANCHORS.iter().find(|(_, _, g, _)| *g == grain) {
         return if filing_regime(object, day) == Some(*form) { NOT_APPLICABLE } else { ABSENT };
     }
+    if grain == crate::stream_census::AXIS_EXPIRY {
+        return NOT_APPLICABLE;
+    }
     if grain == CONDITIONAL_GRAIN || CONDITIONAL_ROLES.iter().any(|(m, r, _)| *m == measurement && *r == reason) {
         return CONDITIONAL;
     }
-    if grain == "private" {
+    if grain == "private" || grain == crate::stream_census::AXIS_PRIVATE {
         return PRIVATE;
     }
     if UNDEFINED_ON_THE_DAY_REASONS.contains(&reason) {
@@ -1242,7 +1262,7 @@ pub async fn dark(c: &impl GenericClient, profile: &str, now: &str) -> Result<Ve
                           FROM vyreon.day_revision d
                           WHERE d.state = 'PUBLISHED' AND d.profile_id = $1 AND d.published_at <= $2::text::timestamptz),
                   -- the counted pieces that are losses: outside the census's count are not (C-110)
-                  tally AS MATERIALIZED (SELECT w.* FROM core.withheld_tally w JOIN rev USING (revision_id)
+                  tally AS MATERIALIZED (SELECT w.* FROM core.tally w JOIN rev USING (revision_id)
                                          WHERE w.grain NOT IN ('private', 'conditional', 'before') AND w.measurement_id || '|' || w.reason <> ALL($6::text[])),
                   pub AS (SELECT day FROM rev GROUP BY day HAVING bool_and(counted)),
                   cal AS (SELECT s.session AS day, p.day IS NOT NULL AS has,
