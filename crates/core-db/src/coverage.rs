@@ -125,8 +125,8 @@ pub const FILER_ABSENCE_CLASS: &str = "ABSENT";
 /// covariance over SPY's variance of 0, `technical.rs:215,851`) and FLAT_LEVEL_RANGE ((x - lo) / (hi - lo) with hi = lo,
 /// `lib.rs:1115`). LOG_OF_NON_POSITIVE was already here (C-120). Not added: ZERO_SPOT (`lib.rs:780` passes it to
 /// `science::quotient` but reads only the value, so a zero spot is stated NO_POSITIVE_GAMMA_CELLS: the engine never states
-/// it). INSUFFICIENT_ELIGIBLE and DEGENERATE_INPUT stay ABSENT: each is stated both for an undefined statistic (nothing
-/// eligible, a constant series) and for missing inputs, and the tally names no role, so a per-role decision is owed.
+/// it). INSUFFICIENT_ELIGIBLE and DEGENERATE_INPUT are not here: each is stated both for an undefined statistic (nothing
+/// eligible, a constant series) and for missing inputs, so they are classed per role (C-205, `UNDEFINED_ROLES`).
 /// C-171 (fix list X45; engine D-652, E54.27, `h5-derived/src/lib.rs:2075`): SMILE_SLOPE_NOT_A_PROBABILITY, a 30-day
 /// probability whose smile slope −∂C/∂K lies outside [0, 1]: the digital's price is the slope discounted
 /// (Breeden-Litzenberger, 1978, from memory, not re-read), and static no-arbitrage bounds it in [0, 1]; a smile outside the
@@ -217,6 +217,30 @@ pub const CONDITIONAL_ROLE_SUFFIXES: [(&str, &str, &str, &str); 10] = [
 ];
 /// The grain at which the count states a piece of `CONDITIONAL_ROLE_SUFFIXES` (6.0 (h)).
 pub const CONDITIONAL_GRAIN: &str = "conditional";
+/// C-205 (fix list B5; 6.0: "arithmetically undefined on that day's data"): the pieces whose DEGENERATE_INPUT means exactly
+/// that, each read in the engine (eng-rel4 54329fe7) where it states the reason: (the sensor, the piece id's suffix, "" for
+/// every piece of the sensor, the reason, what is undefined and where). A piece of one is stated at the grain `undefined`
+/// (`census::stated`, migration 0095) and is UNDEFINED ON THE DAY; the same reason anywhere else stays ABSENT. The sites
+/// read and not here (C-206): every INSUFFICIENT_ELIGIBLE (a count below a minimum because members were withheld, an
+/// endpoint absent, or a set empty for causes the piece does not tell apart, such as an expiry with one strike or one whose
+/// other strike's row was not admitted), and the DEGENERATE_INPUT of SAI-PD01 (a zero MAD over two values or more, or over
+/// the one value its 125 withheld references left), of FIELD's correlation kernels on RMT01, SUB01, SYNC01 and FDSYNC01
+/// (a constant column, or fewer than two rows), of FIELD-GRP01 (a one-member group, or its pairs withheld), of
+/// DLM-BETA's `beta_1y` (on a constant asset cov/var is 0, a value; withheld only by the formula through the correlation)
+/// and of E17's replay owners (`UNGROUNDED_WITHHOLDINGS`). No body in the store states a piece of the table (read-only
+/// 2026-12-02: DEGENERATE_INPUT only on E17's DLM-VWAP and PCR-UPATH-I01): untested until a real day.
+pub const UNDEFINED_ROLES: [(&str, &str, &str, &str); 8] = [
+    ("PATH-L01", "", "DEGENERATE_INPUT", "a log return, change or continuation of validated positive bars that is not finite (`h3-path/src/lib.rs:122`, `result.rs:705`)"),
+    ("PATH-L02", "", "DEGENERATE_INPUT", "a log range ratio of validated positive bars that is not finite (`h3-path/src/lib.rs:156`)"),
+    ("PATH-L03-L07", "", "DEGENERATE_INPUT", "a five-session change of finite window metrics that is not finite (`h3-path/src/w21.rs:291`)"),
+    ("VS-P01", "", "DEGENERATE_INPUT", "a log return or continuation of finite positive closes that is not finite (`h3-p01/src/lib.rs:439, 481`)"),
+    ("DLM-BETA", "correlation_63", "DEGENERATE_INPUT", "a Pearson correlation of returns of which the asset's have no variance (`h5-derived/src/technical.rs:231`)"),
+    ("DLM-BETA", "correlation_1y", "DEGENERATE_INPUT", "a Pearson correlation of a series without variance over the pair's sessions (`h5-derived/src/technical.rs:884-888`; FIELD-DEP01's)"),
+    ("FIELD-DEP01", "", "DEGENERATE_INPUT", "a pair's Pearson or Spearman on two common rows or more, one series constant (`h5-field/src/dep.rs:82`, `numerics.rs:156`)"),
+    ("FIELD-MHDEP01", "", "DEGENERATE_INPUT", "a pair's Pearson or beta on two common returns or more over a variance zero to its resolution (`h5-field/src/intraday.rs:337`)"),
+];
+/// The grain at which the count states a piece of `UNDEFINED_ROLES`.
+pub const UNDEFINED_GRAIN: &str = "undefined";
 /// C-107 (plan line 6.0 (f), (d); engine D-573, plan line 4.6.6): the filing regimes of the company filers, outside
 /// facts read from each issuer's own filings (the latest periodic report's form, 17 CFR 240.13a-11(b) and
 /// 240.13a-16): a 20-F filer reports annually and furnishes its results on Form 6-K, so its quarterly-only pieces
@@ -728,7 +752,7 @@ pub async fn project(c: &impl GenericClient, profile: &str, which: Revisions<'_>
 
 /// The census class of one stated piece of a reading of `measurement` of `object` on `day` (6.0, in this order: an
 /// engine fault is always said; then a piece before the data begins (by its sensor's dates, or its role's: the grain
-/// `before`); a withholding without a ground (C-127); an M0 axis's expiry (C-150, `EXPIRY_FACTS`); a conditional role; a private role; undefined; not applicable by an
+/// `before`); a withholding without a ground (C-127); an M0 axis's expiry (C-150, `EXPIRY_FACTS`); a conditional role; a private role; undefined (by its reason, or at the grain `undefined`, C-205); not applicable by an
 /// outside fact; else absent).
 pub fn piece_class(p: &Projection, day: &str, measurement: &str, object: &str, grain: &str, reason: &str) -> &'static str {
     if crate::watch::ENGINE_REASONS.contains(&reason) {
@@ -755,7 +779,7 @@ pub fn piece_class(p: &Projection, day: &str, measurement: &str, object: &str, g
     if grain == "private" || grain == crate::stream_census::AXIS_PRIVATE {
         return PRIVATE;
     }
-    if UNDEFINED_ON_THE_DAY_REASONS.contains(&reason) {
+    if grain == UNDEFINED_GRAIN || UNDEFINED_ON_THE_DAY_REASONS.contains(&reason) {
         return UNDEFINED_ON_THE_DAY_CLASS;
     }
     if NOT_APPLICABLE_REASONS.contains(&reason) && NOT_APPLICABLE_FACTS.iter().any(|(m, _)| *m == measurement) {

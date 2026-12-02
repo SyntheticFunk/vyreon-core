@@ -49,9 +49,9 @@ CARRY_NOT_IDENTIFIED	GROUND-ABSENT	eng-rel4 2026-12-01: since D-576 4.4.6 (a555d
 CASH_FLOW	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration value, source or field name (published value, class, identifier)
 CENTRAL_FIT_UNAVAILABLE	GROUND-UNDEFINED	eng-rel4 2026-12-01: an empty central member set (published INSUFFICIENT_ELIGIBLE), h3-m0-analytics/src/iv_profile.rs:535; the 7/2 minimum went for the central profile in D-576 4.4.5 (109dd405); the scenario gates are CHANGED_RECONSTRUCTION_SUPPORT (E45) | was UNCLASSIFIED: census 2026-11-29: BEING RETIRED by 4.4 (eng-s11, in progress; per plan text) (4.4.5 three-quote minimum, counts recorded)
 CERTIFICATE_STRIKE_ORDINAL	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration value, source or field name (published value, class, identifier)
-CHANGED_CALIBRATION_SUPPORT	RETIRED	RETIRED (not in eng-rel4) | was UNCLASSIFIED: census 2026-11-29: BEING RETIRED by 4.4 (eng-s11, in progress; per plan text) (4.4.8)
+CHANGED_CALIBRATION_SUPPORT	NOT-A-REASON	X12 2026-12-02: an enum variant's name (iv_change.rs WithholdReason) no path constructs (D-043: a changed calibration set is compared); its mapping INCOMPATIBLE_COMMON_SUPPORT is never reached through it | was RETIRED: RETIRED (not in eng-rel4) | was UNCLASSIFIED: census 2026-11-29: BEING RETIRED by 4.4 (eng-s11, in progress; per plan text) (4.4.8)
 CHANGED_FIT_MEMBERSHIP	RETIRED	RETIRED (12e7a82e, D-576 4.4.1/4.4.2) | was UNCLASSIFIED: census 2026-11-29: BEING RETIRED by 4.4 (eng-s11, in progress; per plan text) (4.4.2)
-CHANGED_FIT_SUPPORT	RETIRED	RETIRED (not in eng-rel4) | was UNCLASSIFIED: census 2026-11-29: BEING RETIRED by 4.4 (eng-s11, in progress; per plan text) (4.4.8); M0-IV-CHANGE is a private measurement (outside the count)
+CHANGED_FIT_SUPPORT	NOT-A-REASON	X12 2026-12-02: an enum variant's name (iv_change.rs WithholdReason) no path constructs (D-043: a changed fit set is compared); its mapping INCOMPATIBLE_COMMON_SUPPORT is never reached through it | was RETIRED: RETIRED (not in eng-rel4) | was UNCLASSIFIED: census 2026-11-29: BEING RETIRED by 4.4 (eng-s11, in progress; per plan text) (4.4.8); M0-IV-CHANGE is a private measurement (outside the count)
 CHANGED_RECONSTRUCTION_SUPPORT	FIX	eng-rel4 2026-12-01: E45a+b (M0-IV-PROFILE's scenario gates 3/1 and 7/2, h3-m0-analytics/src/iv_profile.rs:577-590) and E46a+b (M0-GAMMA's 1% scenario exclusion, h3-m0-gamma/src/lib.rs:423) | was UNCLASSIFIED: census 2026-11-29: BEING RETIRED by 4.4 (eng-s11, in progress; per plan text) (4.4.8: publish over the common support with THIN_INPUT)
 CHANGED_SELECTED_SLICE	NOT-A-REASON	eng-rel4 2026-12-01: only an entry in FIELD's reason precedence list (h5-field/src/option_field.rs:60); no producer since D-576 4.4.2 (12e7a82e) | was UNCLASSIFIED: census 2026-11-29: BEING RETIRED by 4.4 (eng-s11, in progress; per plan text) (4.4.2: CHANGED_SELECTED_SLICE goes)
 CHARM_NOT_RESOLVED	FIX	eng-rel4 2026-12-01: E54.26 (one solved row without charm withholds the totals, h5-derived/src/lib.rs:1882) | was FIX: census 2026-11-29: PLANNED (4.0.8 triage names it); by the lens a FIX: charm totals over the rows that resolve, the unresolved count beside them (as D-228 does for delta/gamma)
@@ -78,6 +78,7 @@ CTA_B	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration value, sourc
 CURRENCY_FROM_PROVIDER_SECURITY_RECORD	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration value, source or field name (published value, class, identifier)
 CURRENCY_TRANSLATED_BY_PROVIDER_AT_PERIOD_RATE	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration value, source or field name (published value, class, identifier)
 CURRENT_RATIO_WITHHELD	GROUND-ABSENT	census 2026-11-29: GROUND-ABSENT (inherits the parent's ground)
+CURRENT_RETURNED_POPULATION	NOT-A-REASON	X12 2026-12-02: h3-m0-contract schema.rs TemporalBasis (serde name): a population's temporal basis label
 CURRENT_VINTAGE_RECONSTRUCTION	NOT-A-REASON	census 2026-11-29 appendix A: qualifier / observation code (D-570 vocabulary or a recorded fact; never withholds)
 DAILY_CLOSE	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration value, source or field name (published value, class, identifier)
 DAILY_METRICS	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration value, source or field name (published value, class, identifier)
@@ -143,6 +144,7 @@ FLOW_OVER_120_CALENDAR_DAYS	NOT-A-REASON	census 2026-11-29 appendix A: label, en
 FOLLOWS_MARKET_CAP	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration value, source or field name (published value, class, identifier)
 FORECAST_CAPTURED_AFTER_SESSION	NOT-A-REASON	census 2026-11-29 appendix A: qualifier / observation code (D-570 vocabulary or a recorded fact; never withholds)
 FORWARD_NOT_OBSERVED	NOT-A-REASON	census 2026-11-29 appendix A: spot-binding label
+FRED_FALLBACK	NOT-A-REASON	X12 2026-12-02: h3-iv-surface inputs.rs CurveSource (serde name): the curve's source in a capture
 FREE_REPORT_64	NOT-A-REASON	census 2026-11-29 appendix A: run / control / provenance state (no measurement withheld)
 FUNDAMENTALS_CURRENCY_DIFFERS_FROM_SECURITY_CURRENCY	GROUND-OTHER-INSTRUMENT	census 2026-11-29: GROUND-OTHER-INSTRUMENT (another unit; 4.6.3 provider dollar basis where the provider states it)
 FUNDAMENTALS_NOT_READ	GROUND-ABSENT	eng-rel4 2026-12-01: qualifier of MISSING_REQUIRED_INPUT: the fundamentals capture was not read (status not ok), h5-company/src/science/fnd.rs:1972
@@ -153,6 +155,7 @@ FY_MINUS_Q3_YTD	NOT-A-REASON	eng-rel4 2026-12-01: derivation method label of a q
 GAMMA_INVALID	GROUND-ABSENT	census 2026-11-29: GROUND-ABSENT (invalid input)
 GAMMA_MISSING	GROUND-ABSENT	census 2026-11-29: GROUND-ABSENT
 GAMMA_REPRICING_FAILED	GROUND-ABSENT	eng-rel4 2026-12-01: since D-579 U1 (8618b801) a grid point is unknown only where no contract of the book reprices, and the flip is withheld only when the known points show no sign change and a point is unknown, h3-iv-surface/src/stage.rs:603 | was FIX: census 2026-11-29: FIX: profile over the contracts that reprice at each point, unresolved OI share per point recorded (D-228's cover rule); flip from resolved points, an unknown point between two resolved points of opposite sign widens the bracket (stated uncertainty)
+GAMMA_THIN_INPUT	NOT-A-REASON	S7a 2026-12-02: M0-GAMMA's assumption code (h3-m0-gamma lib.rs:331, D-605 E46): a geometry from fewer than twenty positive cells, stated beside the published value
 GAMMA_UNDERFLOW	FIX	eng-rel4 2026-12-01: E14 (h3-g01/src/lib.rs:327, result.rs:182) | was FIX: census 2026-11-29: FIX: publish the computed share (4.12.8: a result below resolution is zero, not withheld)
 GAMMA_ZERO	FIX	eng-rel4 2026-12-01: E14 (h3-g01/src/lib.rs:324, result.rs:182) | was FIX: census 2026-11-29: FIX: a zero gamma gives a share of 0, a measurement (D-570 A4: a delivered zero publishes)
 GARMAN_KLASS	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration value, source or field name (published value, class, identifier)
@@ -176,9 +179,9 @@ IMPLIED_SHARE_COUNT_DIFFERS	NOT-A-REASON	census 2026-11-29 appendix A: compariso
 IMPLIED_VOLATILITY	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration value, source or field name (published value, class, identifier)
 INCOMPATIBLE_COMMON_SUPPORT	MIXED	eng-rel4 2026-12-01: MHDEP01's 75% pair gate retired by D-578 U4 (45dcdf6d: two common returns); sites now: FIELD roster with no member on every recorded session UNDEFINED (h5-field/src/daily.rs:319, rmt.rs:385, intraday.rs:433), a pair under two common returns / DEP01 under two rows UNDEFINED (intraday.rs:289, dep.rs:80, 160), P01 return or continuation with an endpoint level absent ABSENT (h3-p01/src/lib.rs:455, 491), M0-GAMMA-CHANGE with no common positive cell UNDEFINED or another method digest OTHER-INSTRUMENT (h3-m0-gamma/src/change.rs:117-135; input_branch is one constant, american::branch_id) | was FIX: census 2026-11-29: MIXED: N=0 / count 0 is GROUND-ABSENT (pre-2025-09-04 no quotes; label should say absent); FIELD-MHDEP01's 75% pair gate is FIX (4.7.1's rule not applied at this site: arithmetic minimum 2, BELOW_75_COMPLETE label); the first build's 1.27M were mostly the pre-4.8.1 roster rule, RETIRED by 4.8.1 (eng-s8 1bbc2361)
 INCOMPATIBLE_INPUT_BRANCH	RETIRED	RETIRED (not in eng-rel4) | was GROUND-OTHER-INSTRUMENT: census 2026-11-29: GROUND-OTHER-INSTRUMENT
-INCOMPATIBLE_METHOD	RETIRED	RETIRED (not in eng-rel4) | was GROUND-OTHER-INSTRUMENT: census 2026-11-29: GROUND-OTHER-INSTRUMENT
-INCOMPATIBLE_REPRESENTATION	RETIRED	RETIRED (not in eng-rel4) | was GROUND-OTHER-INSTRUMENT: census 2026-11-29: GROUND-OTHER-INSTRUMENT (a change of representation is a change of instrument)
-INCOMPATIBLE_UNIT	RETIRED	RETIRED (not in eng-rel4) | was GROUND-OTHER-INSTRUMENT: census 2026-11-29: GROUND-OTHER-INSTRUMENT
+INCOMPATIBLE_METHOD	GROUND-OTHER-INSTRUMENT	X12 2026-12-02: an enum variant's name (h3-m0-analytics iv_change.rs WithholdReason), never written as it stands: bin/probe_iv_change_full.rs:176-184 publishes it as PROVIDER_ANALYTIC_UNRESOLVED: T's and T-5's endpoints carry different method ids (another definition) | was RETIRED: RETIRED (not in eng-rel4) | was GROUND-OTHER-INSTRUMENT: census 2026-11-29: GROUND-OTHER-INSTRUMENT
+INCOMPATIBLE_REPRESENTATION	GROUND-OTHER-INSTRUMENT	X12 2026-12-02: an enum variant's name (h3-m0-analytics iv_change.rs WithholdReason), never written as it stands: bin/probe_iv_change_full.rs:176-184 publishes it as REPRESENTATION_INCOMPATIBLE: T's and T-5's endpoints carry different representations | was RETIRED: RETIRED (not in eng-rel4) | was GROUND-OTHER-INSTRUMENT: census 2026-11-29: GROUND-OTHER-INSTRUMENT (a change of representation is a change of instrument)
+INCOMPATIBLE_UNIT	GROUND-OTHER-INSTRUMENT	X12 2026-12-02: an enum variant's name (h3-m0-analytics iv_change.rs WithholdReason), never written as it stands: bin/probe_iv_change_full.rs:176-184 publishes it as PROVIDER_ANALYTIC_UNRESOLVED: T's and T-5's endpoints carry different units | was RETIRED: RETIRED (not in eng-rel4) | was GROUND-OTHER-INSTRUMENT: census 2026-11-29: GROUND-OTHER-INSTRUMENT
 INCOMPLETE_PAGINATION	GROUND-ABSENT	census 2026-11-29: GROUND-ABSENT
 INDPRO_INDEX	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration value, source or field name (published value, class, identifier)
 INSIDER_FILING	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration value, source or field name (published value, class, identifier)
@@ -188,11 +191,12 @@ INSUFFICIENT_ELIGIBLE	MIXED	census 2026-11-29: MIXED: history/context sites GROU
 INSUFFICIENT_HISTORY	GROUND-UNDEFINED	census 2026-11-29: GROUND-UNDEFINED (first build's 90,432 were the old 75% floor, RETIRED by 4.7.1 b109ead6)
 INSUFFICIENT_LEVEL_HISTORY	GROUND-UNDEFINED	census 2026-11-29: GROUND-UNDEFINED (first build's count was the 75% floor, RETIRED by 4.7.1)
 INSUFFICIENT_PRICE_HISTORY	GROUND-UNDEFINED	census 2026-11-29: GROUND-UNDEFINED (the definition's lookback; TA convention, e.g. TA-Lib lookback, from memory). PRICE-LEVELS/DRAWDOWN since-listing values are an owner choice (H)
-INSUFFICIENT_SUPPORT	RETIRED	RETIRED (12e7a82e, D-576 4.4.1/4.4.2) | was UNCLASSIFIED: census 2026-11-29: BEING RETIRED by 4.4 (eng-s11, in progress; per plan text) (4.4.2: IVSC01 becomes a five-session change of 4.4.1)
+INSUFFICIENT_SUPPORT	GROUND-ABSENT	X12 2026-12-02: an enum variant's name (h3-m0-analytics iv_change.rs WithholdReason), never written as it stands: bin/probe_iv_change_full.rs:176-184 publishes it as INSUFFICIENT_ELIGIBLE: an endpoint has no supported value (iv_change.rs:338) | was RETIRED: RETIRED (12e7a82e, D-576 4.4.1/4.4.2) | was UNCLASSIFIED: census 2026-11-29: BEING RETIRED by 4.4 (eng-s11, in progress; per plan text) (4.4.2: IVSC01 becomes a five-session change of 4.4.1)
 INSUFFICIENT_SURFACE_QUOTES	FIX	S8 2026-12-02 engine D-730 item 4: fewer than three two-sided quotes stays GROUND-UNDEFINED; none on one side of the money is no ground (the fit is computable, the level's band states the extrapolation): that half is removed (new fix-list line), and a no-fit day's counts publish | was GROUND-UNDEFINED: eng-rel4 2026-12-01: fewer than three two-sided quotes in the 7-200-day window, or none on one side of the money: the fit is under-determined, h3-iv-surface/src/lib.rs:634; 4.4 (D-576) kept it; the one-side-of-the-money half is not certain to be a ground (HYPOTHESIS) | was UNCLASSIFIED: census 2026-11-29: BEING RETIRED by 4.4 (eng-s11, in progress; per plan text)
 INSUFFICIENT_WINDOW_SUPPORT	GROUND-UNDEFINED	census 2026-11-29: GROUND-UNDEFINED (first build's count was the 75% floor, RETIRED by 4.7.1)
 INTERPOLATED_NEAR_THE_MONEY	NOT-A-REASON	census 2026-11-29 appendix A: qualifier / observation code (D-570 vocabulary or a recorded fact; never withholds)
 INTRINIO_API_KEY	NOT-A-REASON	census 2026-11-29 appendix A: configuration / environment name
+INTRINIO_FALLBACK	NOT-A-REASON	X12 2026-12-02: h3-iv-surface inputs.rs CurveSource (serde name): the curve's source in a capture
 INTRINIO_NATIVE	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration value, source or field name (published value, class, identifier)
 INVALID_INPUT	GROUND-UNDEFINED	census 2026-11-29: GROUND-UNDEFINED; route through 4.12.8's shared domain functions
 INVALID_REQUIRED_INPUT	GROUND-ABSENT	census 2026-11-29: GROUND-ABSENT (an input that is not a value of its kind). CDD-MACRO01's 49,968 (INDPRO unit label) RETIRED by 4.6.1 (eng-s8 ba71f29f)
@@ -256,7 +260,7 @@ NATIVE_CELL	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration value,
 NEAREST_STRIKE	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration value, source or field name (published value, class, identifier)
 NETWORK_ERROR	NOT-A-REASON	census 2026-11-29 appendix A: API error / operational status (no measurement withheld)
 NONE_IN_HISTORY	NOT-A-REASON	census 2026-11-29 appendix A: published text value (no SMA cross in history)
-NONPOSITIVE_LOG_ENDPOINT	RETIRED	RETIRED (not in eng-rel4) | was GROUND-UNDEFINED: census 2026-11-29: GROUND-UNDEFINED (log of a non-positive number; 4.12.8)
+NONPOSITIVE_LOG_ENDPOINT	GROUND-UNDEFINED	X12 2026-12-02: an enum variant's name (h3-m0-analytics iv_change.rs WithholdReason), never written as it stands: bin/probe_iv_change_full.rs:176-184 publishes it as INSUFFICIENT_ELIGIBLE (a log of a non-positive endpoint, iv_change.rs:390; the published code names an absence for an undefined result: proposed engine line) | was RETIRED: RETIRED (not in eng-rel4) | was GROUND-UNDEFINED: census 2026-11-29: GROUND-UNDEFINED (log of a non-positive number; 4.12.8)
 NON_FINITE_RESULT	GROUND-UNDEFINED	eng-rel4 2026-12-01: D-580 domain code: the result is NaN, +/-inf or overflowed (IEEE 754), h1-numerics/src/domain.rs:64
 NOT_APPLICABLE	OUTSIDE-COUNT	census 2026-11-29: OUTSIDE-COUNT (NOT APPLICABLE / BEFORE DATA BEGINS by declared fact, 6.0 (b)(d)) (needs the declared table; engine NOT_APPLICABLE from the day's own data is reclassified, 6.0 (d))
 NOT_AUTHORIZED	NOT-A-REASON	census 2026-11-29 appendix A: API error / operational status (no measurement withheld)
@@ -272,7 +276,7 @@ NOT_PROJECTED	NOT-A-REASON	census 2026-11-29 appendix A: API error / operational
 NOT_PUBLISHED	GROUND-ABSENT	census 2026-11-29: GROUND-ABSENT
 NOT_READ_AT_THE_NEAREST_STRIKE	GROUND-CONDITIONAL	eng-rel4 2026-12-01: detail of NOT_APPLICABLE on the nearest-strike distance observation: the condition (straddle read at the nearest strike) does not hold (D-578 U2), h5-derived/src/lib.rs:1652; dated table is fix-list B6
 NOT_RECOMPUTED	NOT-A-REASON	census 2026-11-29 appendix A: run / control / provenance state (no measurement withheld)
-NOT_REPORTED_BY_FILER	RETIRED	RETIRED as a literal (3d5f3304); the reason is still emitted through h5-company's Reason::NOT_REPORTED_BY_FILER Debug name (capval.rs:541, fnd.rs), which the literal sweep cannot see: GROUND-ABSENT stands | was GROUND-ABSENT: census 2026-11-29: GROUND-ABSENT (6.0 (f): ABSENT, not NOT APPLICABLE)
+NOT_REPORTED_BY_FILER	GROUND-ABSENT	X12 2026-12-02: emitted through h5-company's Reason::NOT_REPORTED_BY_FILER Debug name (science/mod.rs:36, 107; capval.rs, fnd.rs), now read by the sweep; 6.0 (f): ABSENT, not NOT APPLICABLE | was RETIRED: RETIRED as a literal (3d5f3304); the reason is still emitted through h5-company's Reason::NOT_REPORTED_BY_FILER Debug name (capval.rs:541, fnd.rs), which the literal sweep cannot see: GROUND-ABSENT stands | was GROUND-ABSENT: census 2026-11-29: GROUND-ABSENT (6.0 (f): ABSENT, not NOT APPLICABLE)
 NOT_RUN	NOT-A-REASON	census 2026-11-29 appendix A: run / control / provenance state (no measurement withheld)
 NOT_TWO_SIDED_OPTION_MARKET	GROUND-UNDEFINED	census 2026-11-29: GROUND-UNDEFINED (no σ without two sides); stated NOT_APPLICABLE today, should count as UNDEFINED ON THE DAY (6.0 (d): derived from the day's own data)
 NOT_YET_AVAILABLE	NOT-A-REASON	census 2026-11-29 appendix A: API error / operational status (no measurement withheld)
@@ -280,6 +284,7 @@ NO_30_DAY_BRACKET	GROUND-ABSENT	eng-rel4 2026-12-01: no fitted expiry gives the 
 NO_30_DAY_SMILE	MIXED	eng-rel4 2026-12-01: h5-derived/src/lib.rs:1996 from h3-iv-surface smile_prob_above (lib.rs:331-353): no 30-day slices or carry ABSENT; spot net of dividends <= 0, total variance <= 0, or a smile-implied probability outside [0,1] UNDEFINED | was UNCLASSIFIED: census 2026-11-29: BEING RETIRED by 4.4 (eng-s11, in progress; per plan text) (dependency on 4.4.1)
 NO_60_DAY_BRACKET	GROUND-ABSENT	eng-rel4 2026-12-01: no fitted expiries bracket 60 days, each tenor on its own bracket since D-576 4.4.3 (b59d3bbd), h3-iv-surface/src/body.rs:82 | was UNCLASSIFIED: census 2026-11-29: BEING RETIRED by 4.4 (eng-s11, in progress; per plan text) (4.4.3: each tenor on its own bracket)
 NO_90_DAY_BRACKET	GROUND-ABSENT	eng-rel4 2026-12-01: no fitted expiries bracket 90 days (D-576 4.4.3, b59d3bbd), h3-iv-surface/src/body.rs:85 | was UNCLASSIFIED: census 2026-11-29: BEING RETIRED by 4.4 (eng-s11, in progress; per plan text) (4.4.3)
+NO_ADJUSTMENT_IN_WINDOW	NOT-A-REASON	S7a 2026-12-02: ADJUSTMENT_IN_WINDOW's negative label (h4_m0_product.rs:1125, D-610)
 NO_CALENDAR_AUTHORITY	GROUND-ABSENT	census 2026-11-29: GROUND-ABSENT (upstream)
 NO_CANONICAL_HEAD	GROUND-ABSENT	census 2026-11-29: GROUND-ABSENT
 NO_COMPARABLE_MINUTE	NOT-A-REASON	census 2026-11-29: NOT A WITHHOLDING after 4.2.2 (a recorded comparison's absence)
@@ -338,6 +343,7 @@ OBSERVED_LABEL_MAPPINGS	NOT-A-REASON	census 2026-11-29 appendix A: qualifier / o
 OBSERVED_OI_UNKNOWN	NOT-A-REASON	census 2026-11-29 appendix A: qualifier / observation code (D-570 vocabulary or a recorded fact; never withholds)
 OBSERVED_OUT_OF_BOUNDS	NOT-A-REASON	census 2026-11-29 appendix A: qualifier / observation code (D-570 vocabulary or a recorded fact; never withholds) | S8 E54.6 2026-12-02: the rows it counts are cleared as another instrument's quote (D-575; h2-option-source/src/quote_overlay.rs bounds(), within_bounds()): a bid above the share (call) or the strike (put), or an American ask below its exercise value, at every price of the session's traded range [L, H]; the bounds are the model-free no-arbitrage bounds (Merton 1973, 'Theory of Rational Option Pricing'; Hull, Options, Futures, and Other Derivatives, ch. 11 as the code cites it, 'Properties of Stock Options' from memory; not re-read). BOUND_TOLERANCE (1% of H) is a measurement allowance, not a published convention: the quotes are 15:55 snapshots and the bar's venues are unstated; it only widens what is kept (ordinary days come no closer to a bound than 0.08% of S, D-391)
 OBSERVED_SERIES_UNDELIVERED	NOT-A-REASON	census 2026-11-29 appendix A: qualifier / observation code (D-570 vocabulary or a recorded fact; never withholds)
+OBSERVED_SNAPSHOT_ACTIVE_ABSENT	NOT-A-REASON	S7a 2026-12-02: an overlay observation record (quote_overlay.rs:455, D-612 E59a): counted, nothing withheld
 OBSERVED_VOLUME_UNKNOWN	NOT-A-REASON	census 2026-11-29 appendix A: qualifier / observation code (D-570 vocabulary or a recorded fact; never withholds)
 OFFICIAL_BAR_UNAVAILABLE	NOT-A-REASON	census 2026-11-29: NOT A WITHHOLDING after 4.2.2 (eng-s9 e322bead)
 OFFICIAL_VOLUME_UNAVAILABLE	NOT-A-REASON	census 2026-11-29: NOT A WITHHOLDING after D-569 (eng-s8 c966fcb7)
@@ -395,6 +401,7 @@ PROVIDER_CURRENT_REVISED_VINTAGE_AS_CAPTURED_NOT_FIRST_PRINT	NOT-A-REASON	census
 PROVIDER_FILING_DATE	NOT-A-REASON	eng-rel4 2026-12-01: clock_basis label in the FND01 evidence, fnd.rs:2651
 PROVIDER_FORECAST_AS_CAPTURED_NOT_AS_OF_REPRESENTED_DATE	NOT-A-REASON	census 2026-11-29 appendix A: qualifier / observation code (D-570 vocabulary or a recorded fact; never withholds)
 PROVIDER_INPUT_MISSING	GROUND-ABSENT	census 2026-11-29: GROUND-ABSENT
+PROVIDER_NATIVE	NOT-A-REASON	X12 2026-12-02: h3-m0-contract schema.rs DerivationClass (serde name): a derivation class label
 PROVIDER_OI_INCOMPLETE	MIXED	eng-rel4 2026-12-01: the 1% unknown-mass gate retired (D-575, 9e04a4f2) and adjusted roots no longer fault the book (D-581 4.10.8, 955ed4cc); the overlay faults the open interest only on the first session under a stated new root (OI is the old symbols', D-167) OTHER-INSTRUMENT (h2-option-source/src/quote_overlay.rs:1385) or when the prior session had OI and this population reports none ABSENT (quote_overlay.rs:1583); readers inherit it (h3-o02/o03/o04/o06/oij01/g01, h5-derived/src/lib.rs:1065, 1878) | was FIX: census 2026-11-29: MIXED: unknown-mass 1% gate RETIRED (4.1.4/4.3.1, eng-s10 9e04a4f2); adjusted-roots-pending case PLANNED 4.10.8; first session under a new root GROUND-OTHER-INSTRUMENT (OI is the old symbols', D-167, H); no OI reported at all GROUND-ABSENT
 PROVIDER_OI_UNDELIVERED	NOT-A-REASON	eng-rel4 2026-12-01: const kept (quote_overlay.rs:553) and read against sealed sources of earlier rules (vyreon-cli/src/occ.rs:2325); never raised since D-575 (9e04a4f2) | was RETIRED: census 2026-11-29: RETIRED (4.3.2, eng-s10 9e04a4f2: recorded OBSERVED_SERIES_UNDELIVERED)
 PROVIDER_REPORTED_VALUE_AS_CAPTURED_RESTATABLE	NOT-A-REASON	census 2026-11-29 appendix A: qualifier / observation code (D-570 vocabulary or a recorded fact; never withholds)
@@ -459,6 +466,7 @@ SAME_INPUT_BRANCH_PRIOR_READING	NOT-A-REASON	eng-rel4 2026-12-01: missing_primit
 SAME_SLICE_CHANGED_FIT_SUPPORT	RETIRED	RETIRED (12e7a82e, D-576 4.4.2) | was NOT-A-REASON: census 2026-11-29 appendix A: run / control / provenance state (no measurement withheld)
 SAME_SLICE_SAME_FIT_SUPPORT	RETIRED	RETIRED (12e7a82e, D-576 4.4.2) | was NOT-A-REASON: census 2026-11-29 appendix A: run / control / provenance state (no measurement withheld)
 SAME_WINDOW_PRIOR_READING	NOT-A-REASON	census 2026-11-29 appendix A: run / control / provenance state (no measurement withheld)
+SCALED_RESIDUAL_LOG_RATIO	NOT-A-REASON	X12 2026-12-02: h3-m0-analytics iv_change.rs ChangeKind (serde name): a change's arithmetic kind
 SCREAMING_SNAKE_CASE	NOT-A-REASON	census 2026-11-29 appendix A: configuration / environment name
 SECTION_5_8_LATEST_BY_NATURAL_DATE	NOT-A-REASON	census 2026-11-29 appendix A: run / control / provenance state (no measurement withheld)
 SECURITY_CURRENCY_NOT_PROVED	GROUND-ABSENT	census 2026-11-29: GROUND-ABSENT
@@ -474,6 +482,7 @@ SHARE_COUNT_ON_THE_SESSION_BASIS_NOT_AVAILABLE	GROUND-ABSENT	census 2026-11-29: 
 SHOOTING_STAR	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration value, source or field name (published value, class, identifier)
 SINGLETON_SELECTION_BATCH	NOT-A-REASON	census 2026-11-29 appendix A: run / control / provenance state (no measurement withheld)
 SINGLE_NULL	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration value, source or field name (published value, class, identifier)
+SLOPE_DIFFERENCE	NOT-A-REASON	X12 2026-12-02: h3-m0-analytics iv_change.rs ChangeKind (serde name): a change's arithmetic kind
 SMA50_ABOVE_SMA200	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration value, source or field name (published value, class, identifier)
 SMA50_BELOW_SMA200	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration value, source or field name (published value, class, identifier)
 SMILE_SLOPE_NOT_A_PROBABILITY	GROUND-UNDEFINED	S8 2026-12-02 engine D-739: DLM-IMPLIED-PROBABILITY's digital (-dC/dK on the engine's fitted 30-day smile, h3-iv-surface smile_prob_above) outside [0, 1] is no probability: the role withheld, the slope in its detail (D-652 E54.27, h5-derived/src/lib.rs greek_records); the cause is the engine's fit (engine-limited for coverage); no real case on the first build
@@ -495,6 +504,7 @@ STATEMENT_TOTALS	NOT-A-REASON	eng-rel4 2026-12-01: basis label of an enterprise-
 STOCK_QUOTE_SPOT	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration value, source or field name (published value, class, identifier)
 STOP_AFFECTED_WORK_AT_CUTOFF	NOT-A-REASON	census 2026-11-29 appendix A: run / control / provenance state (no measurement withheld)
 STRICT_OPTION_IDENTITY_PASS	NOT-A-REASON	census 2026-11-29 appendix A: run / control / provenance state (no measurement withheld)
+STRICT_OPTION_IDENTITY_ROWS_ABSENT	GROUND-ABSENT	S7a 2026-12-02: Q03's gate state where rows of a population are absent for their identity (h3-q03 lib.rs:58, D-601 E54.3): only those rows absent
 STRIKE_SHIFT	NOT-A-REASON	eng-rel4 2026-12-01: corporate-action kind word in an ACT01 adjustment record (D-581), h3-act01/src/result.rs:149
 SUB_RESOLUTION	GROUND-UNDEFINED	eng-rel4 2026-12-01: D-580 domain code: a denominator or spread at or below its operands' floating-point resolution gamma_k*M (Higham, from memory), h1-numerics/src/domain.rs:63
 SUB_RESOLUTION_SCALE	GROUND-UNDEFINED	eng-rel4 2026-12-01: detail of FLAT_HISTORY: the prior values' scale is zero to their resolution (D-580), h5-derived/src/unusual.rs:389
@@ -518,6 +528,7 @@ TENKAN_BELOW	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration value
 TENOR_RATE	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration value, source or field name (published value, class, identifier)
 TERMINAL_CAPTURE_RETRIEVAL_MAX	NOT-A-REASON	census 2026-11-29 appendix A: run / control / provenance state (no measurement withheld)
 TERMINAL_PAGINATION_COMPLETE	NOT-A-REASON	census 2026-11-29 appendix A: run / control / provenance state (no measurement withheld)
+TERM_LOG_RATIO	NOT-A-REASON	X12 2026-12-02: h3-m0-analytics iv_change.rs ChangeKind (serde name): a change's arithmetic kind
 TEST_ONLY	NOT-A-REASON	census 2026-11-29 appendix A: run / control / provenance state (no measurement withheld)
 THIN_INPUT	NOT-A-REASON	census 2026-11-29 appendix A: qualifier / observation code (D-570 vocabulary or a recorded fact; never withholds)
 THREE_BLACK_CROWS	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration value, source or field name (published value, class, identifier)
@@ -528,6 +539,7 @@ TIME_PLUS_HALF_DAY	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration
 TIME_UNKNOWN	NOT-A-REASON	eng-rel4 2026-12-01: announcement timing word (D-577), h5-derived/src/lib.rs:2362
 TIME_UNKNOWN_ASSUMED_AFTER_CLOSE	RETIRED	RETIRED (3ca78210, D-577 4.0.8) | was NOT-A-REASON: census 2026-11-29 appendix A: qualifier / observation code (D-570 vocabulary or a recorded fact; never withholds)
 TODAY_WITHHELD	GROUND-ABSENT	census 2026-11-29: GROUND-ABSENT (dependency)
+TOTAL_VARIANCE_LOG_RATIO	NOT-A-REASON	X12 2026-12-02: h3-m0-analytics iv_change.rs ChangeKind (serde name): a change's arithmetic kind
 TRADES_API_NOT_CAPTURED	GROUND-ABSENT	eng s6 2026-12-01 (D-682): the four trades_api.* observation roles of PCR-UACT-I01 on a session with no trades-API record (a past session, or a live one whose capture failed): their input did not arrive (h3-temporal/src/tape_record.rs:86)
 TRAILING_CASH_YIELD_REFERENCE	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration value, source or field name (published value, class, identifier)
 TRAILING_FOUR_FISCAL_QUARTERS	NOT-A-REASON	eng-rel4 2026-12-01: window label in the earnings-yield basis, fnd.rs:1761
@@ -537,6 +549,7 @@ TRANSPORT_ERROR	NOT-A-REASON	census 2026-11-29 appendix A: API error / operation
 TV15_PRESENT_METHOD_QUALIFICATION_ONLY	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration value, source or field name (published value, class, identifier)
 TV15_PRESENT_PRODUCTION_INPUT	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration value, source or field name (published value, class, identifier)
 TWELVE_MONTH_FISCAL_YEAR	NOT-A-REASON	eng-rel4 2026-12-01: value_duration_class label, fnd.rs:1358
+TWENTY_POSITIVE_CELLS	NOT-A-REASON	S7a 2026-12-02: the assumption's negative label (h4_m0_product.rs:1121, D-605)
 UNDO_FAILED	NOT-A-REASON	census 2026-11-29 appendix A: API error / operational status (no measurement withheld)
 UND_FB_20220608	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration value, source or field name (published value, class, identifier)
 UND_META_20220609	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration value, source or field name (published value, class, identifier)
@@ -605,6 +618,7 @@ VYREON_HISTORY_RUN	NOT-A-REASON	census 2026-11-29 appendix A: configuration / en
 VYREON_HOLD_THRESHOLD	RETIRED	RETIRED (727a0b5c, D-577 4.0.1/4.0.2) | was NOT-A-REASON: census 2026-11-29 appendix A: configuration / environment name
 VYREON_HOME	NOT-A-REASON	census 2026-11-29 appendix A: configuration / environment name
 VYREON_KEEP_TRANSIENT	NOT-A-REASON	census 2026-11-29 appendix A: configuration / environment name
+VYREON_KEPT_LEASE	NOT-A-REASON	S7a 2026-12-02: an environment variable's name (vyreon-cli kept.rs:26)
 VYREON_KEY_FILE	NOT-A-REASON	census 2026-11-29 appendix A: configuration / environment name
 VYREON_M0_THREADS	NOT-A-REASON	census 2026-11-29 appendix A: configuration / environment name
 VYREON_MIN_FREE_GB	NOT-A-REASON	census 2026-11-29 appendix A: configuration / environment name
@@ -654,9 +668,11 @@ WIDE_STRADDLE_QUOTE	RETIRED	RETIRED (60d8d26b, D-578 U2) | was FIX: census 2026-
 WITHHELD	NOT-A-REASON	eng-rel4 2026-12-01: state word; the labelling FIX is done: CDD-FND01's withheld evidence array states its reason (D-578 U13, 8e067ecf; fnd.rs:2082) | was FIX: census 2026-11-29: FIX (labelling): carry the current position's reason (MISSING/REPRESENTATION/...) so the ground is visible; not a guard of its own
 WITHHELD_BY_CHALLENGE	GROUND-OTHER-INSTRUMENT	census 2026-11-29: GROUND-OTHER-INSTRUMENT (units changed) for non-whole adjustments; 'possible' markers RETIRED (4.1.3, eng-s10 61d6b6f3); whole splits cross by the factor (4.10.3 built for VS-L01/derived counts, eng-s10 a9a37c87/5fedacdf; remaining sites PLANNED 4.10.3/4.10.4)
 WITHHELD_FAULT	ENGINE-FAULT	eng-rel4 2026-12-01: role value-state of a faulted MACRO01 slot (R7.1 containment), h3-asset/src/macro01_production.rs:425
+WITHHELD_INCOMPLETE_HISTORY	GROUND-ABSENT	S7a 2026-12-02: h3-macro source_capture.rs:193 (D-662 E25): the provider's evidence says the session's latest observation exists and it did not arrive
 WITHHELD_INVALID_START	FIX	eng-rel4 2026-12-01: E15+E55.5 (h3-macro/src/source_capture.rs:374, h3-asset/src/macro01_production.rs:560) | was FIX: census 2026-11-29: FIX: a metadata field that does not parse withholds observations that exist; record it, publish the observations
 WITHHELD_NOT_DELIVERED	GROUND-ABSENT	census 2026-11-29: GROUND-ABSENT
 WITHHELD_NO_OBSERVATION	GROUND-ABSENT	census 2026-11-29: GROUND-ABSENT
+WITHHELD_UNREADABLE	MIXED	S7a 2026-12-02: h3-macro source_capture.rs:188 (D-661): a slot holding another series OTHER-INSTRUMENT; a file that does not verify or a page out of its documented shape ABSENT (the series not delivered as the governed one)
 WITHHELD_WRONG_FREQUENCY	GROUND-OTHER-INSTRUMENT	census 2026-11-29: GROUND-OTHER-INSTRUMENT (another series)
 WITHHELD_WRONG_IDENTITY	GROUND-OTHER-INSTRUMENT	census 2026-11-29: GROUND-OTHER-INSTRUMENT
 WITHHELD_WRONG_SEASONAL_ADJUSTMENT	GROUND-OTHER-INSTRUMENT	census 2026-11-29: GROUND-OTHER-INSTRUMENT

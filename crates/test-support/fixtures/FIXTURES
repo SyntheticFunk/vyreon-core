@@ -305,6 +305,10 @@ fixture option-expiries-SPY-2025-01-22-2026-11-30.json
   origin the droplet's retained home read-only 2026-12-02: /srv/vyreon-home/h5-acq/SPY/options/<session>/proposal.json outcome.delivered_native_expiries and acquisition-context.json request.requested_root, every session 2025-01-22..2026-11-30 (378); the provider's option EOD chains as admitted
   cd92ece14cc2aa1f759ecaeaca308eae5f2b6bc188ecd918db13ae60920690b1 206557 option-expiries-SPY-2025-01-22-2026-11-30.json
 
+fixture path-l01-ETHA-2024-08-13-insufficient-eligible.json
+  origin production read-only 2026-12-02: vyreon.measurement revision 209 (build 1134003a+838b60481511), PATH-L01 ETHA 2024-08-13, body_text unaltered with its stored body_sha256 (fix list B5, C-205)
+  4e1685ade02044001b34cdc39ca0a2ae9fca93bcddbfbad11d984b121d02a9b9 32146 path-l01-ETHA-2024-08-13-insufficient-eligible.json
+
 fixture perishable-act01-auto-2025-12-19.tar.zst
   origin added to git in 8d45fd9 2026-11-17 tests: perishable archive in the database and over HTTP against a simulated S3 endpoint (C-052)
   4ef2e74513ada5566703f33149542eee0c18423f181079e4b3625766054429fd 3879 perishable-act01-auto-2025-12-19.tar.zst

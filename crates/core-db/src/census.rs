@@ -84,6 +84,10 @@ const ROWS: &str = "SELECT m.revision_id, m.measurement_id, m.object_id, m.repre
 /// (`coverage::CONDITIONAL_ROLE_SUFFIXES`: the sensor, the role id's suffix and the reason) is stated at the grain
 /// `conditional`, ahead of `private`: the tally names no role, so the grain carries it to the scorecard.
 ///
+/// C-205 (fix list B5): a role, array reference, coordinate or cell whose DEGENERATE_INPUT means an arithmetically undefined
+/// result (`coverage::UNDEFINED_ROLES`: the sensor, the piece id's suffix, the reason; a cell by its array's role) is stated
+/// at the grain `undefined`, after `private`: the scorecard reads it UNDEFINED ON THE DAY, where its reason alone is ABSENT.
+///
 /// C-126 (fix list C1, 6.0 (b), (c)): a role of `coverage::ROLE_STARTS` on a day before its source's start is stated at the
 /// grain `before`, first; a role of the engine's own private table or in a provider-IV unit (`coverage::ENGINE_PRIVATE_ROLES`)
 /// at the grain `private`, as a role of a private visibility is.
@@ -97,6 +101,16 @@ const ROWS: &str = "SELECT m.revision_id, m.measurement_id, m.object_id, m.repre
 pub fn stated(m: &str) -> String {
     let array = |e: &str| format!("CASE WHEN jsonb_typeof({e}) = 'array' THEN {e} ELSE '[]'::jsonb END");
     let object = |e: &str| format!("CASE WHEN jsonb_typeof({e}) = 'object' THEN {e} ELSE '{{}}'::jsonb END");
+    let undefined = |id: &str, reason: &str| {
+        format!(
+            "({})",
+            crate::coverage::UNDEFINED_ROLES
+                .iter()
+                .map(|(m, suffix, r, _)| format!("(x.measurement_id = '{m}' AND {reason} = '{r}' AND right({id}, {}) = '{suffix}')", suffix.len()))
+                .collect::<Vec<_>>()
+                .join(" OR ")
+        )
+    };
     format!(
         "WITH x AS MATERIALIZED (SELECT v.*, v.b->'measurement'->'value' AS mv FROM {m} v)
          SELECT x.*, 'slot' AS grain, COALESCE(x.mv->>'terminal_reason', x.mv->>'failure_reason') AS reason
@@ -109,15 +123,15 @@ pub fn stated(m: &str) -> String {
          SELECT x.*, 'slot', x.b->>'support_reason' FROM x
          WHERE x.mv IS NULL AND x.b->>'support_reason' IS NOT NULL AND COALESCE(x.b->>'support_state', '') <> 'SUPPORTED'
          UNION ALL
-         SELECT x.*, CASE WHEN {before} THEN 'before' WHEN {conditional} THEN 'conditional' WHEN {private_role} THEN 'private' ELSE 'role' END, e->>'reason' FROM x,
+         SELECT x.*, CASE WHEN {before} THEN 'before' WHEN {conditional} THEN 'conditional' WHEN {private_role} THEN 'private' WHEN {undefined_piece} THEN 'undefined' ELSE 'role' END, e->>'reason' FROM x,
                 jsonb_array_elements({value_roles} || {top_roles}) e
          WHERE e->>'reason' IS NOT NULL AND {value_role}
          UNION ALL
-         SELECT x.*, CASE WHEN {before} THEN 'before' WHEN {conditional} THEN 'conditional' WHEN {private_role} THEN 'private' ELSE 'role' END, e->>'reason' FROM x, jsonb_array_elements({array_refs}) e
+         SELECT x.*, CASE WHEN {before} THEN 'before' WHEN {conditional} THEN 'conditional' WHEN {private_role} THEN 'private' WHEN {undefined_piece} THEN 'undefined' ELSE 'role' END, e->>'reason' FROM x, jsonb_array_elements({array_refs}) e
          WHERE e->>'reason' IS NOT NULL AND {value_role}
            AND NOT EXISTS (SELECT FROM jsonb_array_elements({value_roles}) r WHERE r->>'role_id' = e->>'role_id')
          UNION ALL
-         SELECT x.*, CASE WHEN COALESCE(e->>'visibility', '') = ANY({private}) THEN 'private' ELSE 'coordinate' END, e->>'reason' FROM x, jsonb_array_elements({value_coordinates}) e
+         SELECT x.*, CASE WHEN COALESCE(e->>'visibility', '') = ANY({private}) THEN 'private' WHEN {undefined_piece} THEN 'undefined' ELSE 'coordinate' END, e->>'reason' FROM x, jsonb_array_elements({value_coordinates}) e
          WHERE e->>'reason' IS NOT NULL AND {value_role}
          UNION ALL
          SELECT x.*, CASE WHEN {private_role} THEN 'private' ELSE 'qualifier' END, q.code
@@ -131,20 +145,20 @@ pub fn stated(m: &str) -> String {
                 jsonb_array_elements_text(CASE WHEN jsonb_typeof(a->'qualifiers') = 'array' THEN a->'qualifiers' ELSE '[]'::jsonb END) q(code)
          WHERE x.mv IS NULL AND {value_array} AND q.code = ANY({incomplete_codes})
          UNION ALL
-         SELECT x.*, CASE WHEN COALESCE(e->>'visibility', '') = ANY({private}) THEN 'private' {regime} ELSE 'coordinate' END, COALESCE(e->>'reason', e->'support'->>'reason_code')
+         SELECT x.*, CASE WHEN COALESCE(e->>'visibility', '') = ANY({private}) THEN 'private' {regime} WHEN {undefined_piece} THEN 'undefined' ELSE 'coordinate' END, COALESCE(e->>'reason', e->'support'->>'reason_code')
          FROM x, jsonb_array_elements({top_coordinates}) e
          WHERE x.mv IS NULL AND {value_role} AND (e->>'reason' IS NOT NULL
                                  OR (e->'support'->>'reason_code' IS NOT NULL AND COALESCE(e->'support'->>'state', '') <> 'SUPPORTED'))
          UNION ALL
-         SELECT x.*, CASE WHEN COALESCE(a->>'visibility', '') = ANY({private}) THEN 'private' ELSE 'cell' END, c->>'reason' FROM x,
+         SELECT x.*, CASE WHEN COALESCE(a->>'visibility', '') = ANY({private}) THEN 'private' WHEN {undefined_cell} THEN 'undefined' ELSE 'cell' END, c->>'reason' FROM x,
                 jsonb_array_elements({top_arrays}) a, jsonb_array_elements({cells}) c
          WHERE x.mv IS NULL AND {value_array} AND jsonb_typeof(c) = 'object' AND c->>'reason' IS NOT NULL
          UNION ALL
-         SELECT x.*, CASE WHEN COALESCE(e->>'visibility', '') = ANY({private}) THEN 'private' ELSE 'coordinate' END, e->>'reason' FROM x,
+         SELECT x.*, CASE WHEN COALESCE(e->>'visibility', '') = ANY({private}) THEN 'private' WHEN {undefined_piece} THEN 'undefined' ELSE 'coordinate' END, e->>'reason' FROM x,
                 jsonb_array_elements({groups}) g, jsonb_array_elements({group_coordinates}) e
          WHERE x.mv IS NULL AND {value_role} AND e->>'reason' IS NOT NULL
          UNION ALL
-         SELECT x.*, CASE WHEN COALESCE(a->>'visibility', '') = ANY({private}) THEN 'private' ELSE 'cell' END, c->>'reason' FROM x,
+         SELECT x.*, CASE WHEN COALESCE(a->>'visibility', '') = ANY({private}) THEN 'private' WHEN {undefined_cell} THEN 'undefined' ELSE 'cell' END, c->>'reason' FROM x,
                 jsonb_array_elements({groups}) g, jsonb_array_elements({group_arrays}) a, jsonb_array_elements({cells}) c
          WHERE x.mv IS NULL AND {value_array} AND jsonb_typeof(c) = 'object' AND c->>'reason' IS NOT NULL
          UNION ALL
@@ -161,6 +175,10 @@ pub fn stated(m: &str) -> String {
                 .collect::<Vec<_>>()
                 .join(" OR ")
         ),
+        // C-205 (fix list B5): a role, coordinate or array reference of `coverage::UNDEFINED_ROLES` (the sensor, the piece id's
+        // suffix, the reason), at the grain `undefined`; a cell by its array's role
+        undefined_piece = undefined("COALESCE(e->>'role_id', e->>'coordinate_id', e->>'id', '')", "COALESCE(e->>'reason', e->'support'->>'reason_code')"),
+        undefined_cell = undefined("COALESCE(a->>'role', a->>'id', '')", "c->>'reason'"),
         // C-126 (fix list C1, 6.0 (c)): a role the engine's sensor table keeps private, or in a provider-IV unit, is private
         // whatever visibility its body carries (`coverage::ENGINE_PRIVATE_ROLES`)
         private_role = format!(
