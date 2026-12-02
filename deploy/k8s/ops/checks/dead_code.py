@@ -42,6 +42,29 @@ def walk(root, exts):
                 yield os.path.join(d, n)
 
 
+def dev_only_crates(root):
+    """The workspace's crates (by directory) that other crates take only as a dev-dependency: test code whole."""
+    deps, dev, dirs = set(), set(), {}
+    for path in walk(os.path.join(root, "crates"), ("Cargo.toml",)):
+        with open(path, encoding="utf-8") as f:
+            toml = f.read()
+        name = re.search(r'^name\s*=\s*"([^"]+)"', toml, re.M)
+        if name:
+            dirs[name.group(1)] = os.path.basename(os.path.dirname(path))
+        section = None
+        for line in toml.split("\n"):
+            head = re.match(r"^\[([^\]]+)\]", line.strip())
+            if head:
+                section = head.group(1)
+                continue
+            dep = re.match(r"^([A-Za-z0-9_-]+)\s*=", line.strip())
+            if dep and section and section.endswith("dev-dependencies"):
+                dev.add(dep.group(1))
+            elif dep and section and section.endswith("dependencies"):
+                deps.add(dep.group(1))
+    return {dirs[c] for c in dev - deps if c in dirs}
+
+
 def production_rust(root):
     """{relative path: [code lines]} of the workspace's production Rust: comments, strings and test code removed."""
     out = {}
@@ -56,10 +79,11 @@ def production_rust(root):
             if m and (line.strip() == "#[cfg(test)]" or TEST_FEATURE.match(line)):
                 base = os.path.dirname(path) if os.path.basename(path) in ("lib.rs", "main.rs", "mod.rs") else path[:-3]
                 gated |= {os.path.join(base, m.group(1) + ".rs"), os.path.join(base, m.group(1), "mod.rs")}
+    test_crates = dev_only_crates(root)
     for path in walk(crates, (".rs",)):
         rel = os.path.relpath(path, root)
         parts = rel.split(os.sep)
-        if "tests" in parts or "benches" in parts or "examples" in parts or path in gated:
+        if "tests" in parts or "benches" in parts or "examples" in parts or path in gated or parts[1] in test_crates:
             continue
         if not ("src" in parts or parts[-1] == "build.rs"):
             continue

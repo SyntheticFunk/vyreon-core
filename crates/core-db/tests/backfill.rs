@@ -6,7 +6,7 @@
 use core_db::publish::publish_for_lease;
 use core_db::watch::{self};
 use core_db::work::{self, Kind, LeaseError};
-use core_db::{build, deaths, migrate, progress, universe};
+use core_db::{build, deaths, migrate, universe};
 use serde_json::{Value, json};
 use test_support::slice::{BASE, bundle, day_local_parts, inventories, parts, with_day_local};
 use test_support::{ENGINE_FAULT_BODY_XLB, Scratch};
@@ -167,7 +167,6 @@ async fn core_downtime_costs_no_lease() {
     assert_eq!(client.query_one(long_expiry, &[&long.job_id]).await.unwrap().get::<_, String>(0), before, "a longer lease is not shortened");
     let logged: String = client.query_one("SELECT message FROM core.notice ORDER BY notice_id DESC LIMIT 1", &[]).await.unwrap().get(0);
     assert_eq!(logged, format!("Core started with 1 live leases past their expiry (core was not answering their heartbeats): each given 300 s to renew, leases {lease}."));
-    assert_eq!(progress::short_notice(&logged), None, "housekeeping, kept by the log");
 
     // a worker really gone is found one lease period later
     client.execute("UPDATE core.lease SET expires_at = now() - interval '1 second' WHERE job_id = $1", &[&daily.job_id]).await.unwrap();

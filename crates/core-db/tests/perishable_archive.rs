@@ -78,9 +78,9 @@ async fn a_published_days_perishables_are_requested_verified_kept_and_frozen() {
     assert!(archive::missing(&client, PROFILE, None, "2025-12-12 21:00:00+00").await.unwrap().is_empty(), "logs not kept are no missing perishable");
     // (the perishables' own counts below are read without it)
     client.execute("DELETE FROM core.perishable_archive WHERE category = 'run-logs'", &[]).await.unwrap();
-    work::report_step(&mut client, &block.token, "download 2025-12-10", None, None).await.unwrap();
+    work::report_step_with(&mut client, &block.token, "download 2025-12-10", None, None, None).await.unwrap();
     work::report_step_with(&mut client, &block.token, "download 2025-12-10", None, None, Some("options 3 of 64")).await.unwrap();
-    work::report_step(&mut client, &block.token, "compute 2025-12-10", None, None).await.unwrap();
+    work::report_step_with(&mut client, &block.token, "compute 2025-12-10", None, None, None).await.unwrap();
     let job: i64 = client.query_one("SELECT job_id FROM core.lease WHERE worker = 'w1'", &[]).await.unwrap().get(0);
     let steps = core_db::census::steps(&client, job).await.unwrap();
     assert_eq!(steps.iter().map(|s| (s.2.as_str(), s.5.is_some())).collect::<Vec<_>>(), [("download 2025-12-10", true), ("compute 2025-12-10", false)]);

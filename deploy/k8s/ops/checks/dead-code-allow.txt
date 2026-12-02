@@ -6,3 +6,7 @@ crates/h3-calendar/src/lib.rs:third_friday_closed  replay reader source (READER_
 crates/h3-calendar/src/lib.rs:slot_history_sessions  replay reader source (READER_SOURCES)
 crates/h3-replay/src/archive.rs:read_quotes  replay reader source (READER_SOURCES)
 crates/h3-replay/src/session.rs:wants  replay reader source (READER_SOURCES)
+# Core: numbers production's SQL states (migrations 0064, 0066), named once in Rust for the tests that check
+# that SQL (C-086, C-092)
+crates/core-db/src/budget.rs:SLOW_START_MINUTES  the slow-start minutes core.scaler_count states (migration 0066)
+crates/core-db/src/work.rs:RAMP_MINUTES  the ramp minutes core.backfill_block_room states (migration 0064)

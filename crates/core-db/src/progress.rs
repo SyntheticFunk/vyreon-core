@@ -20,7 +20,6 @@
 //! with the window, in one transaction, so a window is never posted twice nor lost (C-027's outbox).
 use crate::notice;
 use crate::watch::{LIMIT, ZONE, one_line};
-use serde_json::Value;
 use tokio_postgres::{Client, GenericClient};
 
 /// A window's length (the owner's "every 30 minutes").
@@ -28,8 +27,6 @@ pub const WINDOW_MINUTES: f64 = 30.0;
 /// At most this many posts a window; what does not fit is counted.
 /// C-073: one post a window; what does not fit waits for the next window.
 pub const MAX_POSTS: usize = 1;
-/// A logged line is cut to this many characters.
-pub const LINE_MAX: usize = 400;
 /// Progress posts not delivered within this many hours are not sent (`notice::drop_stale_progress`);
 /// an event committed this long after its own time is still stated by the next window (`compose`).
 pub const STALE_HOURS: f64 = 6.0;
@@ -62,32 +59,6 @@ pub fn thousands(n: i64) -> String {
     if n < 0 { format!("-{out}") } else { out }
 }
 
-/// A reference check's outcome in words, from its report's fields (`outcome`, `checked`, `failed`,
-/// `unexplained`: `failed_unexplained`, null from a suite without rulings, C-056;
-/// `reference_errors`; `why`). Reference errors (comparisons the reference suite itself could not
-/// make) are unjudged, so they are stated beside the verdict, never folded into it (C-054
-/// amended 2026-11-20; audit round 2 of core-watch, 10).
-pub fn refcheck_words(r: &Value) -> String {
-    let n = |k: &str| r[k].as_i64();
-    match r["outcome"].as_str() {
-        Some("COMPLETED") => {
-            let (checked, failed) = (thousands(n("checked").unwrap_or(0)), n("failed").unwrap_or(0));
-            let errors = n("reference_errors").filter(|e| *e > 0).map_or(String::new(), |e| format!("; {} reference errors not judged", thousands(e)));
-            match n("unexplained") {
-                _ if failed == 0 => format!("reference check agrees ({checked} comparisons{errors})"),
-                Some(0) => format!("reference check agrees ({checked} comparisons; {} failures explained by rulings{errors})", thousands(failed)),
-                Some(u) => format!("reference check DISAGREES: {} unexplained failures of {checked}{errors}", thousands(u)),
-                None => format!("reference check: {} failures of {checked}, not triaged against rulings{errors}", thousands(failed)),
-            }
-        }
-        Some(outcome) => {
-            let why = r["why"].as_str().map_or(String::new(), |w| format!(": {}", one_line(w, 80)));
-            format!("reference check did not complete ({}{why})", outcome.to_lowercase())
-        }
-        None => "reference check not in yet".into(),
-    }
-}
-
 /// "a, b, c and 4 more".
 pub fn names_max(names: &[String], max: usize) -> String {
     let shown = names.iter().take(max).cloned().collect::<Vec<_>>().join(", ");
@@ -100,15 +71,8 @@ pub fn percent(p: f64) -> String {
     if p == p.trunc() { format!("{p:.0}%") } else { format!("{p:.1}%") }
 }
 
-/// "52 min", "5.3 h".
-pub fn duration(minutes: f64) -> String {
-    if minutes < 60.0 { format!("{minutes:.0} min") } else { format!("{:.1} h", minutes / 60.0) }
-}
-
 /// A hand-over's reason is cut to this many characters in its line (C-072).
 pub const REASON_MAX: usize = 80;
-/// The started blocks' line names at most this many blocks; the rest are counted.
-pub const STARTED_MAX: usize = 24;
 
 /// A build as a hand-over's line names it: its engine commit (before the `+` of its inventory), or
 /// the whole name when the two builds share it.
@@ -201,139 +165,6 @@ impl HandOver {
     }
 }
 
-/// "07-09" when the year is the line's, else the whole date.
-fn day_words(date: &str, year: Option<&str>) -> String {
-    match year {
-        Some(y) if date.starts_with(y) && date.len() == 10 => date[5..].to_owned(),
-        _ => date.to_owned(),
-    }
-}
-
-/// One started block: (first session, last session, its attempt, the session it resumed from).
-pub type Started = (String, String, i64, Option<String>);
-
-/// The started blocks' line is cut into lines of at most this many characters (C-073, audit c072
-/// r4: one long line of retries was cut by the post splitter, its retry dates lost).
-pub const STARTED_LINE_MAX: usize = 600;
-
-/// The day blocks started in a window (C-072), in as few lines as `STARTED_LINE_MAX` allows: "Started
-/// 8 blocks (2024): 07-09–07-12, 07-15, …", then "Started, continued: …"; each line with the indexes
-/// (into `blocks`) of the starts it states: every named one, and on the last line the plain starts
-/// only counted. A post that cannot hold a line leaves its starts for the next window.
-pub fn started_lines(blocks: &[Started]) -> Vec<(String, Vec<usize>)> {
-    let text = started_line(blocks);
-    let named = started_named(blocks);
-    let (head, rest) = text.split_once(": ").unwrap_or((&text, ""));
-    // the spans, in order, as `started_line` wrote them; the "… and N more" tail stays with the last
-    let (spans, more) = match rest.rsplit_once(", … and ") {
-        Some((s, m)) => (s, Some(format!("… and {m}"))),
-        None => (rest, None),
-    };
-    let spans: Vec<&str> = split_spans(spans);
-    let mut out: Vec<(String, Vec<usize>)> = Vec::new();
-    let mut line = format!("{head}: ");
-    let mut idx: Vec<usize> = Vec::new();
-    for (i, span) in spans.iter().enumerate() {
-        if !idx.is_empty() && line.chars().count() + span.chars().count() + 2 > STARTED_LINE_MAX {
-            out.push((line.trim_end_matches(", ").to_owned(), std::mem::take(&mut idx)));
-            line = "Started, continued: ".to_owned();
-        }
-        line.push_str(span);
-        line.push_str(", ");
-        idx.push(named[i]);
-    }
-    if let Some(m) = more {
-        line.push_str(&m);
-    }
-    // the plain starts counted, not named, go with the last line
-    idx.extend((0..blocks.len()).filter(|i| !named.contains(i)));
-    out.push((line.trim_end_matches(", ").to_owned(), idx));
-    out
-}
-
-/// The spans of a started line, split at the ", " between spans (never inside a span's "(from …,
-/// attempt …)").
-fn split_spans(text: &str) -> Vec<&str> {
-    let mut spans = Vec::new();
-    let (mut depth, mut start) = (0i32, 0usize);
-    let bytes = text.as_bytes();
-    let mut i = 0;
-    while i < bytes.len() {
-        match bytes[i] {
-            b'(' => depth += 1,
-            b')' => depth -= 1,
-            b',' if depth == 0 && bytes.get(i + 1) == Some(&b' ') => {
-                spans.push(&text[start..i]);
-                start = i + 2;
-                i += 1;
-            }
-            _ => {}
-        }
-        i += 1;
-    }
-    if start < text.len() {
-        spans.push(&text[start..]);
-    }
-    spans
-}
-
-/// The indexes of the starts `started_line` names, in its order.
-fn started_named(blocks: &[Started]) -> Vec<usize> {
-    let notable = |(first, _, attempt, from): &Started| *attempt > 1 || from.as_deref().is_some_and(|f| f != first);
-    let mut plain = 0;
-    (0..blocks.len())
-        .filter(|i| {
-            if notable(&blocks[*i]) {
-                return true;
-            }
-            plain += 1;
-            plain <= STARTED_MAX
-        })
-        .collect()
-}
-
-/// The day blocks started in a window, in one line (C-072): "Started 8 blocks (2024): 07-09–07-12,
-/// 07-15, …", a block resumed or retried saying so (a retry is worth a look); at most
-/// `STARTED_MAX` plain starts named, the rest counted, and every resumed or retried one named
-/// whatever its place (audit c072, 6: its lease is stated by this window only).
-pub fn started_line(blocks: &[Started]) -> String {
-    let years: Vec<&str> = blocks.iter().flat_map(|(f, l, ..)| [f.get(..4).unwrap_or(""), l.get(..4).unwrap_or("")]).collect();
-    let year = years.first().filter(|y| years.iter().all(|x| x == *y)).copied();
-    let notable = |(first, _, attempt, from): &&Started| *attempt > 1 || from.as_deref().is_some_and(|f| f != first);
-    let mut plain = 0;
-    let named: Vec<&Started> = blocks
-        .iter()
-        .filter(|b| {
-            if notable(b) {
-                return true;
-            }
-            plain += 1;
-            plain <= STARTED_MAX
-        })
-        .collect();
-    let spans: Vec<String> = named
-        .iter()
-        .map(|(first, last, attempt, from)| {
-            let mut span = if first == last { day_words(first, year) } else { format!("{}–{}", day_words(first, year), day_words(last, year)) };
-            let mut notes = Vec::new();
-            if let Some(f) = from.as_deref().filter(|f| f != first) {
-                notes.push(format!("from {}", day_words(f, year)));
-            }
-            if *attempt > 1 {
-                notes.push(format!("attempt {attempt}"));
-            }
-            if !notes.is_empty() {
-                span.push_str(&format!(" ({})", notes.join(", ")));
-            }
-            span
-        })
-        .collect();
-    let more = blocks.len() - named.len();
-    let more = if more > 0 { format!(", … and {more} more") } else { String::new() };
-    let year = year.map_or(String::new(), |y| format!(" ({y})"));
-    format!("Started {}{year}: {}{more}", counted(blocks.len() as i64, "block", "blocks"), spans.join(", "))
-}
-
 pub async fn lines(c: &mut impl GenericClient, profile: &str, start: &str, end: &str) -> Result<Vec<String>, String> {
     Ok(compose(c, profile, None, start, end).await?.lines.into_iter().map(|(l, _)| l).collect())
 }
@@ -419,66 +250,6 @@ pub fn published_line(days: &[String], kept: Option<(i64, i64)>) -> Option<Strin
 
 /// C-100: how many published days a window's line names before "and N more".
 pub const PUBLISHED_NAMED: usize = 6;
-
-/// A logged line as the progress channel says it, in plain words (owner, 2026-11-25: "currently its
-/// exposing a lot of alphanumeric codes"): the events the owner follows, each one short sentence; None for
-/// internal housekeeping (a block's routine end, an admission or withdrawal a release line says, a lost
-/// lease retried by itself, re-runs cancelled …), which `vyreon-core log` keeps.
-pub fn short_notice(message: &str) -> Option<String> {
-    let day_of = |m: &str, after: &str| m.split_once(after).and_then(|(_, r)| crate::plain::day(r.get(..10)?));
-    if let Some(rest) = message.strip_prefix("Queue paused: ") {
-        let why = rest.split(". No work is handed out").next().unwrap_or(rest);
-        let why = if why.starts_with("release ") {
-            "a release is switching versions".to_owned()
-        } else if why.contains("bundle refused") {
-            "a day's results were refused — needs a look".to_owned()
-        } else if why.contains("days stand failed") {
-            "several days failed — needs a look".to_owned()
-        } else if why.contains("failed for the last time") {
-            "a job failed for good — needs a look".to_owned()
-        } else {
-            one_line(why, 120)
-        };
-        return Some(format!("Queue paused: {why}"));
-    }
-    // C-087: the backfill's stop and resume, with the owner's reason
-    if let Some((_, why)) = message.strip_prefix("Backfill stopped (").and_then(|r| r.split_once("): ")) {
-        return Some(format!("Backfill stopped: {}", one_line(why, 120)));
-    }
-    if message.starts_with("Backfill resumed (") {
-        return Some("Backfill resumed".into());
-    }
-    if message == "Queue resumed." {
-        return Some("Queue resumed".into());
-    }
-    if message.starts_with("Queue already paused; also: ") {
-        return Some("Queue still paused, and another cause came in — needs a look".into());
-    }
-    if message.starts_with("Draining job ") && message.contains("after its drained day") {
-        return Some("The old version tried to send a day it no longer owns — handled automatically".into());
-    }
-    if message.starts_with("Draining day block job ") && message.contains("stopped at its bound") {
-        return Some("An old block did not finish its day in time; the new version computes it".into());
-    }
-    if message.starts_with("Draining day block job ") && message.contains(" ended without ") {
-        let day = day_of(message, " ended without ").unwrap_or_else(|| "its day".into());
-        return Some(format!("An old block stopped before finishing {day}; the new version computes it"));
-    }
-    if message.starts_with("Day ") && message.contains("failed for the last time and is set aside") {
-        let day = day_of(message, "Day ").unwrap_or_else(|| "A day".into());
-        return Some(format!("⚠ {day} could not be computed after its tries: set aside, the rest goes on"));
-    }
-    if message.starts_with("Ordered pass failed for the last time") {
-        return Some("⚠ A history pass failed for good; the later ones wait".into());
-    }
-    if message.starts_with("Full recompute of ") || message.starts_with("Republish of [") && message.contains(" queued under build ") {
-        return Some("A recompute was queued (days whose methods changed)".into());
-    }
-    if let Some(rest) = message.strip_prefix("All scheduled ").and_then(|r| r.split_once(" are done")) {
-        return Some(format!("All {} are done", rest.0));
-    }
-    None
-}
 
 /// `lines`, and what they state. Each event (a day published, a report, a lease granted, a line
 /// logged) is stamped inside the transaction that writes it, which may commit after a window that
@@ -1096,23 +867,5 @@ mod tests {
         HandOver { id: 5, from: "a+1".into(), to: "b+2".into(), reason: "x".into(), moved: [0, 3, 0], admitted: false, ..HandOver::default() }.plain_line()
     }
 
-    /// (owner, 2026-11-25) the events the owner follows in plain words; housekeeping not at all.
-    // Origin (real failure): owner 2026-11-25 on the real posts: the events in plain words (same episode as codes_ids_and_iso_dates_go)
-    #[test]
-    fn the_events_read_in_plain_words() {
-        assert_eq!(short_notice("Queue paused: release 3d7567c8+aa: release 4. No work is handed out until `vyreon-core queue resume`.").as_deref(), Some("Queue paused: a release is switching versions"));
-        assert_eq!(short_notice("Queue resumed.").as_deref(), Some("Queue resumed"));
-        assert_eq!(
-            short_notice("Draining job 21823 of build 1ae946f7+715623e13454 sent 2024-09-06 after its drained day 2024-09-05 (a worker that does not stop at core's last day): refused, its lease ended, nothing paused; later days are build x's.").as_deref(),
-            Some("The old version tried to send a day it no longer owns — handled automatically")
-        );
-        assert_eq!(
-            short_notice("Day 2024-07-23 failed for the last time and is set aside (job 21818): stop: x. The build goes on.").as_deref(),
-            Some("⚠ Jul 23 could not be computed after its tries: set aside, the rest goes on")
-        );
-        assert_eq!(short_notice("Engine build 1ae946f7+715623e13454 admitted: its workers may claim work."), None);
-        assert_eq!(short_notice("Job 21823 lost its lease on 2024-09-05 without a stop (1 of 2 such losses free on that day): the attempt is not counted."), None);
-        assert_eq!(short_notice("Reference-check re-runs cancelled: 3"), None);
-    }
 
 }

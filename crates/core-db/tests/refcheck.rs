@@ -456,7 +456,7 @@ async fn an_open_problem_says_what_holds_now_and_resolves_when_it_no_longer_hold
     let change = watch::check(&mut client, &settings, DIGEST_AT).await.unwrap();
     assert_eq!((ours(change.opened), ours(change.resolved), ours(change.restated)), (vec![], vec![CRASHED.to_string()], vec![DISAGREES.to_string()]));
     let posts: Vec<String> = client.query("SELECT message FROM core.notice WHERE post ORDER BY notice_id", &[]).await.unwrap().iter().map(|r| r.get(0)).collect();
-    assert_eq!(posts, [watch::posted_resolved(CRASHED, 25 * 3600)]);
+    assert_eq!(posts, [core_db::plain::for_alert(&watch::resolved_text(CRASHED, 25 * 3600))]);
     let after = watch::digest(&mut client, &settings, DIGEST_AT).await.unwrap();
     assert!(after.starts_with(&format!("🔴 Needs you: {DISAGREES} · Fri Nov 20\n")), "{after}");
     assert!(after.ends_with(&format!("Open problems (1):\n• {DISAGREES} · open 15 h · `vyreon-core refcheck list`")), "{after}");

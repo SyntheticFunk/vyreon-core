@@ -22,8 +22,6 @@ pub const AXIS: &str = "axis";
 pub const AXIS_CELL: &str = "axis_cell";
 pub const AXIS_PRIVATE: &str = "axis_private";
 pub const AXIS_EXPIRY: &str = "axis_expiry";
-/// The grains a product stream's pieces are stated at (the tally's `stream_tally`).
-pub const GRAINS: [&str; 4] = [AXIS, AXIS_CELL, AXIS_PRIVATE, AXIS_EXPIRY];
 
 #[derive(Deserialize)]
 struct Event<'a> {

@@ -95,14 +95,6 @@ pub const REGIME_NOT_APPLICABLE: [(&str, &str, &str, &str); 1] = [(
     "the public float: Form 20-F's cover page does not call for the aggregate market value of the common equity held by \
      non-affiliates, which Form 10-K's cover page does (from memory, not re-read)",
 )];
-/// C-107 (plan line 6.0 (f), fixed before the canary): a concept the filer did not report (the engine's
-/// NOT_REPORTED_BY_FILER, which the company owners state with the state NOT_APPLICABLE) is ABSENT, not NOT
-/// APPLICABLE: the input did not arrive. A piece stating it makes its reading incomplete, and it is never added to
-/// `NOT_APPLICABLE_REASONS` (a unit test fails if it is). What is not applicable to a filer is decided by a dated
-/// outside fact (its filing regime, `FILING_REGIMES`), never by the engine's own reading of the day's data (6.0 (d)).
-pub const FILER_ABSENCE_REASONS: [&str; 1] = ["NOT_REPORTED_BY_FILER"];
-/// The census class of a piece stating one of `FILER_ABSENCE_REASONS` (6.0's word).
-pub const FILER_ABSENCE_CLASS: &str = "ABSENT";
 /// C-108 (engine D-574, plan lines 4.5.2 and 4.2.7 (b), settlement T7; plan 6.0 (d)): a day on which no qualifying
 /// cohort exists for an asset that has options (the engine's NO_QUALIFYING_COHORT) is UNDEFINED ON THE DAY. C-110 (6.0:
 /// "arithmetically undefined on that day's data, such as a zero denominator"): the engine's zero denominators
