@@ -50,7 +50,7 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
   statistic publishes from its arithmetic minimum with its count, and "below 75% complete" is a label on it. **Day hold
   (10%):** retired on the release line (D-577, 4.0.1): the day publishes with its missing and fault shares recorded.
 
-**FIX PASS IN FLIGHT (2026-12-01, started about 18:05 MT).** Wave 1: S5 (core) and S6 (both repos) MERGED 2026-12-01 (core main 84 tests pass; engine eng-rel4 = s6 19654ed1); S1 (engine options/M0) MERGED into eng-rel4 6e38950c 2026-12-01; wave 2: S5b MERGED; S3 (engine history/derived, `s3`), S2 and S3 MERGED (eng-rel4 105ebd62; combined release run 550 passed, 2 failed: X50); S10 MERGED (eng-rel4 268f2420, core 77f9894; 347 passed, 0 failed); S5c and S8 done (merging); S4 running; S11 (S8's engine follow-ups) next; S6b MERGED (eng-rel4 96e5e9f9, core 0da07cb); S4 after S3; each an agent working from `~/claude-artifacts/checks/stream-brief.md`
+**FIX PASS IN FLIGHT (2026-12-01, started about 18:05 MT).** Wave 1: S5 (core) and S6 (both repos) MERGED 2026-12-01 (core main 84 tests pass; engine eng-rel4 = s6 19654ed1); S1 (engine options/M0) MERGED into eng-rel4 6e38950c 2026-12-01; wave 2: S5b MERGED; S3 (engine history/derived, `s3`), S2 and S3 MERGED (eng-rel4 105ebd62; combined release run 550 passed, 2 failed: X50); S10 MERGED (eng-rel4 268f2420, core 77f9894; 347 passed, 0 failed); S5c and S8 done (merging); S4 done (merging); S11 (S8's engine follow-ups) running; S6b MERGED (eng-rel4 96e5e9f9, core 0da07cb); S4 after S3; each an agent working from `~/claude-artifacts/checks/stream-brief.md`
 and reporting in `~/claude-artifacts/checks/stream-<stream>.md`. Integration branches: engine `eng-rel4` (from eng-rel3
 1ec95a6e), core `main`; the coordinator reviews and merges each stream and ticks the Fix list. Then wave 2 (S2, S3, S4),
 then S7, S8, S9. Nothing is deployed or released until the one release before the checkstop.
@@ -1215,6 +1215,7 @@ Streams own code areas, so two agents never edit the same files. S7 lines that t
 - [ ] X65 [records] listings.json records PLTR's (2024-11-26) and WMT's (2025-12-09) NYSE-to-Nasdaq transfers as dated facts (C-180)
 - [ ] X66 [records] Settle occ.py: OCC is outside the single-provider pipeline; as a by-hand check beside the product it is recorded as by-hand (C8a)
 - [ ] X67 [machinery] A tool comparing two images' values: float noise reported, larger differences tied to a decision (D-740); the census's 'every value that moved explained' runs on it
+- [ ] X75 [dead code] C-075's hold of a day the engine's input plan refused (deaths.rs, stoprule.rs, watch.rs, work.rs "refused by the input plan") is no longer reached: the engine's plan never refuses a day (D-670). Retired with the release that carries D-670 (found by S4)
 
 ### S6 Across both (replay budget, trades API, pin check, fixtures to Spaces, release.sh's checks: `deploy/k8s/ops/release.sh`)
 - [x] B1 [machinery] Replay-file budget: the worker asks core before opening each replay file, and core grants it against a trailing hour (12, a core setting) or answers wait. A file resumed after its link expired is not a new file; the nightly goes first; every path is covered (tape jobs, day blocks' captures, verify, republish), with a daily files line (2026-12-01; done: a test (owner); shown at the second canary) BUILT core 0b1ffc5, 7def0df, 0dde746 (migration 0087), engine fd2cb422, 01e4bb4e; tests budget_tape::replay_files_are_granted_twelve_a_trailing_hour_the_nightly_first, core_client::a_replay_file_waits_at_the_gate_for_cores_grant; not verified on a real day (the second canary's verify job shows it)
@@ -1262,6 +1263,13 @@ Streams own code areas, so two agents never edit the same files. S7 lines that t
 - [ ] X61 [defect] Run the one-year-window census; DLM-BETA `*_1y` computed on 252 returns or renamed (D-738)
 - [ ] X62 [tests] Freeze one real two-tape session from core's stored cache (e.g. SPY 2025-11-10) as the reference suite's per-day condition-table case; no download (D-738)
 - [ ] X63 [records] Comments: h5-derived/src/unusual.rs:246-248 ("until 48 sessions"; MIN_ELIGIBLE is 1), core-contract MAX_ENTRY_BYTES ("two orders of magnitude": about 5x the largest real entry), h3-iv-surface/src/lib.rs:858-863 cites D-186
+### S12 Company and macro follow-ups (from S4, 2026-12-02; context: checks/stream-s4.md)
+- [ ] X68 [guard] The security and insider supplements still fail whole when one request is not delivered (E42's other side): each request is gated alone, the rest published
+- [ ] X69 [defect] The macro capture's cutoff wait (15 minutes after the capture starts) settles at the capture's end as EXQ01's now does (D-676); ACT01's 15-minute margin judged the same way; measured on the first real nightly
+- [ ] X70 [machinery] Core carries the previous reading's CPI and FEDFUNDS labels in the macro context (C-107), so a relabel marks BREAK_IN_SERIES on its first session only (engine + core)
+- [ ] X71 [records] The CPI/G.17 release table extends past November 2027
+- [ ] X73 [tests] The D-358 refusal text written into core_client.rs's and fill.rs's tests (`a_refusal_is_the_absence_on_the_last_attempt_only`) is tied to the real 2025-01-10 refusal record or stated untested
+- [ ] X74 [machinery] tools/dev/remote-cargo seeds a new worktree's tree on the build host from an existing one (the first sync of a fresh worktree ran at ~1 MB a minute and over an hour), and stops creating an empty target-<name> for every worktree (found by S3, S4)
 
 ### S7 Tests, the reference suite, and real-data cleanup not owned by S1-S6 (tools/reference; cross-crate sweeps after S1-S4 merge)
 - [ ] E29 [machinery] Plan line 4.10.5's remainder: the suite's merge check reloads sessions (a 200-session window against about 140 prefetched). It is merged through F1, with 2024-09-19's timing before and after (2026-11-28; done: the timing recorded; tools/reference/refcheck/chain_ctx.py:40, chain.py:754)
@@ -1329,6 +1337,7 @@ After the list (not lines): the checkstop discussion with the owner. Then the se
 - [ ] X6 [handoff] Reclaim the laptop's freed disk on D:\ (owner, 2026-12-01: "D:\ was gettin a bit tight"; ~350 GB of build caches deleted inside WSL; the VHDX does not shrink by itself). Compaction only, at the handoff, only after the outstanding machinery lines are done (owner: "sparse causes data corruption so not an option"); the owner runs it with nothing running; done: D:\ free space up
 - [ ] X14 [handoff] The engine's `qualification/`, `final-results/` and `docs/h1-evidence/` hold data files that are not fixtures: checked for provider data, which leaves git by the same manifests (found by S6, 2026-12-01)
 - [ ] X51 [handoff] Release order after the reader identity change: every stored tape cache is an older reader's, and a nightly reads 252 sessions of tape history, so the nightly's window (~756 replay files, ~63 h at 12 an hour) is re-captured by tape jobs before the first nightly on the new build, then the build's full re-capture (~2,650 files for 883 sessions). Written into the release/canary procedure and told to the owner with the bulk-file budget question (2026-12-02)
+- [ ] X72 [handoff] Before the canary, the new macro capture path (D-660..) runs once against the live provider (found by S4)
 
 ### Removed from the list (every original id and group member not above)
 
