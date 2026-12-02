@@ -974,3 +974,7 @@ The only way a line of the plan of record changes: an entry here, newest last, a
   9. throughput (C14): measured and recorded now; fixed only where it risks the budget or the nightly deadline.
   10. git history with old Intrinio fixtures: rewritten only at a provider switch, unless a repository is public.
   Earlier the same evening: the replay slice for tests is kept once in Spaces (no API re-download of whole tapes).
+
+- 2026-12-01 18:36 MT (time from `date`): CORRECTION. The times of this day's entries from "17:15" on were written without
+  reading the clock (AGENTS.md: "Write a time only after `date`"); at 18:35 MT the fix list had already been written, so
+  the entry stamped 18:40 was earlier than its stamp, and the others' times are approximate. Order of the entries is right.

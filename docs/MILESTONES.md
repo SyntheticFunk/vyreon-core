@@ -50,7 +50,7 @@ after `date`. Record each item as it lands, with its commit; prune again by tagg
   statistic publishes from its arithmetic minimum with its count, and "below 75% complete" is a label on it. **Day hold
   (10%):** retired on the release line (D-577, 4.0.1): the day publishes with its missing and fault shares recorded.
 
-**FIX PASS IN FLIGHT (2026-12-01 19:45 MT).** Wave 1 running: streams S5 (core, branch `s5-core`), S6 (both repos,
+**FIX PASS IN FLIGHT (2026-12-01, started about 18:05 MT).** Wave 1 running: streams S5 (core, branch `s5-core`), S6 (both repos,
 `s6` and `s6-core`), S1 (engine options/M0, `s1`), each an agent working from `~/claude-artifacts/checks/stream-brief.md`
 and reporting in `~/claude-artifacts/checks/stream-<stream>.md`. Integration branches: engine `eng-rel4` (from eng-rel3
 1ec95a6e), core `main`; the coordinator reviews and merges each stream and ticks the Fix list. Then wave 2 (S2, S3, S4),
