@@ -1101,6 +1101,14 @@ pub async fn claim(client: &mut Client, kind: Kind, build: &str, worker: &str, l
     claim_as(client, kind, build, worker, lease_seconds, false).await
 }
 
+/// C-151 (fix list X4): a tape job inside a queued or running nightly day block's tape history (`core.tape_history_start`, the
+/// 252 sessions its days read, engine D-310) is taken before the other tape jobs of its priority: the nightly waits for
+/// those tapes, never for the rest of a tape backfill. Over `j`, a row of `core.job`.
+const NIGHTLY_WINDOW: &str = "(j.kind = 'TAPE' AND EXISTS (SELECT FROM core.job d
+                                                           WHERE d.kind = 'DAY_BLOCK' AND d.priority = 1 AND d.state IN ('QUEUED', 'LEASED')
+                                                             AND d.profile_id = j.profile_id
+                                                             AND j.first_session BETWEEN core.tape_history_start(d.first_session) AND d.last_session))";
+
 /// `claim`; with `daily_only`, only a daily run's job (priority 1): the daily CronJob's worker
 /// never takes a backfill block (C-051 amended, audit round x, 13).
 pub async fn claim_as(client: &mut Client, kind: Kind, build: &str, worker: &str, lease_seconds: f64, daily_only: bool) -> Result<Option<Claim>, String> {
@@ -1164,14 +1172,14 @@ pub async fn claim_as(client: &mut Client, kind: Kind, build: &str, worker: &str
         tries += 1;
         let job = tx
             .query_opt(
-                "UPDATE core.job SET state = 'LEASED', attempts = attempts + 1
+                &format!("UPDATE core.job SET state = 'LEASED', attempts = attempts + 1
                  WHERE job_id = (SELECT j.job_id FROM core.job j
                                  WHERE j.state = 'QUEUED'
                                    AND j.job_id IN (SELECT job_id FROM core.claimable_job WHERE kind = $1 AND engine_build = $2 AND next_session IS NOT NULL)
                                    AND (NOT $3 OR j.priority = 1)
-                                 ORDER BY j.priority DESC, j.first_session, j.job_id LIMIT 1 FOR UPDATE SKIP LOCKED)
+                                 ORDER BY j.priority DESC, {NIGHTLY_WINDOW} DESC, j.first_session, j.job_id LIMIT 1 FOR UPDATE SKIP LOCKED)
                    AND state = 'QUEUED'
-                 RETURNING job_id, profile_id, scope::text, attempts, next_session::text, last_session::text, max_attempts",
+                 RETURNING job_id, profile_id, scope::text, attempts, next_session::text, last_session::text, max_attempts"),
                 &[&kind.name(), &build, &daily_only],
             )
             .await
@@ -1188,13 +1196,13 @@ pub async fn claim_as(client: &mut Client, kind: Kind, build: &str, worker: &str
         // claim ends, the job found is skipped by other claims while this one tries it again.
         let look = tx
             .query_one(
-                "WITH free AS (SELECT j.job_id FROM core.job j
+                &format!("WITH free AS (SELECT j.job_id FROM core.job j
                                WHERE j.state = 'QUEUED'
                                  AND j.job_id IN (SELECT job_id FROM core.claimable_job WHERE kind = $1 AND engine_build = $2 AND next_session IS NOT NULL)
                                  AND (NOT $3 OR j.priority = 1)
-                               ORDER BY j.priority DESC, j.first_session, j.job_id LIMIT 1 FOR KEY SHARE SKIP LOCKED)
+                               ORDER BY j.priority DESC, {NIGHTLY_WINDOW} DESC, j.first_session, j.job_id LIMIT 1 FOR KEY SHARE SKIP LOCKED)
                  SELECT (SELECT job_id FROM free),
-                        (SELECT count(*) FROM core.claimable_job WHERE kind = $1 AND engine_build = $2 AND next_session IS NOT NULL AND (NOT $3 OR priority = 1))",
+                        (SELECT count(*) FROM core.claimable_job WHERE kind = $1 AND engine_build = $2 AND next_session IS NOT NULL AND (NOT $3 OR priority = 1))"),
                 &[&kind.name(), &build, &daily_only],
             )
             .await
