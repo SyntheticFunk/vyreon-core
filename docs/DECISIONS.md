@@ -5609,3 +5609,33 @@ GROUND-OTHER-INSTRUMENT, INSUFFICIENT_SUPPORT GROUND-ABSENT, NONPOSITIVE_LOG_END
 never constructed NOT-A-REASON); eight label enums NOT-A-REASON. Test: `checks/test_guards.py` (VYREON_ENGINE_TREE).
 (2) X21: `tools/fixtures.py add` lists only the files git does not track (`git ls-files`); a top-level entry all of whose
 files are tracked is no fixture. Test: `tools/test_fixtures.py` on core's two tracked scorecard projections.
+
+## C-210 — A discovered root's terms kept and served; the discovery pass that seeds core before the build (fix list E28b-1; engine D-790; 2026-12-02)
+*State: BUILT (s13-core, migration 0098); the terms' round trip untested until the pass runs on production (the engine's
+side tested on BABA 2025-06-12's real slices); the pass NOT RUN (the operator's, after the release that carries 0098 and
+engine D-790).*
+- **Kept and served.** A `root` discovery may state `shares` (above 0) and `cash` (0 or more), both or neither; no other kind
+  states them (`discovered::parse` refuses the rest). `core.adjustment_discovered` and `core.adjustment_conflict` gain the
+  two columns (0098: added, nothing rewritten; both tables empty on production, read-only 2026-12-02). A report of a root
+  already kept without terms gives it the reported ones; with other terms it is a conflict, said by the watch
+  (ADJUSTMENT_CONFLICT, C-123), the figure naming the terms. Every claim serves them in `adjustments_discovered`.
+- **The pass (the operator's command, as C-173's seed):** a SEED lease (`vyreon-core captures seed <profile> <build> <who>
+  [hours]`, the token in a mode-600 file), then on the droplet over a home of symlinks to the retained captures
+  (`/root/seed-home/h5-acq/<asset>/{options,daily}` → `/srv/vyreon-home/h5-acq/<asset>/...`, and `security.json`), with core
+  reached through `ssh -R` as in C-173: `VYREON_CORE_URL=... VYREON_KEPT_LEASE=$(tr -d "\n" < <file>) INTRINIO_API_KEY=...
+  <the release's vyreon-inputs> discover --home /root/seed-home 2022-05-27 <today>` (`--dry-run` first: the report on
+  stdout, nothing sent), then `captures seed-end <job>`. It lists every asset-session it could not read (no quote file held
+  where the bar states a distribution or split, or core's ledger dates one): the retained home starts 2025-01-22, so the
+  candidates before it (BABA1 2024-06-13 among them) need their captures first (bulk files: the coordinator's go).
+- **The OCC ledger stays (owner, 2026-12-02):** `occ-adjustments.json` is neither deleted nor bypassed; its deliverables
+  (EWJ, FXI, ARKK) are read as before, and its special figures are now recorded beside the surface's reading (engine D-790).
+
+## C-211 — The census classes the engine's split codes (fix list X76; engine D-794; C-205, C-206; 2026-12-02)
+*State: BUILT (s13-core); untested until a real day (no body in the store states a piece of it, read-only 2026-12-02).*
+Engine D-794 states the shortage apart from the undefined result where C-206 found one code meaning both. ONE_LISTED_STRIKE
+(VS-O01's gap summary of an expiry listing one strike) joins `UNDEFINED_ON_THE_DAY_REASONS`; ZERO_ELIGIBLE_OI_MASS was there.
+`UNDEFINED_ROLES` gains DEGENERATE_INPUT at SAI-PD01 (a zero MAD over two references or more), FIELD-SYNC01, FIELD-FDSYNC01,
+FIELD-RMT01 and FIELD-SUB01 (a constant column, a tied eigenvalue, a zero-norm vector, a non-finite result): their shortage
+now states INSUFFICIENT_ELIGIBLE, ABSENT. CDD-FND01's and FIELD-GRP01's are absences under every code they state now (no row).
+The guard census classes ONE_LISTED_STRIKE GROUND-UNDEFINED. A body published before engine D-794 stating DEGENERATE_INPUT
+at those five sensors would now count UNDEFINED; none exists.
