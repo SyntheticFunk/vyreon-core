@@ -95,9 +95,10 @@ mod tests {
     use super::*;
 
     // Origin (real witness): ARKK's listing transfer from NYSE Arca to Cboe BZX on 2025-03-31 (P-25; Intrinio restated every
-    // past session BATS on 2026-11-24): the committed record passes, names only members, and a claim of ARKK carries it
+    // past session BATS on 2026-11-24), and PLTR's and WMT's from NYSE to Nasdaq (production's tape caches, C-180): the
+    // committed record passes, names only members, and a claim of ARKK carries it
     #[test]
-    fn the_committed_record_states_arkks_transfer() {
+    fn the_committed_record_states_each_transfer() {
         let doc = record().unwrap();
         let members = test_support::slice::listed_2025_12_10();
         for asset in doc["assets"].as_object().unwrap().keys() {
@@ -105,6 +106,9 @@ mod tests {
         }
         let spans: Vec<(&str, &str, Option<&str>)> = doc["assets"]["ARKK"].as_array().unwrap().iter().map(|s| (s["exchange_mic"].as_str().unwrap(), s["from"].as_str().unwrap(), s["to"].as_str())).collect();
         assert_eq!(spans, [("ARCX", "2014-10-31", Some("2025-03-28")), ("BATS", "2025-03-31", None)]);
+        let moved = |a: &str| doc["assets"][a].as_array().unwrap().iter().map(|s| (s["exchange_mic"].as_str().unwrap().to_owned(), s["from"].as_str().unwrap().to_owned())).collect::<Vec<_>>();
+        assert_eq!(moved("PLTR"), [("XNYS".to_owned(), "2020-09-30".to_owned()), ("XNAS".to_owned(), "2024-11-26".to_owned())]);
+        assert_eq!(moved("WMT"), [("XNYS".to_owned(), "1972-08-25".to_owned()), ("XNAS".to_owned(), "2025-12-09".to_owned())]);
         let some = for_members(["ARKK", "AAPL"]).unwrap();
         assert_eq!(some.as_object().unwrap().keys().collect::<Vec<_>>(), ["ARKK"]);
     }

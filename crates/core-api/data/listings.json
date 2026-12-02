@@ -4,6 +4,14 @@
   "ARKK": [
    {"exchange_mic": "ARCX", "from": "2014-10-31", "to": "2025-03-28", "evidence": "NYSE Arca from its first session (Intrinio /securities/ARKK:US first_stock_price 2014-10-31) to its last session before the transfer to Cboe BZX: the ARK ETF Trust 497 supplement and MIAX circular RC-2025-20 (cited in ~/claude-artifacts/checks/2026-11-21-d412-tape-sample.md, not re-read 2026-12-02); Intrinio's page stated ARCX until 2026-11-24 (P-25); the tape's own Corrected Consolidated Close (`9`) came from NYSE Arca `P` on 179 ARKK sessions of that era (engine D-472)."},
    {"exchange_mic": "BATS", "from": "2025-03-31", "evidence": "Cboe BZX from 2025-03-31: the ARK ETF Trust 497 supplement and MIAX circular RC-2025-20 (as above); Intrinio /securities/ARKK:US read 2026-12-02: listing_exchange_mic BATS, last_corporate_action 2025-03-31; the tape's `9` came from Cboe BZX `Z` on 303 of 419 ARKK caches of the era (engine fix list E64c-S1)."}
+  ],
+  "PLTR": [
+   {"exchange_mic": "XNYS", "from": "2020-09-30", "to": "2024-11-25", "evidence": "NYSE from its first session (Intrinio /securities/PLTR:US first_stock_price 2020-09-30, read 2026-12-02) to its last session before the transfer to Nasdaq: production's tape caches (core C-180, read-only 2026-12-02) have PLTR on Network A with NYSE's Corrected Consolidated Close (`9`) to 2024-11-25 and on the UTP tape from 2024-11-26; Palantir's announced move to the Nasdaq Global Select Market effective 2024-11-26 (from memory, not re-read). On Network A the plan names the listing market by the tape (engine D-412), so the reader reads this span only as the dated fact."},
+   {"exchange_mic": "XNAS", "from": "2024-11-26", "evidence": "Nasdaq from 2024-11-26: the UTP tape carries PLTR from that session (core C-180, as above); Intrinio /securities/PLTR:US read 2026-12-02: listing_exchange_mic XNAS."}
+  ],
+  "WMT": [
+   {"exchange_mic": "XNYS", "from": "1972-08-25", "to": "2025-12-08", "evidence": "NYSE from its first session on Intrinio's record (/securities/WMT:US first_stock_price 1972-08-25, read 2026-12-02) to its last session before the transfer to Nasdaq: production's tape caches (core C-180, read-only 2026-12-02) have WMT on Network A with NYSE's `9` to 2025-12-08 and on the UTP tape from 2025-12-09; Walmart's announced move to Nasdaq effective 2025-12-09 (from memory, not re-read)."},
+   {"exchange_mic": "XNAS", "from": "2025-12-09", "evidence": "Nasdaq from 2025-12-09: the UTP tape carries WMT from that session (core C-180, as above); Intrinio /securities/WMT:US read 2026-12-02: listing_exchange_mic XNAS."}
   ]
  }
 }

@@ -5464,3 +5464,13 @@ session); for pre-2024-07-09 days, BABA's and TSM's CAPVAL01 float, 8-K anchor a
 on the next count. **Test:** `coverage::a_20f_filers_quarterly_pieces_are_not_applicable_by_its_regime` (BABA's published FND01
 of 2026-11-30, revision 466, frozen read-only; Spaces fixture `company-fnd01-BABA-2026-11-30-published.json`). A 10-K filer
 stating the piece (ABSENT) has no real case.
+
+## C-191 — PLTR's and WMT's NYSE-to-Nasdaq transfers recorded in the listing record (fix list X65; C-180, C-170; stream S12; 2026-12-02)
+*State: BUILT (`crates/core-api/data/listings.json`; test `listings::the_committed_record_states_each_transfer`). No published value moves.*
+`listings.json` names PLTR (XNYS 2020-09-30..2024-11-25, XNAS from 2024-11-26) and WMT (XNYS 1972-08-25..2025-12-08, XNAS from
+2025-12-09), each from its first session on Intrinio's security record (read 2026-12-02, which states XNAS for both today) and
+dated by production's tape caches (C-180: NYSE's `9` on Network A to the last date, the UTP tape from the next). The engine reads
+a recorded span before the provider's page (D-700, `h3-replay` `listing_exchange_mic`), but every reader of it passes the MIC
+through `conditions::listing_market`, which names Network A's and the UTP tape's listing market by the tape and reads the MIC
+only on Network B (read on eng-rel4 54329fe7): so a cache's `listing_market_stated` and every derived value are unchanged, and
+no cache is re-derived. The record states the facts where the provider's page now restates XNAS for every past session.
