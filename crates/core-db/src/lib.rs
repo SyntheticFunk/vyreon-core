@@ -9,6 +9,7 @@ pub mod canary;
 pub mod capture;
 pub mod census;
 pub mod history_census;
+pub mod listing;
 pub mod coverage;
 pub mod daily;
 pub mod deaths;

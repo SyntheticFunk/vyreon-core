@@ -20,6 +20,8 @@
 //!                                                     what they publish: each finishes the day it computes (the days after it
 //!                                                     carried at once), its lease ending with that day's reference check, or
 //!                                                     stopped and its day carried after work::DRAIN_MINUTES
+//!   vyreon-core listings                              C-215: each member's newest reading of its listing exchange: the
+//!                                                     provider's statement beside the open span of core's listing record
 //!   vyreon-core spend                                 C-078: the spend since VYREON_CORE_SPEND_SINCE against the ceiling, as
 //!                                                     the morning's progress line says it, and the newest reading of
 //!                                                     DigitalOcean's billing (or why there is none)
@@ -195,6 +197,9 @@
 //!                                                     VYREON_CORE_SPEND_BASELINE_USD (the start month's usage before the
 //!                                                     start; 0), VYREON_CORE_DO_TOKEN_FILE (a read-only billing:read
 //!                                                     DigitalOcean token's file; absent: the spend is said not known).
+//!                                                     C-215, the listing watch: VYREON_CORE_INTRINIO_KEY_FILE (the Intrinio
+//!                                                     key's file: each member's security record read once a day against
+//!                                                     core's listing record; unset: not read).
 //!                                                     C-079, the recompute after a method change: VYREON_CORE_RECOMPUTE
 //!                                                     (on | off, default off), VYREON_CORE_NODE_HOUR_USD (required with on),
 //!                                                     VYREON_CORE_RECOMPUTE_BLOCK (3), VYREON_CORE_RECOMPUTE_FROM (the first
@@ -1021,6 +1026,24 @@ fn recompute_block() -> Result<i64, String> {
     }
 }
 
+/// C-215 (fix list X52): `listings`: each member's newest reading of its listing exchange (tab-separated: asset, read at,
+/// the provider's statement, the open span of core's record, why it could not be read).
+async fn listings_now() -> Result<(), String> {
+    let client = connect().await?;
+    for r in client
+        .query(
+            "SELECT DISTINCT ON (asset_key) asset_key, read_at::text, COALESCE(stated_mic, '-'), COALESCE(recorded_mic, '-'), COALESCE(error, '')
+             FROM core.listing_reading ORDER BY asset_key, read_at DESC, reading_id DESC",
+            &[],
+        )
+        .await
+        .map_err(|e| e.to_string())?
+    {
+        println!("{}\t{}\t{}\t{}\t{}", r.get::<_, String>(0), r.get::<_, String>(1), r.get::<_, String>(2), r.get::<_, String>(3), r.get::<_, String>(4));
+    }
+    Ok(())
+}
+
 /// C-078: `spend`: the spend line as the morning's post says it now, and the newest reading's state.
 async fn spend_now() -> Result<(), String> {
     let w = spend_settings()?.ok_or("the spend is not watched: VYREON_CORE_SPEND_SINCE is not set")?;
@@ -1361,6 +1384,11 @@ async fn serve() -> Result<(), String> {
         let token = set("VYREON_CORE_DO_TOKEN_FILE").map(std::path::PathBuf::from);
         tasks.push(("the spend watch", core_api::spend::spawn(app.clone(), core_api::spend::Billing::new(token, core_api::spend::API)?, core_api::spend::EVERY)));
     }
+    // C-215 (fix list X52): each member's listing exchange as the provider states it, read once a day
+    if let Some(key) = set("VYREON_CORE_INTRINIO_KEY_FILE") {
+        let provider = core_api::listings::Provider::new(key.into(), core_api::listings::PROVIDER_API)?;
+        tasks.push(("the listing watch", core_api::listings::spawn(app.clone(), provider, profile.clone(), core_api::listings::EVERY)));
+    }
     // C-091: workers' stops said with their causes (their pods' status, read in the cluster)
     tasks.push(("the workers' stops", core_api::deaths::spawn(app.clone(), core_api::backups::Kube::in_cluster().ok(), std::time::Duration::from_secs(60))));
     tasks.push(("the watch", core_api::notices::spawn_watch(app.clone(), settings, std::time::Duration::from_secs(60))));
@@ -1674,6 +1702,7 @@ async fn main() -> ExitCode {
         },
         ["build", "hand-over", ref rest @ ..] => build_hand_over(rest).await,
         ["spend"] => spend_now().await,
+        ["listings"] => listings_now().await,
         ["recompute", profile, build, flag @ ("--plan" | "--schedule")] => recompute(profile, build, flag == "--schedule").await,
         ["build", "drains"] => match connect().await {
             Ok(client) => build::drains(&client).await.map(|d| {
