@@ -527,6 +527,7 @@ TIME_PLUS_HALF_DAY	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration
 TIME_UNKNOWN	NOT-A-REASON	eng-rel4 2026-12-01: announcement timing word (D-577), h5-derived/src/lib.rs:2362
 TIME_UNKNOWN_ASSUMED_AFTER_CLOSE	RETIRED	RETIRED (3ca78210, D-577 4.0.8) | was NOT-A-REASON: census 2026-11-29 appendix A: qualifier / observation code (D-570 vocabulary or a recorded fact; never withholds)
 TODAY_WITHHELD	GROUND-ABSENT	census 2026-11-29: GROUND-ABSENT (dependency)
+TRADES_API_NOT_CAPTURED	GROUND-ABSENT	eng s6 2026-12-01 (D-682): the four trades_api.* observation roles of PCR-UACT-I01 on a session with no trades-API record (a past session, or a live one whose capture failed): their input did not arrive (h3-temporal/src/tape_record.rs:86)
 TRAILING_CASH_YIELD_REFERENCE	NOT-A-REASON	census 2026-11-29 appendix A: label, enumeration value, source or field name (published value, class, identifier)
 TRAILING_FOUR_FISCAL_QUARTERS	NOT-A-REASON	eng-rel4 2026-12-01: window label in the earnings-yield basis, fnd.rs:1761
 TRAILING_FOUR_QUARTERS_NOT_ALL_VISIBLE_AND_CONSISTENT	MIXED	eng-rel4 2026-12-01: qualifier of the trailing earnings' absences: ABSENT where a quarter is missing or a later filed income statement does not show it (fnd.rs:1707-1709, 1727); OTHER-INSTRUMENT on IDENTITY_CONFLICT or quarters in different units (fnd.rs:1723, 1729)
