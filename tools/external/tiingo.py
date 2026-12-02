@@ -1395,6 +1395,11 @@ def technical_records(raw, spy, pair):
                 sa, sm = sd([ra[s] for s in sessions]), sd([rm[s] for s in sessions])
                 b["beta_1y"], b["correlation_1y"] = (rho * sa / sm, rho) if sm > 0 else (None, None)
                 b["one_year_sessions"] = len(sessions)
+    # engine D-757 (fix list X61): the 250-session pair is named by its length; a body of an earlier build states the
+    # `_1y` names, so both are given
+    for old, new in (("beta_1y", "beta_250"), ("correlation_1y", "correlation_250"), ("one_year_sessions", "returns_250")):
+        if old in b:
+            b[new] = b[old]
     out["DLM-BETA"] = b
 
     rel = {}
