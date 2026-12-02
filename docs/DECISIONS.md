@@ -5445,3 +5445,22 @@ event the stream brief names). The logs of 2026-11-30 and 2026-12-01 hold no `Ca
 not a provider or capture fault (the line's "not caused by the disk event" does not hold). Now 113 GB free. Two consequences,
 proposed as lines: builds on the shared droplet keep its root disk under 80% (the capture's own reserve), and the droplet's
 health check alerts on a capture `Capacity` failure or a root disk above 80% (an observability gap: only the coordinator saw it).
+
+## C-190 — CDD-FND01's quarterly-only pieces go by the filer's dated regime, not by the sensor (fix list X64; X5; census 6.0 (d), (f); stream S12; 2026-12-02)
+*State: BUILT (code and test on `s12-core`; migration 0095); not verified on a real day's count (the next count of a published day).*
+FND01 states each base's `sequential_difference` NOT_APPLICABLE when it reads the filer as annual-only from the day's own
+filings (engine `h5-company/src/science/fnd.rs`, `ctx.sel.annual_filer`), and `NOT_APPLICABLE_FACTS`' CDD-FND01 row made every
+FND01 NOT_APPLICABLE outside the count, on any filer and day, so the dated regime never decided it (X5). Now the count states
+that piece at the grain `regime_10q` (`coverage::REGIME_QUARTERLY`; told apart from the banking template's NOT_APPLICABLE bases,
+whose sequential difference carries no comparison, by its comparison's reason NOT_APPLICABLE), and the scorecard classes it NOT
+APPLICABLE on a day of a 20-F span in `FILING_REGIMES` and ABSENT elsewhere, as the release anchors (C-129). The FND01 row of
+`NOT_APPLICABLE_FACTS` keeps the template's bases. **The 20-F spans are extended back** to 2022-05-27 (the store's first
+session): Intrinio's filings list, read 2026-12-02 for 2021-01-01..2024-07-08, has only 20-Fs for BABA (2021-07-27, 2022-07-26,
+2023-07-21, 2024-05-23) and TSM (2021-04-16, 2022-04-14, 2023-04-20, 2024-04-18), no 10-K or 10-Q; without it, production's
+pieces before 2024-07-09 (130 sessions each from 2022-06-06) would have turned ABSENT. This also makes CAPVAL01's float, the
+8-K anchor and the insider pieces of BABA and TSM NOT APPLICABLE before 2024-07-09, by the same fact. **What moves:** nothing
+on the stored counts (migration 0095 is additive; every such piece on production is BABA's or TSM's, 20-F on every stored
+session); for pre-2024-07-09 days, BABA's and TSM's CAPVAL01 float, 8-K anchor and insider pieces go ABSENT to NOT APPLICABLE
+on the next count. **Test:** `coverage::a_20f_filers_quarterly_pieces_are_not_applicable_by_its_regime` (BABA's published FND01
+of 2026-11-30, revision 466, frozen read-only; Spaces fixture `company-fnd01-BABA-2026-11-30-published.json`). A 10-K filer
+stating the piece (ABSENT) has no real case.

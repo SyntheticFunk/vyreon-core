@@ -186,6 +186,36 @@ async fn a_20f_filers_float_is_not_applicable_by_its_regime() {
     scratch.drop().await;
 }
 
+/// C-190 (fix list X64; 6.0 (d), (f)): a 20-F filer's quarterly-only FND01 pieces are NOT APPLICABLE by its dated regime
+/// (`coverage::REGIME_QUARTERLY`, `FILING_REGIMES`), not by the sensor; the banking template's bases stay NOT APPLICABLE by
+/// `NOT_APPLICABLE_FACTS`. Witness: BABA's real published CDD-FND01 of 2026-11-30 (`test_support::FND01_BABA_2026_11_30`),
+/// stored as a session of BABA's 20-F span: the eleven sequential differences at the grain `regime_10q` (the template's two
+/// bases' coordinates and arrays at theirs), the reading complete.
+// Origin (real witness): BABA's CDD-FND01 of 2026-11-30 as published on production (revision 466, read-only 2026-12-02): its sequential differences NOT_APPLICABLE as an annual-only filer's (C-190, fix list X64)
+#[tokio::test]
+#[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
+async fn a_20f_filers_quarterly_pieces_are_not_applicable_by_its_regime() {
+    let (scratch, mut client, _) = ready("coverage_quarterly_regime").await;
+    publish(&mut client, "quarterly", "2025-12-10").await;
+    let body = test_support::FND01_BABA_2026_11_30.trim_end();
+    assert!(core_contract::sha256_hex(format!("{body}\n").as_bytes()).starts_with("30d32ac5"), "the body as published");
+    store(&client, "2025-12-10", "CDD-FND01", body, &["BABA".to_owned()]).await;
+    count(&mut client).await;
+    let stated: Vec<(String, String, i32)> = client
+        .query("SELECT grain, reason, n FROM core.withheld_tally WHERE measurement_id = 'CDD-FND01' ORDER BY 1, 2", &[])
+        .await
+        .unwrap()
+        .iter()
+        .map(|r| (r.get(0), r.get(1), r.get(2)))
+        .collect();
+    assert_eq!(stated, [("array".to_owned(), "NOT_APPLICABLE".to_owned(), 2), ("coordinate".to_owned(), "NOT_APPLICABLE".to_owned(), 12), ("regime_10q".to_owned(), "NOT_APPLICABLE".to_owned(), 11)]);
+    let card = coverage::scorecard(&client, PROFILE, None, None).await.unwrap();
+    let s = card.sensors.iter().find(|s| s.measurement_id == "CDD-FND01").unwrap();
+    assert_eq!((s.readings, s.complete, s.absent, s.not_applicable), (1, 1, 0, 1));
+    drop(client);
+    scratch.drop().await;
+}
+
 /// C-121 (plan line 4.12.9, census 6.0 (h)): a conditional role is keyed by its role, not its sensor. Witness: seven real
 /// bodies read once from the cluster's database (read-only, 2026-11-30) and frozen unaltered with their stored digests
 /// (`test_support/fixtures/conditional-bodies-4129.json.gz`): the first build's (760a8760) continuation ratios withheld
