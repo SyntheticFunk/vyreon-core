@@ -70,6 +70,12 @@ Not a provider fault either (recorded so it is not re-found): FLEX options are n
 FLEX tickers among Intrinio's 7,668 option tickers); Vyreon's volume is listed standard and adjusted
 contracts, FLEX excluded, by definition (engine D-362).
 
+- **Adjustment records and bar gaps (plan 1.2; fix list E21; engine D-645), 2026-12-02: not a provider fault, and no real
+  case to test.** Does `/securities/{id}/prices/adjustments` cover bar-gap dates? No real bar gap exists to check: the
+  store's 6,902 VS-P01 bodies (64 assets, 108 sessions 2024-07-09..2026-11-30) list 604 absent bars in their 63-session
+  histories, all before ETHA's or IBIT's listing. The endpoint does record a split on its own date: XLK 2025-12-05, factor
+  0.5, split_ratio 0.5. E22/E23 (`split_gap`) have no real case; P-22's dividend gaps (EEM, XLV) stand.
+
 ## P-30 — HTTP 429 below the published per-minute limit (2026-11-24)
 - **Evidence:** cluster job 21818 (day 2024-07-23, build 1ae946f7), core evidence 105: `carry_inputs: dividends/SPY: HTTP 429
   Too Many Requests` and company-capture `TRANSPORT:HTTP 429 … after 5 attempts` at ~22:55 UTC 2026-11-24, while core's
