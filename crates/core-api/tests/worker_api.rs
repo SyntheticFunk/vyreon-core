@@ -252,7 +252,7 @@ async fn a_tape_worker_a_day_worker_and_the_ordered_pass_do_a_day_over_http() {
     // published day holds no CDD-MACRO01 reading, so there is none; without a lease, nothing is answered
     let previous = format!("{}/worker/v1/macro/2025-12-11/previous", s.url);
     let none: Value = s.http.get(&previous).bearer_auth(token).send().await.unwrap().json().await.unwrap();
-    assert_eq!(none, json!({"session": "2025-12-11", "previous": null}));
+    assert_eq!(none, json!({"session": "2025-12-11", "previous": null, "previous_units": {}}));
     assert_eq!(s.http.get(&previous).send().await.unwrap().status(), StatusCode::UNAUTHORIZED);
     assert_eq!(fetched.bytes().await.unwrap().as_ref(), test_support::MACRO_CAPTURE);
     // and for the owner, with an admin key (a read key is not enough: these are the provider's

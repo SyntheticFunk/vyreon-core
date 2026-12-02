@@ -5529,3 +5529,13 @@ removal pass leaves the marker. `mkdir` of `/root/build/target-<name>` is gone (
 builds); `/root/build/env-<name>`
 may set `CARGO_TARGET_DIR` for one target per stream (the brief). **Checked:** the engine worktree `s12` (1.2 GB tree on the
 host), first sync seeded from `/root/build/s7a`: 20 s to cargo's answer, and no `target-s12` made.
+
+## C-196 — Core serves the previous reading's CPI and FEDFUNDS labels in the macro context (fix list X70; C-107; engine D-772; stream S12; 2026-12-02)
+*State: BUILT (`core_db::macro_context::previous`; test `macro_context::the_previous_reading_is_the_latest_published_one_that_states_its_year`
+on the real eng-s8 and first-build bodies); the engine's half is D-772. Not verified on a real day (no real relabel).*
+Engine D-660 marks a CPIAUCNS or FEDFUNDS label other than the governed one BREAK_IN_SERIES, but without the previous
+reading's label it marked every reading under the other label, not the first only (a break is where the record changes).
+`GET /worker/v1/macro/{session}/previous` now also answers `previous_units`: for each of CPIAUCNS and FEDFUNDS, the published
+`<S>.native_unit` of the latest published CDD-MACRO01 reading before the session that states one (one body per day, newest
+first, as for INDPRO's year; a body from before D-573 counts, since its labels are published). A series no published reading
+states is left out, and the engine then judges against the governed label as before. Read-only; core alters nothing.

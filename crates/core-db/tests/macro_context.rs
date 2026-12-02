@@ -57,7 +57,7 @@ async fn store(client: &Client, build: &str, day: &str, state: &str, body: &Valu
     }
 }
 
-// Origin (real witness): C-107: the engine's eng-s8 CDD-MACRO01 bodies of SPY from captures 317 and 322 and the first build's 2024-09-04 body: the previous reading served is the latest one stating INDPRO's reference year
+// Origin (real witness): C-107: the engine's eng-s8 CDD-MACRO01 bodies of SPY from captures 317 and 322 and the first build's 2024-09-04 body: the previous reading served is the latest one stating INDPRO's reference year; the CPI and FEDFUNDS labels the latest stating each (C-196)
 #[tokio::test]
 #[ignore = "requires a disposable PostgreSQL server (VYREON_CORE_TEST_PG)"]
 async fn the_previous_reading_is_the_latest_published_one_that_states_its_year() {
@@ -83,7 +83,13 @@ async fn the_previous_reading_is_the_latest_published_one_that_states_its_year()
     // the new base's reading, once published, is the previous one for the days after it
     store(&client, &build, "2026-11-23", "PUBLISHED", &new_base).await;
     assert_eq!(macro_context::previous(&client, PROFILE, "2026-11-24").await.unwrap(),
-        json!({"session": "2026-11-24", "previous": {"represented_date": "2026-11-23", "indpro_reference_year": 2022}}));
+        json!({"session": "2026-11-24", "previous": {"represented_date": "2026-11-23", "indpro_reference_year": 2022},
+               "previous_units": {"CPIAUCNS": "Index 1982-1984=100", "FEDFUNDS": "Percent"}}));
+    // C-196 (fix list X70): the labels are each the latest published reading's that states one, a body published before
+    // D-573 included (the first build's of 2024-09-06, which states no reference year)
+    let before = macro_context::previous(&client, PROFILE, "2024-09-09").await.unwrap();
+    assert_eq!(before["previous_units"], json!({"CPIAUCNS": "Index 1982-1984=100", "FEDFUNDS": "Percent"}));
+    assert_eq!(macro_context::previous(&client, PROFILE, "2024-09-04").await.unwrap()["previous_units"], json!({}));
     assert_eq!(previous(macro_context::previous(&client, PROFILE, "2026-11-23").await.unwrap())["indpro_reference_year"], 2017);
     // another profile has none; a malformed session is refused
     assert_eq!(previous(macro_context::previous(&client, "OTHER", "2026-11-24").await.unwrap()), Value::Null);
