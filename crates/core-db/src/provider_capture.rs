@@ -34,7 +34,7 @@ fn is_hex(text: &str, len: usize) -> bool {
     text.len() == len && text.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
-/// A plain name (an asset key, a root, a method): no path separator, no space, no control character.
+/// A plain name (an asset key, a root): no path separator, no space, no control character.
 fn is_name(text: &str) -> bool {
     !text.is_empty() && text.len() <= 100 && text.bytes().all(|b| b.is_ascii_graphic() && b != b'/' && b != b'\\' && b != b'?' && b != b'#')
 }
@@ -92,8 +92,10 @@ fn check(r: &Request) -> Result<(), LeaseError> {
     if !core_contract::is_date(&r.session) {
         return refuse(format!("{} is not a date written YYYY-MM-DD", r.session));
     }
-    if !is_name(&r.asset) || !is_name(&r.root) || !is_name(&r.method) {
-        return refuse("the asset, root and method are plain names".into());
+    // the asset is a part of the object's key; the method is only recorded (a quote file's is its schema token, `#…@3`)
+    let method_ok = !r.method.is_empty() && r.method.len() <= 100 && r.method.bytes().all(|b| b.is_ascii_graphic());
+    if !is_name(&r.asset) || !is_name(&r.root) || !method_ok {
+        return refuse("the asset and root are plain names, the method printable text".into());
     }
     if !(1..=MAX_OBJECT_BYTES).contains(&r.bytes) {
         return refuse(format!("an object is 1 to {MAX_OBJECT_BYTES} bytes; this one is {}", r.bytes));
