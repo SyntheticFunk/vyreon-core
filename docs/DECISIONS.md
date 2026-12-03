@@ -5711,3 +5711,23 @@ is removed from a manifest by hand.
 production's TIP 2024-07-09 showed moving under an unchanged label (VS-Q01, M0-GAMMA, DLM-IMPLIED-PROBABILITY: inputs
 requoted under D-575's overlay rules) are tied there; the labels that moved without an entry naming them are tied by engine
 D-822. A state file: the census adds what its own run meets.
+
+## C-230 — The guard census's 16 refused rows re-judged on the merged S15 tip; an engine limitation on a published day is an alert (fix list X98, X99; engine D-841, D-850, D-855, D-856, D-858; stream S15; 2026-12-02)
+*State: BUILT (s15-core; the sweep passes on engine s15: 0 refused); the watch part untested until a real day (no published
+day carries an engine limitation).* Each row the sweep refused, re-read against the code as built and given its ground
+(`checks/guard-census.tsv`, each note citing its sites): GAMMA_ZERO, GAMMA_UNDERFLOW (D-600: a share of 0 publishes; w/0
+without a positive total) UNDEFINED; MULTI_TAPE (D-625: no path emits it) NOT-A-REASON; WITHHELD_WRONG_UNIT (D-660) MIXED;
+WITHHELD_INVALID_START RETIRED (engine D-841 deleted its last literal); ENTERPRISE_VALUE_COMPONENT_NOT_ESTABLISHED (D-665)
+MIXED; INSUFFICIENT_SURFACE_QUOTES, NO_SURFACE_FIT (D-613, D-753, D-754) UNDEFINED; SURFACE_STRADDLE_NOT_PRICED (D-752)
+MIXED; CHANGED_RECONSTRUCTION_SUPPORT (D-604, D-605) UNDEFINED; LOW_VOLUME_UNDER_100_CONTRACTS (D-850: vyreon-api ranks the
+split as measured) NOT-A-REASON; SPLIT_UNTRANSLATABLE MIXED and ROOT_UNTRANSLATABLE ABSENT (D-795, D-821, D-855, D-856);
+NO_GOVERNED_COHORT_CERTIFICATE OTHER-INSTRUMENT (an adjustment without an image); NO_GOVERNED_EXECUTION_SCOPE_CERTIFICATE,
+NO_EXECUTION_SCOPE MIXED (their parent's); TODAY_WITHHELD RETIRED (D-854). New row: TWO_ADJUSTMENTS_NOT_TRANSLATED,
+ENGINE-FAULT (engine D-858, the coordinator's ruling: two adjustments in one ACT01 window do not compose into the view's
+one translation, and the engine does not yet carry a cohort through a list of images). Core classes it with the engine's
+limits (`coverage::ENGINE_LIMITATION_REASONS`, inside `ENGINE_LIMITED_REASONS`), and the watch's `engine limits` part
+posts each published day whose counted withholdings carry one (`ENGINE_LIMIT_PUBLISHED`, alert channel; migration 0100),
+so the engine is changed when a real case appears (AGENTS.md: an observability gap becomes a notification). Also: the
+census rows INCOMPATIBLE_METHOD, INCOMPATIBLE_UNIT, HISTORY_OF_ANOTHER_METHOD_VERSION restated for engine D-842; SENSORS'
+labels and closed open points (D-840, D-842..D-845, D-851, D-853, D-854); the image-diff explanations name D-856 for the
+ACT01 family's NONE reasons on AVGO 2024-07-15 and XLB, XLE, XLK, XLU, XLY 2025-12-05.

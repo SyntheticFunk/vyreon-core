@@ -391,7 +391,7 @@ was replaced by an absence record (`h3-iv-surface/src/bin/h5_surface.rs:235-364`
 VERIFIED ON A REAL DAY.
 
 ### VS-V02: Provider analytic distributions
-- **Method:** `VS-V02-TYPE7-FIELD-DISTRIBUTIONS@2-D-582` (`h3-asset/src/h4_option_measure.rs:405`), body schema `VS-V02-RESULT@1`
+- **Method:** `VS-V02-TYPE7-FIELD-DISTRIBUTIONS@3-D-840` (`h3-asset/src/h4_option_measure.rs:407`), body schema `VS-V02-RESULT@1`
   (`h3-v02/src/production_result.rs:142`). Layer: base. Reader: Dispositions, default PERSIST, no private roles (`sensors:212`).
 - **Measures:** for each of the provider's five per-contract analytics (provider_iv, delta, gamma, theta, vega) over the
   day's delivered population after the closing-snapshot overlay: five counts (delivered, eligible, missing, invalid,
@@ -408,9 +408,10 @@ VERIFIED ON A REAL DAY.
   day-level analytics fault no longer fires (`quote_overlay.rs:2081` `analytics: … false`). Corrections against the code:
   (a) the 4.12.5 sentence "a row converted from an adjusted root to standard equivalents has its analytics cleared" is
   moot on eng-int2: since D-581 4.10.8 rows under any other root leave the standard book unconverted
-  (`quote_overlay.rs:1903-1934`); (b) D-023's solver-bound rule still reclassifies a provider IV at or outside
-  (1e-4, 4.9999) as invalid together with its four Greeks (`h3-v02/src/lib.rs:255-266`; `h2-option-source/src/lib.rs:37-47`),
-  so "as delivered" holds except at the provider's solver bounds. Analytics are still cleared row by row where the row's
+  (`quote_overlay.rs:1903-1934`); (b) since D-840 (fix list X102) a provider IV is a value unless the provider's own vega for it is 0 (the price does
+  not determine σ: IV and its four Greeks invalid, `solver_bound_count`); an IV at or beyond the solver's floor or cap
+  otherwise publishes as delivered and is counted beside it (`outside_solver_bounds_count`; `h2-option-source/src/lib.rs`
+  `provider_iv_measured`, `outside_solver_bounds`; `h3-v02/src/lib.rs`). D-023's (1e-4, 4.9999) band decides nothing. Analytics are still cleared row by row where the row's
   quote is outside its own strike's no-arbitrage bounds (another instrument's row, `quote_overlay.rs:1795-1810`).
 - **Inputs:** Intrinio option EOD chain (provider IV and Greeks), overlaid by the closing snapshot; parents VS-Q01, Q03,
   Q04, Q05 (`graph:95`).
@@ -988,7 +989,7 @@ crate's own exact-zero test, not the domain policy's resolution-aware zero.
 - **Disagreements:** old map 2.7 item 6 (`docs/SENSORS.md:527-534`) says @17, INSUFFICIENT_ELIGIBLE under 189 eligible priors: code @21, one prior, 189 the BELOW_75_COMPLETE boundary (`evc01.rs:87-96`). Old map section 5 row 8 (EVC01 baseline 189): retired as a withholding.
 
 ### INT-TEMP-IP01: Temporal preservation registry control
-- **Method:** `INT-TEMP-IP01-FROZEN-REGISTRY@2` (`h3-asset/src/h4_ip01.rs:13`). Layer: base. Reader: Other (registry `:226`); one role `state`, TEXT, EXPORT_QUALIFICATION (`h3-temporal/src/ip01.rs:262-270`).
+- **Method:** `INT-TEMP-IP01-FROZEN-REGISTRY@3-D-844` (`h3-asset/src/h4_ip01.rs:13`). Layer: base. Reader: Other (registry `:226`); one role `state`, TEXT, EXPORT_QUALIFICATION (`h3-temporal/src/ip01.rs:262-270`).
 - **Measures:** A control, not a market measurement: PASS when the identity of the compiled temporal-preservation registry (the spec 1.3.1 reference 05 §5.7 table, its output and reader registries, and the owner-adopted successor boundaries) equals the active registry view's, else CONTROL_FAILED (`ip01.rs:165-248`).
 - **Standard:** Vyreon's own convention (the release's preservation table; D-480 successor rows).
 - **Inputs:** the embedded specification documents and the registry view `H4-IP01-REGISTRY-VIEW@1` (`h4_ip01.rs:19-39`); no provider input. Parents: none (graph `:108`).
@@ -999,7 +1000,7 @@ crate's own exact-zero test, not the domain policy's resolution-aware zero.
 - **Retired here:** none.
 - **Remaining withholdings without a ground:** none found.
 - **State:** BUILT on eng-int2, NOT VERIFIED ON A REAL DAY; definition unchanged by the rebuild (D-569..D-582) since its label @2 (D-480).
-- **Disagreements:** its successor rows still attest boundaries production no longer applies: for SAI-ACT01-INTRADAY "a cell overlapping a governed option-feed outage is missing and the session-total quantities are withheld" (`ip01.rs`; the outage mask is deleted, D-635).
+- **Disagreements:** none since D-844 (fix list X104): the successor rows no longer attest the deleted trade and option-feed outage masks.
 
 ### IDX-SPX-LATTICE: SPX native reported-OI lattice
 - **Method:** none: no kernel, no catalogue entry (`h3-asset/src/catalogue.rs` has no IDX/VIX owner). Layer: base (registry `:236`, `Layer::Baseline`). Reader: Other; members `Members::None` ("defined in the release, not active in this profile", registry `:66-82`).
@@ -2001,7 +2002,7 @@ Read only through git objects. Every `file.rs:line` is on eng-int2. Common to al
   this record.
 
 ### DLM-DRAWDOWN: one-year drawdown and downside figures
-- **Method:** `DLM-DRAWDOWN@2.2.0` (`h5-derived/src/technical.rs:945`). Layer: day-local. Reader: Other, no private
+- **Method:** `DLM-DRAWDOWN@2.3.0` (D-854) (`h5-derived/src/technical.rs:945`). Layer: day-local. Reader: Other, no private
   roles.
 - **Measures:** Uses the last 253 adjusted closes (252 simple daily returns), or every close the series has when it has
   fewer. The record gives:
@@ -2036,7 +2037,7 @@ Read only through git objects. Every `file.rs:line` is on eng-int2. Common to al
 - **Disagreements:** none found.
 
 ### DLM-VWAP: session VWAPs from the consolidated tape
-- **Method:** `DLM-VWAP@3.4.0` (`h5-derived/src/technical.rs:966`). Layer: day-local. Reader: Other, no private roles.
+- **Method:** `DLM-VWAP@3.5.0` (D-851) (`h5-derived/src/technical.rs:966`). Layer: day-local. Reader: Other, no private roles.
 - **Measures:** Two regular-hours session VWAPs from T's consolidated 15-minute capture, closing auction included:
   - `session_vwap_all_eligible`: every volume-eligible execution except Form T;
   - `session_vwap_price_setting`: only executions that set the consolidated last under the SIP sale-condition tables.
@@ -2536,7 +2537,7 @@ Shared facts (stated once here, each cited in the entries):
 - **Disagreements:** the old map (§2.14 item 8) gives `@3.0.0`; the code has @4.0.0.
 
 ### DLM-IV-RV: implied minus realized volatility, and their ratio
-- **Method:** `DLM-IV-RV@2.1.0` (`h5-derived/src/lib.rs:1146` (rel2)). Layer: history (computed in the ordered pass with the IV
+- **Method:** `DLM-IV-RV@2.2.0` (D-853) (`h5-derived/src/lib.rs:1146` (rel2)). Layer: history (computed in the ordered pass with the IV
   group; it reads no history). Reader: Reader::Other, no private roles.
 - **Measures:**
   - `spread` = IV30 − VS-P03 `CC.W21`, in volatility points;
@@ -2565,7 +2566,7 @@ Shared facts (stated once here, each cited in the entries):
   operand's"; D-584 (2) leaves it open).
 
 ### DLM-IV-TERM: at-the-money IV at 30, 60 and 90 days, the 90/30 ratio, and 5-session changes
-- **Method:** `DLM-IV-TERM@2.1.0` (`h5-derived/src/lib.rs:1021`). Layer: history (it reads its own published tenors 5
+- **Method:** `DLM-IV-TERM@2.2.0` (D-853) (`h5-derived/src/lib.rs:1021`). Layer: history (it reads its own published tenors 5
   sessions back). Reader: Reader::Other, no private roles.
 - **Measures:**
   - `iv_30`, `iv_60` and `iv_90` are VS-IVS01's `iv30`, `iv60` and `iv90`, each on the expiries that bracket it (D-576
@@ -2602,7 +2603,7 @@ Shared facts (stated once here, each cited in the entries):
   code.
 
 ### DLM-IV-CRUSH: IV30 change across the latest earnings release (17 companies)
-- **Method:** `DLM-IV-CRUSH@2.4.0` (`h5-derived/src/lib.rs:1407`). Layer: history. Reader: Reader::Other, no private roles.
+- **Method:** `DLM-IV-CRUSH@2.5.0` (D-851) (`h5-derived/src/lib.rs:1407`). Layer: history. Reader: Reader::Other, no private roles.
   Members: the 17 companies (`vyreon-sensors/src/lib.rs:301`).
 - **Measures:**
   - The event is the latest release in CDD-EVENTS01's ledger known by T (an acceptance listed in a capture on or before T,
@@ -2798,7 +2799,7 @@ Stand, each a proposed fix-list line:
 1. No base owner marks BREAK_IN_SERIES where its history restarts at an unknown adjustment factor (VS-P01 and the daily
    owners: earlier bars INVALID_REQUIRED_INPUT, `h3-p01/src/lib.rs` `window_adjusted`) or at an adjustment without an image
    (option owners: member reasons only); D-577 4.9.5 marks it in the derived layer only.
-2. VS-O03's `spot_log_moneyness` PERSIST prefix matches no role (`vyreon-sensors/src/lib.rs:207`; roles `oi_marginal.*`).
+2. Fixed (D-843, fix list X101): VS-O03's dead `spot_log_moneyness` PERSIST prefix deleted.
 
 ### Volatility, provider analytics, the surface and the own-model (M0) family
 
@@ -2816,15 +2817,14 @@ engine 69965118); D-155's step counts (VS-IVS01's entry states both; the 4.12.5 
 (D-588: states 8, 10, 11, 12 read NOT_INVERTED); M0-IV-PROFILE's scenario gates (E45a+b); M0-IV-CHANGE's non-positive log
 endpoint (D-759: LOG_OF_NON_POSITIVE); M0-GAMMA's 20-cell gate (E46a+b); the old map (superseded; labels eng-rel4's).
 Stand, each a proposed fix-list line:
-1. D-023's solver bounds (1e-4, 4.9999; `h2-option-source/src/lib.rs:37-47`) reclassify a delivered provider IV invalid in
-   VS-V02, SAI-G01 and the native profile, against D-582's "as delivered": the provider's "not solved" sentinel (absent,
-   then recorded in PROVIDER_FAULTS) or a value (published, flagged), a lens question.
-2. M0-IV-CHANGE states a different method or unit at its two endpoints PROVIDER_ANALYTIC_UNRESOLVED
+1. Decided and fixed (D-840, fix list X102): a provider IV is a value unless the provider's own vega for it is 0; the
+   (1e-4, 4.9999) band only counts (VS-V02's `outside_solver_bounds_count`).
+2. Fixed (D-842, fix list X103): was: M0-IV-CHANGE states a different method or unit at its two endpoints PROVIDER_ANALYTIC_UNRESOLVED
    (`h3-m0-analytics/src/bin/probe_iv_change_full.rs:184`; `iv_change.rs:348-357`): a change of method or unit is a break in
    the record, not a provider fault (M0 method code: its pin moves).
 
 Withholdings without a ground found (site, constant):
-- VS-V02 / SAI-G01 / native profile: D-023 solver bounds 1e-4, 4.9999 (`h2-option-source/src/lib.rs:42-47`).
+- VS-V02 / SAI-G01 / native profile: D-023 solver bounds 1e-4, 4.9999: retired by D-840 (only an IV whose own vega is 0 is undefined).
 - SAI-G01: GAMMA_ZERO, GAMMA_UNDERFLOW cells (`h3-g01/src/lib.rs:320-323`; FIXES U10, decided, not built).
 - VS-IVS01: static-arbitrage residue withholds the fit (`h3-iv-surface/src/lib.rs:853-855`); covariance failure (`:875`);
   three point quotes on both sides (`:689`); no-joint-fit day faults every asset (`h5_surface.rs:305-311`, never fired).
@@ -2834,7 +2834,7 @@ Withholdings without a ground found (site, constant):
   quote (`american.rs:205-207`, FIXES U12 not built); LOW_VEGA floor 1e-4·S and the D-155 2e-4 certification (stated).
 - M0-IV-PROFILE: three-row minimum (owner's, D-576) (`h3-v03/src/lib.rs:341`); scenario gates 3/1, 7/2
   (`iv_profile.rs:581-585`); one missing member withholds a scenario group (`:542-546`).
-- M0-IV-CHANGE: method/unit identity (`iv_change.rs:340-348`).
+- M0-IV-CHANGE: method/unit identity (`iv_change.rs:340-348`): grounded OTHER-INSTRUMENT, named as such by D-842.
 - M0-GAMMA: 20 positive cells (`h3-m0-gamma/src/lib.rs:261-262`); scenario exclusion limit 1% (`:355, 423`).
 - M0-GAMMA-CHANGE: share-sum tolerance 1e-9 (`h3-m0-gamma/src/change.rs:126`); method_sha256 / OI-mask identity (`:115-121, 137-140`).
 - M0-PRINT-SIZE: two positive prints (`h3-m0-print-size/src/lib.rs:121`).
@@ -2869,8 +2869,8 @@ SAI-ACT01-INTRADAY; row 9, D-110 14, the temporal missingness literal) are folde
    then moved all three (SAI-ACT01 @6-D-587, SAI-ACT01-INTRADAY @5, INT-ACT-TV15 @6).
 6. A D111 DEGENERATE bin (U15) counts as present for UPATH's labels (`upath.rs:146-147` reads tape presence, the level
    reads D111's cell), so a summary missing that bin's increment carries no PARTIAL_SAMPLE.
-7. Stale text: `uact.rs` and the "METHOD @15" label comments fixed (engine 69965118); IP01's successor rows still attest
-   the outage mask D-635 deleted: attested string literals, a proposed fix-list line.
+7. Stale text: `uact.rs` and the "METHOD @15" label comments fixed (engine 69965118); IP01's successor rows: fixed by
+   D-844 (fix list X104).
 
 **Withholdings without an established ground (sites and constants).**
 - INT-ACT-TV15: 16 of 20 common-support contracts per pair (`h3-act01/src/tv15.rs:797`; validator 0.8 at `:432`).
@@ -2915,7 +2915,7 @@ each series stands alone; D-775: a date delivered twice is the later delivery's,
 (superseded; labels eng-rel4's); the outside facts (core's dated tables: `FILING_REGIMES`, C-120, C-190, C-129; JPM's
 enterprise value a `NOT_APPLICABLE_FACTS` row); EVENTS01's other-regime anchor (C-129, `REGIME_ANCHORS`); FND01's percentile
 with no prior (X76, C-206). Stands, a proposed fix-list line:
-1. Company numbers outside D-580's gate: FND01's history-array cells (`fnd.rs` history `cells`) and CAPVAL01's `json!`
+1. Fixed (D-845, fix list X105): was: company numbers outside D-580's gate: FND01's history-array cells (`fnd.rs` history `cells`) and CAPVAL01's `json!`
    observations (`capval.rs:914, 1077`) bypass `Coordinate::number`, so a non-finite value would serialise as null with no
    reason (none seen).
 

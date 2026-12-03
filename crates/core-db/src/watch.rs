@@ -280,6 +280,8 @@ const TAPE_BINS: Part = Part { key: "tape bins", what: "check for tape bins miss
 const TRADES_API: Part = Part { key: "trades api", what: "check that a live session's tape caches carry the trades API's record", kinds: &["TRADES_API_NOT_RECORDED"] };
 /// C-215 (fix list X52; C-170): a member's listing exchange as the provider states it now against core's dated record.
 const LISTINGS: Part = Part { key: "listings", what: "check the members' listing exchanges against core's listing record", kinds: &["LISTING_DISAGREES"] };
+/// C-230 (fix list X98; engine D-858): a published day carrying one of the engine's stated limitations.
+const ENGINE_LIMITS: Part = Part { key: "engine limits", what: "check published days for an engine limitation", kinds: &["ENGINE_LIMIT_PUBLISHED"] };
 const STALLS: Part = Part { key: "stalls", what: "check for stalled work", kinds: &["STALLED"] };
 const CLAIMS: Part = Part { key: "claims", what: "check for workers leaving while work waits", kinds: &["CLAIMS_EMPTY"] };
 const DAILY: Part = Part { key: "daily", what: "check the daily runs", kinds: &["DAILY_STOPPED"] };
@@ -435,6 +437,7 @@ async fn current(c: &impl GenericClient, s: &Settings, now: &str, open: &[Open],
     checked.part(c, &TRADES_API, async { crate::tape::trades_api_found(c, &s.profile).await }).await?;
     checked.part(c, &ADJUSTMENTS, async { crate::discovered::conflicts_found(c, &s.profile).await }).await?;
     checked.part(c, &LISTINGS, crate::listing::found(c)).await?;
+    checked.part(c, &ENGINE_LIMITS, engine_limits(c, &s.profile)).await?;
     checked
         .part(c, &STALLS, async {
             let mut found = Vec::new();
@@ -992,6 +995,42 @@ async fn deadlines(c: &impl GenericClient, s: &Settings, from: &str, now: &str, 
 /// (c) A job out of attempts: its final lease's stop message, from that lease's evidence (C-049) or
 /// the lease itself, as the reader states the day's cause (`core.job_failure_cause`, 0039). C-068
 /// (audit opsurface ops.md 10): an earlier attempt's evidence is never the final cause.
+/// C-230 (fix list X98; engine D-858, the coordinator's ruling 2026-12-02; AGENTS.md: an observability gap becomes a
+/// notification): each published day of `profile` whose counted withholdings carry one of the engine's stated limitations
+/// (`coverage::ENGINE_LIMITATION_REASONS`: a case the engine does not yet compute, not a judgement of the market's data),
+/// one problem per day and reason, naming its sensors and assets: the alert says so, so the engine is changed for it.
+pub async fn engine_limits(c: &impl GenericClient, profile: &str) -> Result<Vec<Found>, String> {
+    let limits: Vec<String> = crate::coverage::ENGINE_LIMITATION_REASONS.iter().map(|r| (*r).to_owned()).collect();
+    let rows = c
+        .query(
+            "SELECT d.represented_date::text, w.reason, string_agg(DISTINCT w.measurement_id, ', ' ORDER BY w.measurement_id),
+                    string_agg(DISTINCT o.object_id, ', ' ORDER BY o.object_id)
+             FROM vyreon.day_revision d JOIN core.withheld_tally w USING (revision_id)
+                  LEFT JOIN LATERAL unnest(w.objects) AS o(object_id) ON true
+             WHERE d.state = 'PUBLISHED' AND d.profile_id = $1 AND w.reason = ANY($2)
+             GROUP BY 1, 2 ORDER BY 1, 2",
+            &[&profile, &limits],
+        )
+        .await
+        .map_err(db)?;
+    Ok(rows
+        .iter()
+        .map(|r| {
+            let (day, reason, sensors, objects): (String, String, String, Option<String>) = (r.get(0), r.get(1), r.get(2), r.get(3));
+            Found {
+                kind: "ENGINE_LIMIT_PUBLISHED",
+                key: format!("{day} {reason}"),
+                summary: format!(
+                    "{day} is published with {reason} (an engine limitation, not the market's data) on {sensors} for {}",
+                    one_line(&objects.unwrap_or_default(), 160)
+                ),
+                command: format!("vyreon-core scorecard {profile} {day} {day}"),
+                detail: None,
+            }
+        })
+        .collect())
+}
+
 async fn failed_jobs(c: &impl GenericClient, found: &mut Vec<Found>) -> Result<(), String> {
     let rows = c
         .query(
@@ -1677,6 +1716,7 @@ pub fn consequence(kind: &str) -> (bool, &'static str, Option<&'static str>) {
         "TRADES_API_NOT_RECORDED" => (true, "those assets' interval volumes and trade counts publish the tape's own, short of the official volume since November 6, with no record of the trades API beside them", None),
         "LISTING_DISAGREES" => (true, "a session of that asset captured or derived again is read under the listing exchange the record or the provider states, whichever is behind, so its closing auction may be the wrong market's; core's listing record is corrected by a reviewed commit", None),
         "TAPE_CAPTURE_LOW" => (true, "the day's tape counted less of those assets' official volume than usual; their readings are published on what the tape holds", None),
+        "ENGINE_LIMIT_PUBLISHED" => (true, "those readings are withheld for a limit of the engine, not the market's data; the engine is changed when a real case appears", None),
         "STOP_RULE" => (true, "the owner's rule stops phase 1 for a fix and a restart, once the coordinator confirms it is the engine", None),
         "SPEND" => (false, "the spend nears or passes the owner's ceiling", Some("decide whether to go on: raise the ceiling, or stop the workers")),
         _ => (false, "", None),
