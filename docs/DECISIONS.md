@@ -5731,3 +5731,16 @@ so the engine is changed when a real case appears (AGENTS.md: an observability g
 census rows INCOMPATIBLE_METHOD, INCOMPATIBLE_UNIT, HISTORY_OF_ANOTHER_METHOD_VERSION restated for engine D-842; SENSORS'
 labels and closed open points (D-840, D-842..D-845, D-851, D-853, D-854); the image-diff explanations name D-856 for the
 ACT01 family's NONE reasons on AVGO 2024-07-15 and XLB, XLE, XLK, XLU, XLY 2025-12-05.
+
+## C-231 — Outputs moved under an unchanged label since eng-rel3 tied; the census's MULTI_TAPE row re-traced; P-11's interval evidence (fix list X113, X114, X117; engine D-860, D-863, D-864; stream S16; 2026-12-02)
+*State: RECORDED (`docs/image-diff-explanations.json`, `checks/guard-census.tsv`, `PROVIDER_FAULTS.md` P-11); the explanations
+are checked by `vyreon-core image-diff --explain` at the census (no eng-rel4 build has published a day yet).* X114: of
+production's 94 measurements (eng-rel3, engine 33eb278a, 2026-12-01), 22 keep their label on eng-rel4; the 29 entries added
+tie each one whose published output can move to the decision that moves it (engine D-864 lists them: the surface's
+H5-SURFACE@30 decisions for DLM-IV30, DLM-IV-CONTEXT, VS-V03-CURRENT; D-708 for DLM-HV-CONTEXT; D-612's overlay rules for the
+chain-reading DLM records and VS-Q01, Q02, Q03, Q05; D-625 and D-701 for PCR-UQTR-I01; D-649 and D-707 for a day one record
+fails; D-611 and D-702, own-method changes their records kept the label for). X113: the census row MULTI_TAPE states the
+traced path (the build served the first build's 10 @14 MULTI_TAPE caches withheld; engine D-860 refuses them at unpack so
+the session is captured again). X117: P-11 now names the option interval API (AVGO 2024-07-15, XLE 2025-12-05: the
+ex-date's contracts under the same labels as EOD, none under their OCC codes; engine D-863).
+
