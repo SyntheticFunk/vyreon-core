@@ -5743,3 +5743,6 @@ quotes; core had it UNDEFINED ON THE DAY (C-171). Now in `ENGINE_LIMITATION_REAS
 ENGINE FAULT column) and the watch's `ENGINE_LIMIT_PUBLISHED` alert posts any published day carrying it, which is when
 D-739's rework is due; census ENGINE-FAULT. (3) CHARM_NOT_RESOLVED: engine D-651 (E54.26) replaced it with charm's partial sum
 and its count; no path states it (one comment): census RETIRED.
+Also (fix list X125, X128; engine D-871, D-872, D-878): the census notes of PROVIDER_STRIKE_LABELS (per file's gap cell),
+INCOMPATIBLE_COMMON_SUPPORT (M0-GAMMA-CHANGE's method break named apart) and CARRY_NOT_IDENTIFIED (the day without an
+identified financing spread) restated; classes unchanged.
