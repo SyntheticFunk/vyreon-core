@@ -124,6 +124,11 @@ pub const REGIME_NOT_APPLICABLE: [(&str, &str, &str, &str); 1] = [(
 /// probability whose smile slope −∂C/∂K lies outside [0, 1]: the digital's price is the slope discounted
 /// (Breeden-Litzenberger, 1978, from memory, not re-read), and static no-arbitrage bounds it in [0, 1]; a smile outside the
 /// bounds admits no probability on the day's prices, so the reading is undefined on the day (its slope in the detail).
+/// C-236 (fix list X120; engine D-739): moved to the engine's limitations (`ENGINE_LIMITATION_REASONS`): the slope is the
+/// engine's fitted smile's, not the day's quotes', so the definition failing is the engine's to rework.
+/// C-236 (fix list X120; engine D-606): LOW_VEGA, an American σ the price does not resolve at the lattice's resolution
+/// (D-580's policy: dσ/dV a division by a sub-resolution difference), is undefined on the day; it is a withheld reason
+/// of M0's readings and M0-GAMMA's cells, not only a qualifier.
 /// Not here, and so ABSENT (C-171): SPLIT_UNTRANSLATABLE and ROOT_UNTRANSLATABLE (engine D-162a, D-581, E58a: the ACT01
 /// family's cohort of T-5 cannot be followed through an adjustment in its window that has no image), a change of
 /// instrument the engine reads from the day's chain against the claim's ledger, with no dated outside table of which
@@ -154,7 +159,7 @@ pub const UNDEFINED_ON_THE_DAY_REASONS: [&str; 23] = [
     "ZERO_PRIOR_OI_DENOMINATOR",
     "ZERO_BENCHMARK_VARIANCE",
     "FLAT_LEVEL_RANGE",
-    "SMILE_SLOPE_NOT_A_PROBABILITY",
+    "LOW_VEGA",
     "ONE_LISTED_STRIKE",
     "NO_TIME_VALUE",
     "ZERO_LOG_DENOMINATOR",
@@ -165,10 +170,13 @@ pub const UNDEFINED_ON_THE_DAY_REASONS: [&str; 23] = [
 /// not the market's), and NUMERICAL_NONCONVERGENCE (D-155 state 9: a volatility that exists, not settled).
 /// C-230 (fix list X98; engine D-858, the coordinator's ruling 2026-12-02): and the engine's stated limitations
 /// (`ENGINE_LIMITATION_REASONS`), each a case it does not yet compute; the watch posts every published day that carries one.
-pub const ENGINE_LIMITED_REASONS: [&str; 3] = ["OUTSIDE_SOLVER_DOMAIN", "NUMERICAL_NONCONVERGENCE", ENGINE_LIMITATION_REASONS[0]];
+pub const ENGINE_LIMITED_REASONS: [&str; 4] =
+    ["OUTSIDE_SOLVER_DOMAIN", "NUMERICAL_NONCONVERGENCE", ENGINE_LIMITATION_REASONS[0], ENGINE_LIMITATION_REASONS[1]];
 /// C-230: the engine's limitations by name: TWO_ADJUSTMENTS_NOT_TRANSLATED (h3-act01 `result::TWO_ADJUSTMENTS_NOT_TRANSLATED`:
-/// two OCC adjustments in an ACT01 window, which the engine does not yet carry the cohort through).
-pub const ENGINE_LIMITATION_REASONS: [&str; 1] = ["TWO_ADJUSTMENTS_NOT_TRANSLATED"];
+/// two OCC adjustments in an ACT01 window, which the engine does not yet carry the cohort through). C-236 (fix list X120;
+/// engine D-739): SMILE_SLOPE_NOT_A_PROBABILITY, a 30-day digital the engine's own fitted smile gives outside [0, 1]
+/// (the definition failing, which D-739 reworks when a real day shows it: the watch posts that day).
+pub const ENGINE_LIMITATION_REASONS: [&str; 2] = ["TWO_ADJUSTMENTS_NOT_TRANSLATED", "SMILE_SLOPE_NOT_A_PROBABILITY"];
 /// The census class of a piece stating one of `UNDEFINED_ON_THE_DAY_REASONS` (6.0's words).
 pub const UNDEFINED_ON_THE_DAY_CLASS: &str = "UNDEFINED ON THE DAY";
 /// 6.0 (h), DECIDED by the owner (2026-11-28 night: "i would agree that it doesnt count"): a conditional role is
