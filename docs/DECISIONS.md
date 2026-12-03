@@ -5731,3 +5731,15 @@ so the engine is changed when a real case appears (AGENTS.md: an observability g
 census rows INCOMPATIBLE_METHOD, INCOMPATIBLE_UNIT, HISTORY_OF_ANOTHER_METHOD_VERSION restated for engine D-842; SENSORS'
 labels and closed open points (D-840, D-842..D-845, D-851, D-853, D-854); the image-diff explanations name D-856 for the
 ACT01 family's NONE reasons on AVGO 2024-07-15 and XLB, XLE, XLK, XLU, XLY 2025-12-05.
+
+## C-236 — The census's and coverage's classes of LOW_VEGA, SMILE_SLOPE_NOT_A_PROBABILITY and CHARM_NOT_RESOLVED against the engine (fix list X120; engine D-606, D-739, D-651; stream S17; 2026-12-02)
+*State: BUILT (branch s17-core); untested until a real day (no published body of eng-rel4 states LOW_VEGA as a role's reason
+or SMILE_SLOPE_NOT_A_PROBABILITY; CHARM_NOT_RESOLVED is stated by nothing).* Each verified in the engine's code first.
+(1) LOW_VEGA: since engine D-606 a σ the price does not resolve at the lattice's resolution is withheld LOW_VEGA, undefined on
+the day by D-580's policy (`h3-m0-analytics/src/trace.rs`, `h3-m0-gamma/src/store/projection.rs`); the census read it as a
+qualifier (NOT-A-REASON). Now GROUND-UNDEFINED and in `UNDEFINED_ON_THE_DAY_REASONS`. (2) SMILE_SLOPE_NOT_A_PROBABILITY:
+engine D-739 settles it as the engine's fitted smile failing the definition (engine-limited), not undefined on the day's
+quotes; core had it UNDEFINED ON THE DAY (C-171). Now in `ENGINE_LIMITATION_REASONS` (so `ENGINE_LIMITED_REASONS`, the
+ENGINE FAULT column) and the watch's `ENGINE_LIMIT_PUBLISHED` alert posts any published day carrying it, which is when
+D-739's rework is due; census ENGINE-FAULT. (3) CHARM_NOT_RESOLVED: engine D-651 (E54.26) replaced it with charm's partial sum
+and its count; no path states it (one comment): census RETIRED.
