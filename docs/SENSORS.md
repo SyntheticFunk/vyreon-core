@@ -5,84 +5,87 @@ standard it follows, its inputs, its qualifiers and observation roles (D-570), i
 policy's terms (D-580; plan 4.12.8), what is NOT APPLICABLE by which outside fact (plan 6.0 (d)), and its state. A state
 file: it says what the code does now; git holds its history.
 
-**Code of record.** The engine's release line `eng-rel2` (ce8bef3a, read 2026-11-30): `eng-int2` (0fbd7120: eng-s9..s17
-merged, D-569..D-582) with `eng-s18` (D-583: speed only, values identical, labels kept), `eng-s19` (D-584), `eng-s20`
-(D-585) and `eng-s22` (D-587) merged. The entries were written from eng-int2's code and brought to eng-rel2 for what
-D-584, D-585 and D-587 changed and for the 2026-11-30 sweep's list of places this file lagged
-(`~/claude-artifacts/checks/decided-not-built-2026-11-30-sensors.md`). A `file.rs:line` citation is eng-int2's unless
-marked `(rel2)`: on eng-rel2 many have drifted (the 4.12.6 test prune removed in-file test modules), and a State line
-that says "BUILT on eng-int2" holds on eng-rel2 unless it names D-584, D-585 or D-587. Not described yet: `eng-s21`
-(D-586, the release audit's fixes, in progress). Not released to production. **Every entry is BUILT, NOT VERIFIED ON A REAL
-DAY** until the canary (plan 5.7, 6.1) runs on the release line; an entry whose definition the rebuild did not change
+**Code of record.** The engine's release line `eng-rel4` at 50584094 (read 2026-12-02): eng-rel2 (ce8bef3a) with the
+fix pass merged (streams S1..S15, engine D-583..D-858, core C-126..C-230). Every entry describes that code, and every
+`crate/src/file.rs:line` citation is eng-rel4's. Each engine decision from D-583 to D-858 that changed a sensor is named in
+the entry it changed. Not released to production: production publishes an earlier build's labels, and a label the code
+states that production has not published carries every change made under it in this release (H21: one bump per owner per
+release; D-822). **Every entry is BUILT, NOT VERIFIED ON A REAL DAY** until the canary (plan 5.7, 6.1) runs on the release
+line; a path a decision states "untested until a real day" says so; an entry whose definition the rebuild did not change
 says so and names the first build's label, under which it published on the first build's days.
 
-**Labels and the old map (E57.7, 2026-12-02).** Each entry's Method label is the one the code states on `eng-rel4`
-(6d6c9461); where a label moved since eng-rel2, the decision it names (or the stream that moved it) changed the entry, and
-the rest of the entry describes eng-rel2 until H5 brings it to the release. The old map
-(`docs/history/sensors-trace-2026-11-26.md`) is a record superseded by these entries: where a Disagreements line cites it,
-the entry holds.
-
-**How the entries were written.** Six read-only agents read the code by family against a fixed brief, each statement
-with its code location (`crate/src/file.rs:line` on eng-int2) or marked "(DECISIONS only)"; the coordinator's second pass
-checks them. Standards are cited, "from memory" where not re-read. Where the code and an engine decision or the earlier
-map disagreed, the code is written here and the difference is listed under "Disagreements" in the entry and in the
-section at the end. The earlier map of 2026-11-26 (a trace of engine fd319730: every reason site, the dependency graph,
-the 2026-11-25 census read against it, the rules that could withhold on clean input) is kept as a record in
-`docs/history/sensors-trace-2026-11-26.md`; most of the withholding rules it lists are retired (each entry here names
-the decision that retired it).
+**How the entries were written.** Read-only agents read the code by family against a fixed brief (2026-11-30 on
+eng-int2; brought to eng-rel2; brought to eng-rel4 by handoff line H5, 2026-12-02), each statement with its code location
+or marked "(DECISIONS only)"; standards are cited, "from memory" where not re-read. Where the code and an engine decision
+disagree, the code is written here and the difference is listed under "Disagreements" in the entry and in section 7. The
+map of 2026-11-26 (a trace of engine fd319730) is a superseded record (`docs/history/sensors-trace-2026-11-26.md`); the
+entries do not cite it.
 
 ## 0. Terms every entry uses
 
-**States and census classes (plan 6.0, core C-104..C-121).** A reading is PUBLISHED; ABSENT (applicable, an input
+**States and census classes (plan 6.0, core C-104..C-230).** A reading is PUBLISHED; ABSENT (applicable, an input
 missing; also a concept the filer did not report, NOT_REPORTED_BY_FILER, 6.0 (f)); UNDEFINED ON THE DAY (applicable,
-arithmetically undefined on the day's data); ENGINE FAULT; NOT APPLICABLE (only by a dated fact outside the day's
+arithmetically undefined on the day's data); ENGINE FAULT (the computation failed, or met one of the engine's own limits:
+OUTSIDE_SOLVER_DOMAIN, NUMERICAL_NONCONVERGENCE and the stated limitation TWO_ADJUSTMENTS_NOT_TRANSLATED, engine D-858;
+core `core-db/src/coverage.rs:168-171`, C-220, C-230); NOT APPLICABLE (only by a dated fact outside the day's
 computation: core's `NOT_APPLICABLE_FACTS` and `FILING_REGIMES`; an engine NOT_APPLICABLE derived from the day's own data
-is counted ABSENT, 6.0 (d)); or BEFORE DATA BEGINS (6.0 (b), (g)). Core counts these reasons as UNDEFINED ON THE DAY:
-NO_QUALIFYING_COHORT, ZERO_DENOMINATOR, ZERO_TOTAL_VOLUME, ZERO_POST_SESSION_EXPIRY_VOLUME, FLAT_HISTORY,
-NUMERICAL_DOMAIN, SUB_RESOLUTION, NON_FINITE_RESULT, LOG_OF_NON_POSITIVE, SQRT_OF_NEGATIVE, ZERO_ELIGIBLE_OI_MASS,
-ZERO_CALL_DENOMINATOR, ZERO_RV_DENOMINATOR, ZERO_REFERENCE_MEAN, ZERO_OPEN_INTEREST, ZERO_STRADDLE_COST,
-ZERO_PRIOR_OI_DENOMINATOR, ZERO_BENCHMARK_VARIANCE, FLAT_LEVEL_RANGE (core `core-db/src/coverage.rs`
-`UNDEFINED_ON_THE_DAY_REASONS`, C-120, C-121). INSUFFICIENT_ELIGIBLE and DEGENERATE_INPUT are counted ABSENT: each is
-stated both for an undefined statistic and for a missing input, and a per-role decision is owed.
+is counted ABSENT, 6.0 (d)); or BEFORE DATA BEGINS (6.0 (b), (g)). Core counts these reasons as UNDEFINED ON THE DAY
+(`coverage.rs:137`, C-120, C-121, C-171, C-220): NO_QUALIFYING_COHORT, ZERO_DENOMINATOR, ZERO_TOTAL_VOLUME,
+ZERO_POST_SESSION_EXPIRY_VOLUME, FLAT_HISTORY, NUMERICAL_DOMAIN, SUB_RESOLUTION, NON_FINITE_RESULT, LOG_OF_NON_POSITIVE,
+SQRT_OF_NEGATIVE, ZERO_ELIGIBLE_OI_MASS, ZERO_CALL_DENOMINATOR, ZERO_RV_DENOMINATOR, ZERO_REFERENCE_MEAN,
+ZERO_OPEN_INTEREST, ZERO_STRADDLE_COST, ZERO_PRIOR_OI_DENOMINATOR, ZERO_BENCHMARK_VARIANCE, FLAT_LEVEL_RANGE,
+SMILE_SLOPE_NOT_A_PROBABILITY, ONE_LISTED_STRIKE, NO_TIME_VALUE, ZERO_LOG_DENOMINATOR. DEGENERATE_INPUT is UNDEFINED ON
+THE DAY on the roles core lists where it means exactly an undefined statistic (`UNDEFINED_ROLES`, `coverage.rs:243`, grain
+`undefined`, C-205, C-211: engine D-794 split each shortage off as INSUFFICIENT_ELIGIBLE) and ABSENT elsewhere;
+INSUFFICIENT_ELIGIBLE is ABSENT. A reason a rule removed by the fix list states on a stored piece is counted WITHHELD
+WITHOUT A GROUND in its own column (`UNGROUNDED_WITHHOLDINGS`, `coverage.rs:480`, C-127), which must reach zero; the
+guard census (`deploy/k8s/ops/checks/guard-census.tsv`, plan 4.12.7) classes every reason the release line can state, and
+on eng-rel4 it refuses none (C-230, engine D-841).
 
 **Conditional roles (6.0 (h), decided by the owner 2026-11-28).** A role that exists only when another role's condition
 holds is outside the completeness count when its condition does not hold, and those days are reported in their own
-column. Core's list: DLM-UNUSUAL-CONTRACTS' shares (NO_FLAGGED_CONTRACTS); SAI-ACT01's and SAI-ACT01-INTRADAY's shares of
-qualifying trades (ZERO_DENOMINATOR); CDD-EVENTS01's event anchors (NOT_APPLICABLE when no event fell in the window); and,
-keyed by the role (`CONDITIONAL_ROLE_SUFFIXES`, counted at the grain `conditional`, C-121), the `.continuation_ratio`
-roles of VS-P01, PATH-L01, PATH-L02, PATH-L03-L07, VS-P03, VS-O02 and VS-L01 and VS-O04's `native_expiry.path_efficiency`
-stated ZERO_DENOMINATOR (the prior change, or the curve's movement, is zero), and DLM-GREEK-EXPOSURE's `gamma_flip_level`
-and `gamma_flip_distance` stated NO_SIGN_CHANGE_WITHIN_20_PERCENT (engine D-585 (7), core C-124: a flip exists only when
-the gamma profile changes sign inside spot ±20%). The condition role (the count, the event, the prior change, the
-profile's sign `gamma.net_conventional`) is published. The rows keyed by sensor and reason (`CONDITIONAL_ROLES`, kept for
-the counts made before the grain existed) class every piece of that sensor stating that reason: so every
-ZERO_DENOMINATOR of SAI-ACT01 (its two TV roles included), SAI-ACT01-INTRADAY and PATH-L03-L07 (net-to-gross and the QV
-ratios on a flat path included) is counted conditional, not UNDEFINED ON THE DAY; DLM-GREEK-EXPOSURE's row is exact (the
-engine states the reason on the two flip roles only). Core C-121 and C-124 record it.
+column. Keyed by the role (`CONDITIONAL_ROLE_SUFFIXES`, `coverage.rs:215`, grain `conditional`, C-121, C-124): the
+`.continuation_ratio` roles of VS-P01, PATH-L01, PATH-L02, PATH-L03-L07, VS-P03, VS-O02 and VS-L01 and VS-O04's
+`native_expiry.path_efficiency` stated ZERO_DENOMINATOR (the prior change, or the curve's movement, is zero), and
+DLM-GREEK-EXPOSURE's `gamma_flip_level` and `gamma_flip_distance` stated NO_SIGN_CHANGE_WITHIN_20_PERCENT (a flip exists
+only when the gamma profile changes sign inside spot ±20%). Keyed by sensor and reason (`CONDITIONAL_ROLES`,
+`coverage.rs:186`, kept for the counts made before the grain existed): DLM-UNUSUAL-CONTRACTS' shares
+(NO_FLAGGED_CONTRACTS), SAI-ACT01's and SAI-ACT01-INTRADAY's shares of qualifying trades (ZERO_DENOMINATOR), PATH-L03-L07
+(ZERO_DENOMINATOR: its continuation ratios, and net-to-gross and the QV ratios on a flat path), CDD-EVENTS01's event anchors
+(NOT_APPLICABLE when no event fell in the window) and DLM-GREEK-EXPOSURE's flip. The condition role (the count, the event,
+the prior change, the profile's sign `gamma.net_conventional`) is published.
 
 **Observations and qualifiers (D-570).** What a check measured is a role of visibility OBSERVATION: published beside the
-values, never scored, outside coverage, never carrying qualifiers. A value role carries `qualifiers`, a list from the
-fixed vocabulary LOWER_BOUND, UPPER_BOUND, PARTIAL_SAMPLE, DIFFERS_FROM_REFERENCE, THIN_INPUT, BELOW_75_COMPLETE,
-BREAK_IN_SERIES, AS_CAPTURED, ADJUSTMENT_IN_WINDOW, SPECIAL_SETTLEMENT, PROVIDER_BASIS (`vyreon-sensors/src/lib.rs:121`),
-in the form of the SDMX observation-status attribute (`CL_OBS_STATUS` 2.3; Vyreon's codes are its own). Only
-BELOW_75_COMPLETE keeps a value out of coverage. A malformed qualifier list is that slot's engine fault.
+values, never scored, outside coverage, never carrying qualifiers (`vyreon-sensors/src/lib.rs:98-101`). A value role
+carries `qualifiers`, a list from the fixed vocabulary LOWER_BOUND, UPPER_BOUND, PARTIAL_SAMPLE, DIFFERS_FROM_REFERENCE,
+THIN_INPUT, BELOW_75_COMPLETE, BREAK_IN_SERIES, AS_CAPTURED, ADJUSTMENT_IN_WINDOW, SPECIAL_SETTLEMENT, PROVIDER_BASIS
+(`vyreon-sensors/src/lib.rs:103-125`), in the form of the SDMX observation-status attribute (`CL_OBS_STATUS` 2.3; Vyreon's
+codes are its own). Only BELOW_75_COMPLETE keeps a value out of coverage. A malformed qualifier list is that slot's engine
+fault (`vyreon-coordinates/src/lib.rs:136`). The fix pass's rules on qualifiers, named in each entry they touch:
+ADJUSTMENT_IN_WINDOW on a change across an OCC adjustment, which publishes (D-610, D-646, D-796); AS_CAPTURED on a value
+read from a bar delivered out of order, which publishes (D-641, D-631, D-820, D-854: by each reading's own window,
+`h5-derived/src/technical.rs:562`); BREAK_IN_SERIES where VS-P01's adjusted series restarts (D-849); a value computed from
+two operands carries both operands' qualifiers, a bound of a subtracted or dividing operand turned (D-584 (2), D-853;
+`h5-derived/src/lib.rs:487`).
 
 **The numerical-domain policy (D-580, `h1-numerics/src/domain.rs`; IEEE 754 binary64).** A quantity computed in k
 correctly rounded operations from operands of magnitude M is resolved only beyond γ_k·M, γ_k = k·u/(1 − k·u), u = 2^-53
 (Higham, Accuracy and Stability of Numerical Algorithms, §2.2 and Lemma 3.1; from memory). At or below it a
 denominator, spread or difference is zero and what needs it is UNDEFINED ON THE DAY; above it the value publishes however
-small or large. Causes: ZeroDenominator (ZERO_DENOMINATOR), SubResolution (SUB_RESOLUTION), NonFinite
-(NON_FINITE_RESULT), LogOfNonPositive, SqrtOfNegative; compensated sums (Neumaier); IEEE totalOrder; −0 published as +0.
-Where it is wired: h5-derived's one NUMBER writer (a NaN or ∞ is WITHHELD NUMERICAL_DOMAIN, detail
-`NON_FINITE_RESULT:<role>`), h5-field's and h5-company's writers (NUMERICAL_DOMAIN), DLM-UNUSUALNESS's robust scale, the
-American IV's no-time-value test, the surface pipeline. **Not wired (owed per crate, D-580):** every h3 crate writes its
-numbers directly (since D-584 (4) the five-session log changes of PATH-L02, VS-P03, VS-O02, VS-O03 and VS-L01 go through
-`domain::div` and `ln`, but their bodies are still written directly); its body serialises through RFC 8785, which refuses NaN and ∞, so a non-finite value there fails the
-whole body (ENGINE FAULT, never a silent value) instead of one role being UNDEFINED. Entries say which applies.
+small or large (`domain.rs:26-39`, `:89-154`). Causes: ZeroDenominator (ZERO_DENOMINATOR), SubResolution
+(SUB_RESOLUTION), NonFinite (NON_FINITE_RESULT), LogOfNonPositive, SqrtOfNegative; compensated sums (Neumaier,
+`domain.rs:162-189`); IEEE totalOrder; −0 published as +0. Where it is wired on eng-rel4 (callers of `h1_numerics::domain`):
+h5-derived's one NUMBER writer (a NaN or ∞ is WITHHELD NUMERICAL_DOMAIN, D-851 for the technical values) and
+DLM-UNUSUALNESS's robust scale; h5-field's writers; every h5-company figure (D-845: FND01's cells and CAPVAL01's
+observations included); the surface pipeline (D-613: Black-76's time value); the American IV's LOW_VEGA (D-606); among the
+h3 owners PATH-L01/L02 and their identity check (D-641, D-703), VS-P03 (D-584 (4)), SAI-PD01's MAD (D-643), VS-O02, VS-O03,
+VS-L01 and VS-OIJ01 (D-584 (4), D-602). The other h3 owners write their numbers directly: their body serialises through
+RFC 8785, which refuses NaN and ∞, so a non-finite value there fails the whole body (ENGINE FAULT, never a silent value)
+instead of one role being UNDEFINED. Entries say which applies.
 
-**Remaining withholdings without a ground.** Where an agent found a withholding that is none of absent, stamped for
-another day or instrument, arithmetically undefined or conditional (a fixed threshold, a minimum count), the entry names
-it; the guard census (plan 4.12.7) on the merged release line decides each.
+**Remaining withholdings without a ground.** Where a withholding is none of absent, stamped for another day or instrument,
+arithmetically undefined, conditional or an engine limit, the entry names it. On eng-rel4 the guard census gives every
+reason the code can state a class (C-230), so most entries say "none".
 
 ## 1. Option-population quality, prices and paths, open interest and quote width
 
